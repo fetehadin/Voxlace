@@ -1,5 +1,6 @@
 import { type AIKey, type AIProviderInfo, useAIKeys, useRemoveAIKey } from '../../api/aiKeys'
 import { GetKeyLink, KeyPaste } from '../../components/KeyPaste'
+import { PanelSkeleton } from '../../components/Skeleton'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
 
 const button =
@@ -14,7 +15,7 @@ const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' 
 export function AIKeys() {
   const keys = useAIKeys()
 
-  if (keys.isPending) return <p className="mt-4 text-sm text-muted">Loading…</p>
+  if (keys.isPending) return <PanelSkeleton />
   if (keys.isError)
     return (
       <p role="alert" className="mt-4 text-sm text-danger">

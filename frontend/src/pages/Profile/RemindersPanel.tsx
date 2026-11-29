@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useReminders, useSaveReminders } from '../../api/me'
 import type { Reminders } from '../../api/types'
 import { Chip } from './Chip'
+import { PanelSkeleton } from '../../components/Skeleton'
 import { input, primaryButton } from './fields'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] // 0 = Monday (docs/API.md)
@@ -12,7 +13,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] // 0 = Monday (do
  */
 export function RemindersPanel() {
   const reminders = useReminders()
-  if (reminders.isPending) return <p className="mt-4 text-sm text-muted">Loading…</p>
+  if (reminders.isPending) return <PanelSkeleton />
   if (reminders.isError)
     return (
       <p role="alert" className="mt-4 text-danger">

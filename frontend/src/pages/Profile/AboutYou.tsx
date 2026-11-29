@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { input } from './fields'
 import { AUDIENCE_KINDS, MAIN_GOALS } from '../../lib/profession'
 import { ProfessionInput } from './ProfessionInput'
+import { PanelSkeleton } from '../../components/Skeleton'
 import {
   type Profile,
   type ProfileChange,
@@ -86,7 +87,7 @@ const LANGUAGES: Array<[string, string]> = [
 /** Profile → About you: the answers, then the summary card every draft may use (FR-18). */
 export function AboutYou() {
   const profile = useProfile()
-  if (profile.isPending) return <p className="mt-4 text-sm text-muted">Loading…</p>
+  if (profile.isPending) return <PanelSkeleton />
   if (profile.isError)
     return (
       <p role="alert" className="mt-4 text-danger">
