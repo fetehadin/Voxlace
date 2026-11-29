@@ -7,6 +7,7 @@ import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
 import { clearGuest, loadGuest } from '../lib/guest'
 import { GuestPage } from '../pages/Guest/GuestPage'
+import { LandingPrototype } from '../pages/Guest/prototype/LandingPrototype'
 import { AppError, Splash } from './Splash'
 import { InviteStep } from '../pages/Welcome/InviteStep'
 import { PrivacyStep } from '../pages/Welcome/PrivacyStep'
@@ -29,8 +30,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   const loggedIn = !supabase || Boolean(session)
   const me = useMe(loggedIn && session !== undefined)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
+  // PROTOTYPE (dev only): the three homepage directions, /?variant=A|B|C. Remove after picking.
+  if (import.meta.env.DEV && pathname === '/' && search.includes('variant=')) {
+    return <LandingPrototype />
+  }
   if (session === undefined || (loggedIn && me.isPending)) {
     return <Splash />
   }
