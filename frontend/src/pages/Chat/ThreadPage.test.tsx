@@ -162,7 +162,8 @@ test('nothing is handed off before approval; approve asks for one date and time 
   renderThread()
   const open = await screen.findByRole('article', { name: 'X draft, version 2' })
   expect(within(open).queryByRole('button', { name: 'Send now' })).not.toBeInTheDocument()
-  expect(within(open).queryByRole('button', { name: 'Copy text' })).not.toBeInTheDocument()
+  // Copying the text is fine on a draft; handing it off (Send now) waits for Approve.
+  expect(within(open).getByRole('button', { name: 'Copy text' })).toBeInTheDocument()
   await userEvent.click(within(open).getByRole('button', { name: 'Approve' }))
   await userEvent.click(within(open).getByRole('button', { name: 'Approve for this time' }))
   await vi.waitFor(() => expect(sent('POST /drafts/d1/schedule')).toHaveLength(1))

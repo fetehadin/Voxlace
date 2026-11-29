@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { authMessage, supabase } from '../../lib/auth'
+import { Splash } from '../../components/Splash'
 import { AuthShell, authField, authPrimary } from './AuthShell'
 
 /**
@@ -20,7 +21,7 @@ export function ResetPasswordPage() {
   }, [])
 
   if (!supabase) return <Navigate to="/" replace />
-  if (ready === undefined) return <p className="p-8 text-muted">Loading…</p>
+  if (ready === undefined) return <Splash />
 
   async function submit() {
     setBusy(true)

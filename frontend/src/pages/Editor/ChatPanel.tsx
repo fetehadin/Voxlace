@@ -69,7 +69,7 @@ export function ChatPanel({ draft, selection, clearSelection, beforeRevise }: Pr
       </div>
 
       <form
-        className="mt-3 rounded-panel border border-edge bg-surface p-2 pl-4 focus-within:border-thread"
+        className="mt-3 rounded-panel border border-edge bg-surface p-2 pl-4 focus-within:border-ink"
         onSubmit={(e) => {
           e.preventDefault()
           void send(message).catch(() => {})

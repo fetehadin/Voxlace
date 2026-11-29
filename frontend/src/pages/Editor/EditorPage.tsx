@@ -40,7 +40,7 @@ export function EditorPage() {
 }
 
 const tag = 'rounded-full border border-line px-2 text-xs text-muted'
-const aiTag = 'rounded-full border border-thread px-2 text-xs text-thread'
+const aiTag = 'text-xs font-semibold text-thread'
 const secondary =
   'inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm disabled:text-muted'
 const primary =
@@ -139,7 +139,7 @@ function Editor({ draft }: { draft: DraftDetail }) {
                 const picked = t.value.slice(t.selectionStart, t.selectionEnd).trim()
                 if (picked.length > 2 && !dirty) setSelection(picked)
               }}
-              className="-ml-4 block min-h-40 w-[calc(100%+1rem)] resize-y border-l-2 border-transparent bg-transparent pl-4 text-lg leading-[1.7] outline-none [field-sizing:content] hover:border-line focus:border-thread read-only:hover:border-transparent"
+              className="-ml-4 block min-h-40 w-[calc(100%+1rem)] resize-y border-l-2 border-transparent bg-transparent pl-4 text-lg leading-[1.7] outline-none [field-sizing:content] hover:border-line focus:border-edge read-only:hover:border-transparent"
             />
           </>
         )}

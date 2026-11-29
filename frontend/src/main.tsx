@@ -2,9 +2,10 @@ import { GitHubCallbackPage } from './pages/GitHub/GitHubCallbackPage'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { AuthGate } from './components/AuthGate'
+import { AppError, RouteError } from './components/Splash'
 // Self-hosted fonts (no third-party requests from user pages). Inter for all text, JetBrains
 // Mono for code, Noto Sans Ethiopic so Amharic renders (Inter has no Ethiopic letters).
 import '@fontsource/inter/400.css'
@@ -40,7 +41,7 @@ const queryClient: QueryClient = new QueryClient({
   }),
 })
 
-const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   // Public, no login: Google's consent screen links here (FR-37).
@@ -78,7 +79,12 @@ const router = createBrowserRouter([
       { path: '/github/callback', element: <GitHubCallbackPage /> },
     ],
   },
-])
+  // A link that leads nowhere: the same calm screen as a crash, with Go home.
+  { path: '*', element: <AppError missing /> },
+]
+
+// Any page that crashes shows "Voxlace can't open right now" with Try again, not a blank page.
+const router = createBrowserRouter(routes.map((r) => ({ ...r, errorElement: <RouteError /> })))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

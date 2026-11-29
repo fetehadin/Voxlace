@@ -251,7 +251,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
         <span className="rounded-full border border-line px-2 text-muted">
           {STATUS_LABEL[draft.status]}
         </span>
-        <span className="rounded-full border border-thread px-2 text-thread">AI draft</span>
+        <span className="font-semibold text-thread">AI draft</span>
       </p>
       <p className="line-clamp-3 text-md leading-writing whitespace-pre-line">
         {lines.slice(0, 3).join('\n')}

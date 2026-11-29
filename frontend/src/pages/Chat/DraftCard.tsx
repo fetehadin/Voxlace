@@ -169,9 +169,10 @@ export function DraftCard({
           </span>
         )}
         <div className="ml-auto flex items-center gap-0.5">
-          {/* Copy only once approved (CLAUDE.md rule 4) and within the limit; the copy button
-              sits here, beside Preview and Edit, on every approved card. */}
-          {(draft.status === 'approved' || draft.status === 'published') && (
+          {/* Copy text on every live card, drafts too (product owner, 29 Nov 2026): copying
+              isn't a hand-off. Send now (copy and open the platform) still waits for Approve
+              (CLAUDE.md rule 4). Off over the limit. */}
+          {draft.status !== 'discarded' && (
             <Tooltip content={copied ? 'Copied' : 'Copy text'}>
               <button
                 type="button"

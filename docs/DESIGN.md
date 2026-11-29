@@ -139,7 +139,7 @@ Wireframes show layout and hierarchy, not final styling.
 - **Every reply that changes the text is a new full card** (v2, v3…), like ChatGPT's answers. Older cards stay above, folded to their first line. A question from the assistant appears as a plain message.
 - **Quick changes** (Shorter, Punchier, More casual, Add a hook) sit above the box when a card is selected. Selecting a sentence in a card scopes the next change to it.
 - **Card actions:** Approve; Copy and open (approved cards only: nothing is handed off before Approve, CLAUDE.md rule 4), or, with the Telegram bot connected, **Post to Telegram now**: Approve opens one date-and-time field, with a box above it that also takes a typed time ("wed 2pm", "tomorrow 18:00", "in 2 hours") and repeats it in words before approving (FR-52) ("Approve for this time"; Change time uses the same field, no day chips or reasons), approving says "The bot posts it to <channel> at that time.", the approved card reads "Posts to <channel> Tue 18:00", and a send the bot couldn't make reads "The bot couldn't post it: <reason>" (FR-36, ADR 0001, 24 Nov 2026). Connect it in Profile → Connections → Telegram: Connect Telegram (opens the bot with a one-time link), then "Add @VoxlaceBot to your channel" (Telegram's channel picker with the rights filled in); the page updates by itself, and "Didn't work? Add the bot as an admin by hand" is always shown; ⋯ → Make an X / LinkedIn / Telegram version (a new card, FR-40), Edit by hand, Discard.
-- **Approved posts (28 Nov 2026, product owner):** Edit by hand still works and the post **stays approved at its time**: your own edit is your approval of the new text. AI changes (the quick changes, Translate, Another version) and Undo are drafts-only, so they're hidden on an approved card: they'd make text you haven't approved (rule 4). The top bar has **Copy text** (an icon beside Preview and Edit) on approved and posted cards, off when the text is over the limit.
+- **Approved posts (28 Nov 2026, product owner):** Edit by hand still works and the post **stays approved at its time**: your own edit is your approval of the new text. AI changes (the quick changes, Translate, Another version) and Undo are drafts-only, so they're hidden on an approved card: they'd make text you haven't approved (rule 4). The top bar has **Copy text** (an icon beside Preview and Edit) on every draft, approved and posted card (drafts too since 29 Nov 2026, product owner: copying the text isn't a hand-off; **Send now**, which copies and opens the platform, still waits for Approve, rule 4), off when the text is over the limit.
 - **When writing finishes elsewhere (28 Nov 2026, like Claude):** on another page in Voxlace, a notice at the bottom right says "Your drafts are ready" with **Open** (above the tab bar on a phone); in another tab, the title reads "✓ Drafts ready · Voxlace" until you come back, plus a desktop notification if you allowed it. The writing card's long-wait line says you can leave and offers **Notify me when it's done**, which asks the browser once (browsers only ask after a click).
 - **Approve** asks in place: "Which day?" (the next seven days as chips, plus a date). The app answers with the hour it picked and why: "Tue 18:00 · 70% of your audience (Addis Ababa) is off work · Telegram's evening peak" with **Change time**. Then the card shows "Approved · on your calendar".
 - An empty thread shows starter ideas under the box.
@@ -167,6 +167,8 @@ Wireframes show layout and hierarchy, not final styling.
 - Times are in the user's zone; the views load only their visible range.
 
 ### 4.4 Profile
+
+**Changed 29 Nov 2026 (product owner): a settings layout.** On a computer the five sections are a list down the left (icon + name, the open one on a `--sunken` fill, sticky while you scroll), and the open section's name heads the right column; on a phone they're a row of pills that scrolls sideways (the open one filled `--primary`). Arrow keys move between sections (Radix tabs, vertical on a computer).
 
 **Changed 21 Nov 2026: five tabs, optional things folded.** About you (the basics open: profession, what you're working on, what you're getting better at; the other groups, projects, language and resume fold away and say how many answers are filled) · Audience & timing (with check-in reminders) · Voice & posts · **Connections** (free AI key, Telegram channel, GitHub, which is open only for developers) · Account. Old tab links (`?tab=ai`, `github`, `resume`, `when`) open the new tab at the right section. The list below is the earlier tab set, kept for what each holds.
 
@@ -219,7 +221,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 - What the user typed sits in a soft right-aligned bubble; the drafts answer below it.
 - One rounded pill composer with a round send button.
 - Buttons are pills. The primary button is near-black and flips to white in dark.
-- Teal stays as a small mark for the AI only: the "AI draft" label, links and the focus ring.
+- Teal stays as a small mark for the AI only: the "AI draft" label (text, no border) and links. **No teal borders or rings anywhere** (product owner, 29 Nov 2026): focus is neutral.
 
 ### Themes
 
@@ -248,7 +250,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--ink-2` | `#5D5D5D` | `#A3A3A3` | Secondary text, meta lines, placeholders |
 | `--primary` | `#0D0D0D` | `#FFFFFF` | **Primary buttons**, the send button, selected chips |
 | `--on-primary` | `#FFFFFF` | `#0D0D0D` | Text on primary buttons |
-| `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, focus ring, links |
+| `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, links (never a border or focus ring) |
 | `--signal` | `#8F5508` | `#E3A64C` | Near the limit, "still learning", due now |
 | `--danger` | `#B42318` | `#F2806F` | Over the limit, errors, missed, delete |
 | `--color-linkedin` | `#0A66C2` | `#0A66C2` | LinkedIn's own blue: its logo and its calendar cards' edge |
@@ -351,6 +353,8 @@ Product components to build on top:
 
 | Situation | What the user sees |
 |---|---|
+| Opening the app | The Voxlace mark centred on the page, breathing gently, with three dots under it (still under reduced motion); screen readers hear "Opening Voxlace". `index.html` draws the same mark before the code arrives, so a reload never shows a blank page or a stray "Loading…" in a corner (29 Nov 2026). A wait with a reason says it under the dots ("Saving the drafts you wrote as a guest…"). |
+| App can't open | Same centred frame: "Voxlace can't open right now", what happened in plain words, "Your drafts are safe.", **Try again** and **Go home**. Used when `/me` fails and for any page that crashes (the router's error screen). A link that leads nowhere: "This page doesn't exist" with **Go home**. |
 | Generating | A placeholder in the draft card's frame appears at once and names the step ("Reading your check-in", "Finding examples to follow", "Writing your X draft", "Checking the length and the facts"), with **Stop**. The API returns the whole draft, so the text then arrives with a short word-by-word reveal (off under reduced motion). Screen readers hear each step once and "Draft ready" when done (`aria-live="polite"`). Stop cancels the wait; if the server finishes anyway, the draft appears. |
 | Slow response | After 3 seconds the placeholder adds "Still working…"; after 20 seconds (NFR-3) offer **Cancel** and **Try again**. Never a blank screen. |
 | Rate-limited (429) | "The AI is busy right now. Your text is saved. Try again in a minute." with **Try again**. |
@@ -389,7 +393,7 @@ Target **WCAG 2.2 AA**. The 2.2 additions matter here:
 | 3.3.7 Redundant entry (A) | Don't ask for audience or time zone twice across onboarding and settings |
 
 Also:
-- Visible focus on every interactive element: buttons and links get a `--thread` ring. **Text fields keep their one border and darken it to `--ink` on focus** (28 Nov 2026, product owner: no second ring with a gap); the message box's soft `--line` border turns `--edge`.
+- Visible focus on every interactive element: buttons and links get a 2px `--ink-2` ring (neutral grey, never teal: 29 Nov 2026). **Text fields keep their one border and darken it to `--ink` on focus** (28 Nov 2026, product owner: no second ring with a gap); the message box's soft `--line` border turns `--edge`.
 - Status is never color alone: add text or an icon (counter, badges, calendar).
 - Respect `prefers-reduced-motion` and `prefers-color-scheme`.
 - Keyboard: `⌘/Ctrl+K` opens the command bar (go to any place, Profile tab or recent chat; FR-51), `⌘/Ctrl+J` jumps to the page's message box, `⌘/Ctrl+Enter` sends the composer or revise box, `Esc` closes panels. Avoid single-letter shortcuts (WCAG 2.1.4); show shortcuts in tooltips.
