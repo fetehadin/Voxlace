@@ -184,48 +184,43 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 ### 4.6 Homepage (logged out)
 
-**Added 24 Nov 2026 (FR-50).** A logged-out visitor at `/` gets one page that answers, in order: what Voxlace does, who it is for, what to do next. The guest box is the live demo, so a first draft is two actions away (type, Enter).
+**Redesigned 29 Nov 2026 by the product owner (after three prototypes; the product tour won, with the bento's two-column FAQ).** A logged-out visitor at `/` gets a minimal product tour led by the motto. It answers, in order: what Voxlace does, how, where posts go, what it never does, questions. There is no writing box here: every call to action is **Try it free** (the guest box at `/try`) or **Create an account** (sign-up).
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│ voxlace                                Log in [Start free] │
-│                                                            │
-│ Posts for X, LinkedIn and Telegram,                        │
-│ written in your own voice.                                 │
-│ Say what you did today. Get a draft for each platform…    │
-│ I'm a: (Developer) (Designer) (Teacher) (Founder) (…)      │
-│ ╭ What did you do today? ───────────────────────────────╮ │
-│ │ (X) (LinkedIn) (Telegram)                         (↑) │ │
-│ ╰────────────────────────────────────────────────────────╯ │
-│ starters for the chosen role · No account needed…          │
-│ ┌ Example · X ──────────────────┐   (until a real draft)   │
-│ How it works 1·2·3 · Where it posts · Free to start · FAQ │
-│ footer                                                     │
-└──────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ voxlace   How it works  Questions          Log in [Try it free]│ sticky, paper, hairline
+├──────────────────── dark (the app's own dark theme) ─────────┤
+│ Drafts in your voice.                                          │ the motto, 2 lines,
+│ You approve every post.            (line 2 in --ink-2)         │ clamp 2.6–5rem, 600
+│ Voxlace learns how you write…      [Try it free] [Create an…]  │
+│ ┌ app window: sidebar │ check-in bubble ───────────────────┐   │ the one moving moment
+│ │                     │ [X draft] [LinkedIn] [Telegram]    │   │ (§10)
+│ │                     │ X: (Approved for Tue 09:00)        │   │
+├─┴─────────────────────┴────────────────────────────────────┴───┤
+│ How it works     Step 1 · Step 2 · Step 3 (a real sequence)    │ 2px ink rule over each
+│ Where your posts go   one row per platform: logo, name, what   │ hairline rows
+│ Voxlace never   four promises, an amber dot each, 2 columns    │
+│ Questions   12, two columns of <details>, then a contact line  │
+├──────────────────── dark ────────────────────────────────────┤
+│ What did you do today?   [Try it free] [Create an account]     │
+├──────────────────────────────────────────────────────────────┤
+│ footer: wordmark, the motto, Privacy, Terms, Contact           │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-- **One primary action per view:** Start free in the header; the box's send button is the page's other filled control. Every other link is secondary.
-- **Role chips** change the starter chips and the example draft only; they don't save anything. The example card says "Example" and disappears once the visitor has real drafts.
+- **One bold thing:** the app window in the hero. Everything else is quiet: Inter 400 and 600 only, the app's tokens, left-aligned, hairline dividers, no gradients, glows or card grids. The two dark bands are the app's own dark theme (`data-theme="dark"`), so the window looks like the real app in both themes.
+- **The window replays once** (§10): the check-in types in, the three drafts write themselves paragraph by paragraph, then the X draft is approved for a time (a `--thread` pill). It is decorative (`aria-hidden`); its `<figcaption>` says what it shows. The drafts are written for the page, never a user's posts.
+- **Honest by rule:** every sentence must match what the app does today, and changes in the same PR as the behaviour (`pages/Home/homeContent.ts`). No testimonials until there's real beta feedback; Amharic is named only once FR-56's test is done.
+- **Prerendered:** the build writes the still, finished scene into `dist/index.html` (Google's branding check and search engines read it without JavaScript); `index.html` clears it for logged-in visitors and other pages.
+- The header is sticky; `scroll-padding-top` keeps a focused control clear of it (WCAG 2.4.11).
+
+**Try it free (`/try`, FR-47).** The guest box on its own page: a small header (the wordmark back home, Log in, Create an account), "Try Voxlace", the role chips, the box, starters, the quiet "No account needed" line and the drafts.
+
+- **Role chips** change the starter chips and the example draft only; they don't save anything. The example card says "Example" and disappears once the visitor has a real draft.
 - The box is the same `Composer` as the app (pill, platform chips inside, round send button).
-- Under the box, one quiet line: no account needed, nothing saved, and guest drafts use a general style until you import your posts (so the promise isn't oversold).
-- Writing shows the app's writing card per platform with **Stop** (§7), with one difference: a guest's late answer after Stop is dropped, because nothing is saved for guests to show later; the guest daily limit is a quiet note with "create a free account", never a red error.
-- The header isn't sticky, so it never covers a focused control (WCAG 2.4.11).
-- **Honest by rule:** no testimonials until there's real beta feedback; Amharic is named only once it's checked end to end; every FAQ answer must match what the app does today.
-- No jargon above the fold ("your voice", never "RAG" or "embeddings"); one column (`--column`), the same tokens as the app, no gradients, no card grid for decoration.
-
----
-
-## 5. Visual direction
-
-**Decided 20 Nov 2026 (v4), by the product owner:** a ChatGPT-style chat look, light and dark only. This replaces v3 (ScholarXIV's zinc palette, Archivo and the serif, 22 Oct 2026). We take ChatGPT's layout and feel, never its name, logo or icons. The tokens live in `frontend/src/index.css`.
-
-**Concept: "a calm chat."**
-- Neutral greys; color only carries meaning.
-- A sidebar that floats as a rounded card (20px corners, a `--line` border, a 12px margin from the window's edges), in a slightly different grey from the page. *(Changed 27 Nov 2026 by the product owner, after ScholarXIV: was flat and full height.)*
-- What the user typed sits in a soft right-aligned bubble; the drafts answer below it.
-- One rounded pill composer with a round send button.
-- Buttons are pills. The primary button is near-black and flips to white in dark.
-- Teal stays as a small mark for the AI only: the "AI draft" label (text, no border) and links. **No teal borders or rings anywhere** (product owner, 29 Nov 2026): focus is neutral.
+- Under the box, one quiet line: no account needed, nothing saved, and guest drafts use a general style until you import your posts.
+- Writing shows the app's writing card per platform with **Stop** (§7); a guest's late answer after Stop is dropped, because nothing is saved.
+- Logged in, `/try` opens the app.
 
 ### Themes
 
@@ -410,6 +405,7 @@ Also:
 - **Desktop-first** for writing and planning (1280px). **Mobile must handle the quick jobs:** check a due post, approve, publish, copy. Test at 390px.
 - Breakpoints: below 768px the sidebar becomes a bottom bar and the editor becomes one column with an Edit / Preview switch.
 - **Motion only in response to the user,** and one signature moment: the draft text streaming in. No fade-ins on every section, no hover animation on every card.
+- **One exception (29 Nov 2026):** the homepage's app window replays that same moment once on load (§4.6). Never with reduced motion, never on any other page.
 
 ---
 

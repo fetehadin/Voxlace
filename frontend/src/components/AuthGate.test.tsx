@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, vi } from 'vitest'
@@ -48,6 +48,7 @@ function renderGate(path = '/') {
           <Route path="/login" element={<p>Login page</p>} />
           <Route path="/" element={<AuthGate>The app</AuthGate>} />
           <Route path="/calendar" element={<AuthGate>The calendar</AuthGate>} />
+          <Route path="/try" element={<AuthGate>The app</AuthGate>} />
           <Route path="/chat/:id" element={<p>The saved chat</p>} />
         </Routes>
       </MemoryRouter>
@@ -61,10 +62,15 @@ test('local development without Supabase goes straight in', async () => {
   expect(await screen.findByText('The app')).toBeInTheDocument()
 })
 
-test('logged out, the home page is the guest homepage (FR-47, FR-50)', async () => {
+test('logged out, / is the homepage and /try is the guest box (FR-50, FR-47)', async () => {
   auth.supabase = fakeSupabase(null)
   renderGate()
-  expect(await screen.findByText(/No account needed/)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+    'Drafts in your voice.',
+  )
+  cleanup()
+  renderGate('/try')
+  expect(await screen.findByLabelText('What did you do today?')).toBeInTheDocument()
   expect(api).not.toHaveBeenCalled()
 })
 

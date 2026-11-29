@@ -7,6 +7,7 @@ import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
 import { clearGuest, loadGuest } from '../lib/guest'
 import { GuestPage } from '../pages/Guest/GuestPage'
+import { HomePage } from '../pages/Home/HomePage'
 import { AppError, Splash } from './Splash'
 import { InviteStep } from '../pages/Welcome/InviteStep'
 import { PrivacyStep } from '../pages/Welcome/PrivacyStep'
@@ -34,7 +35,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (session === undefined || (loggedIn && me.isPending)) {
     return <Splash />
   }
-  if (!loggedIn) return pathname === '/' ? <GuestPage /> : <Navigate to="/login" replace />
+  if (!loggedIn) {
+    // Logged out: the homepage at /, trying it as a guest at /try (FR-50, FR-47), else log in.
+    if (pathname === '/') return <HomePage />
+    if (pathname === '/try') return <GuestPage />
+    return <Navigate to="/login" replace />
+  }
   if (me.isError) {
     // The API wants a login but this app has no login settings: say exactly what to fix.
     const loginMissing = !supabase && 'code' in me.error && me.error.code === 'not_logged_in'

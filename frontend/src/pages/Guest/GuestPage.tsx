@@ -12,15 +12,15 @@ import { Composer } from '../../components/Composer'
 import { ApiError } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
 import { starterLabel, startersFor } from '../../lib/starters'
-import { chip, chipOn, secondary } from '../../lib/ui'
-import { HomeSections } from './HomeSections'
-import { HomeHeader, HomeIntro } from './HomeStatic'
+import { chip, chipOn, primary, secondary } from '../../lib/ui'
+import { Wordmark } from '../../components/Logo'
+import { ghost } from '../../lib/ui'
 import { exampleFor, ROLES, type Role } from './roles'
 
 const QUICK = ['Shorter', 'Punchier', 'End with a question']
 
 /**
- * The homepage for logged-out visitors (FR-50, DESIGN.md §4.6) around the guest box.
+ * /try, for logged-out visitors (the homepage's "Try it free", DESIGN.md §4.6).
  *
  * Trying Voxlace without an account (FR-47): write what you did, get a draft per platform,
  * ask for changes and copy the text. Nothing is stored on our server; the drafts stay in
@@ -71,9 +71,24 @@ export function GuestPage() {
 
   return (
     <div className="min-h-screen">
-      <HomeHeader />
+      <header className="flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:px-6">
+        <Link to="/" aria-label="Voxlace home" className="text-ink">
+          <Wordmark className="h-5 w-auto" />
+        </Link>
+        <nav className="flex items-center gap-1 text-sm">
+          <Link to="/login" className={ghost}>
+            Log in
+          </Link>
+          <Link to="/login" state={{ mode: 'signup' }} className={primary}>
+            Create an account
+          </Link>
+        </nav>
+      </header>
       <main className="mx-auto max-w-column px-4 pt-10 pb-6 md:px-6 md:pt-16">
-        <HomeIntro />
+        <h1 className="text-2xl font-semibold tracking-tight text-balance">Try Voxlace</h1>
+        <p className="mt-2 text-muted">
+          Say what you did today and get a draft for X, LinkedIn and Telegram. No account needed.
+        </p>
 
         <div role="group" aria-label="I am a" className="mt-6 flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted">I'm a</span>
@@ -156,7 +171,6 @@ export function GuestPage() {
           ))}
         </div>
 
-        <HomeSections />
         <LegalLinks className="mt-12 border-t border-line pt-6" />
       </main>
     </div>
