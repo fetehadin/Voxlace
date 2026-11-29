@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-router'
+import { backgroundPages, PROFILE } from '../appRoutes'
+import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
 import { remember, remembered } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
@@ -39,6 +41,7 @@ export function AppShell() {
   const notifications = useNotifications().data
   const count = needsAction(notifications)
   useSendTimezoneOnce(me.data?.id, me.data?.timezone)
+  const behind = usePageBehindProfile()
   const [goOpen, setGoOpen] = useState(false)
   useCommandShortcuts(useCallback(() => setGoOpen((o) => !o), []))
 
@@ -202,8 +205,12 @@ export function AppShell() {
         className="relative min-w-0 bg-paper pb-16 outline-none md:pb-0"
       >
         <TopBarProvider>
-          <TopBar />
-          <Outlet />
+          <TopBar path={behind?.pathname} />
+          {/* Profile floats over the page you were on (DESIGN §4.7), like Claude's Settings. */}
+          {behind && <PageBehind location={behind} />}
+          <BehindProfile.Provider value={behind ? behind.pathname + behind.search : '/'}>
+            <Outlet />
+          </BehindProfile.Provider>
         </TopBarProvider>
       </main>
 
@@ -413,4 +420,23 @@ function Tip({
   ) : (
     children
   )
+}
+
+/**
+ * While Profile is open: the last page you were on (New chat when Profile was opened
+ * directly), so it stays in view behind the floating Profile window. Otherwise null.
+ */
+function usePageBehindProfile(): Location | null {
+  const location = useLocation()
+  const [last, setLast] = useState<Location | null>(null)
+  const onProfile = location.pathname === PROFILE
+  useEffect(() => {
+    if (!onProfile) setLast(location)
+  }, [onProfile, location])
+  if (!onProfile) return null
+  return last ?? { ...location, pathname: '/', search: '', hash: '' }
+}
+
+function PageBehind({ location }: { location: Location }) {
+  return useRoutes(backgroundPages, location)
 }

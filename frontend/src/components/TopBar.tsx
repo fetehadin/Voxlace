@@ -43,8 +43,9 @@ export function PageBar({ children, className }: { children: ReactNode; classNam
 }
 
 /** The bar's text when the page puts nothing there: a chat's own title. */
-function useChatTitle(): string {
-  const chatId = /^\/chat\/([^/]+)/.exec(useLocation().pathname)?.[1]
+function useChatTitle(path?: string): string {
+  const here = useLocation().pathname
+  const chatId = /^\/chat\/([^/]+)/.exec(path ?? here)?.[1]
   const thread = useThread(chatId)
   return chatId ? (thread.data?.title ?? '') : ''
 }
@@ -52,12 +53,12 @@ function useChatTitle(): string {
 /**
  * The fixed 64px bar at the top of the content column on wide screens, like claude.ai's.
  * Each page puts its bold heading and controls into it with <PageBar>; a chat shows its
- * title. It blends into the page at the top and shows a hairline once something has
+ * title (`path`: the page behind Profile while it is open). It blends into the page at the top and shows a hairline once something has
  * scrolled under it. Phones have their own header in AppShell.
  */
-export function TopBar() {
+export function TopBar({ path }: { path?: string }) {
   const setSlot = useContext(SlotContext)?.[1]
-  const chatTitle = useChatTitle()
+  const chatTitle = useChatTitle(path)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {

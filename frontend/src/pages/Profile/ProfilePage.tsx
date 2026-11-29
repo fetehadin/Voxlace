@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import { PageBar } from '../../components/TopBar'
-import { Link, useSearchParams } from 'react-router'
+import { useContext, useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { BehindProfile } from '../../lib/profileWindow'
+import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useMe } from '../../api/me'
 import type { Platform } from '../../api/types'
 import { Tabs as TabsPrimitive } from 'radix-ui'
@@ -46,6 +47,8 @@ type TabId = (typeof TABS)[number]['id']
  */
 export function ProfilePage() {
   const me = useMe()
+  const navigate = useNavigate()
+  const back = useContext(BehindProfile)
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab') ?? ''
   const [tab, movedTo] = MOVED[asked] ?? [TABS.find((t) => t.id === asked)?.id ?? 'about']
@@ -91,22 +94,24 @@ export function ProfilePage() {
   )
 
   return (
-    // Like a settings window (29 Nov 2026, product owner, after Claude's): one panel with a
-    // title bar, the sections in a list on the left and the open one on the right, each side
-    // scrolling on its own; its height is the window less the 56px top bar (TopBar). A phone
-    // gets the plain page with a row of pills. `relative` keeps screen-reader-only text (which
-    // is absolutely positioned) inside the panel's clipping, or it would stretch the page.
-    <div className="px-4 pt-2 pb-8 md:h-[calc(100dvh-4rem)] md:px-8 md:pb-6">
-      <PageBar className="max-w-[1164px] items-baseline gap-y-1 px-0 md:px-8">
-        <h1 className="text-xl font-semibold tracking-tight">Profile</h1>
-        {me.data && <p className="min-w-0 truncate text-sm text-muted">{me.data.email}</p>}
-      </PageBar>
-      <div className="relative mx-auto flex max-w-[1100px] flex-col md:h-full md:overflow-hidden md:rounded-panel md:border md:border-line md:bg-surface">
+    // A floating settings window over the page you were on (29 Nov 2026, product owner, after
+    // Claude's Settings): a title row with Close, the sections in a list on the left and the
+    // open one on the right, each side scrolling on its own. A phone gets it full screen with a
+    // row of pills. Escape, Close or a click outside goes back to the page behind.
+    <Dialog open onOpenChange={(open) => !open && navigate(back)}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="flex h-dvh w-full max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 sm:max-w-none md:h-[min(820px,calc(100dvh-4rem))] md:w-[min(1100px,calc(100vw-4rem))] md:rounded-panel"
+      >
+        <header className="flex flex-none flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line py-4 pr-14 pl-5">
+          <DialogTitle className="text-lg">Profile</DialogTitle>
+          {me.data && <p className="min-w-0 truncate text-sm text-muted">{me.data.email}</p>}
+        </header>
         <Tabs
           value={tab}
-          onValueChange={(v) => setParams(v === 'about' ? {} : { tab: v })}
+          onValueChange={(v) => setParams(v === 'about' ? {} : { tab: v }, { replace: true })}
           orientation={wide ? 'vertical' : 'horizontal'}
-          className="mt-6 min-h-0 flex-1 gap-0 md:mt-0 md:flex-row"
+          className="min-h-0 flex-1 gap-0 md:flex-row"
         >
           <TabsPrimitive.List
             aria-label="Profile sections"
@@ -114,7 +119,7 @@ export function ProfilePage() {
               'flex',
               wide
                 ? 'w-60 flex-none flex-col gap-0.5 overflow-y-auto border-r border-line p-3'
-                : '-mx-4 gap-1.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none]',
+                : 'flex-none gap-1.5 overflow-x-auto px-4 pt-3 pb-2 [scrollbar-width:none]',
             )}
           >
             {/* Two groups, like Claude's: what Voxlace knows, then how it connects. */}
@@ -123,7 +128,7 @@ export function ProfilePage() {
             {TABS.slice(3).map(trigger)}
           </TabsPrimitive.List>
 
-          <div className="relative min-w-0 flex-1 pt-4 md:overflow-y-auto md:px-8 md:pt-6 md:pb-10">
+          <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-4 pb-10 md:px-8 md:pt-6">
             <h2 className="text-lg font-semibold tracking-tight max-md:sr-only">{current.label}</h2>
             {tab === 'about' && <StrengthCard />}
             <TabsContent value="about">
@@ -205,8 +210,8 @@ export function ProfilePage() {
             </TabsContent>
           </div>
         </Tabs>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

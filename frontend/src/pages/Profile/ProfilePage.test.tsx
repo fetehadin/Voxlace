@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { BehindProfile } from '../../lib/profileWindow'
 import { beforeEach, vi } from 'vitest'
 import type { PlatformInfo } from '../../api/platforms'
 import type { Reminders } from '../../api/types'
@@ -86,6 +87,27 @@ function renderAt(path: string) {
     </QueryClientProvider>,
   )
 }
+
+test('Profile floats as a window; Close goes back to the page behind it', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/profile']}>
+        <BehindProfile.Provider value="/calendar">
+          <Routes>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/calendar" element={<p>The calendar</p>} />
+          </Routes>
+        </BehindProfile.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  const window = screen.getByRole('dialog', { name: 'Profile' })
+  expect(window).toContainElement(screen.getByRole('tab', { name: 'About you' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(await screen.findByText('The calendar')).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
 
 test('the tab comes from the address; an old tab link opens its new home', async () => {
   renderAt('/profile?tab=when')
