@@ -8,6 +8,7 @@ import {
 import type { AudiencePlace, AudienceProfession, Platform } from '../../api/types'
 import { useZone } from '../../api/me'
 import { dateIn } from '../../lib/time'
+import { PanelSkeleton } from '../../components/Skeleton'
 import { input, isZone, primaryButton, ZONE_LIST_ID } from './fields'
 
 const PROFESSIONS: Array<[AudienceProfession, string]> = [
@@ -27,7 +28,7 @@ const hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric' })
  */
 export function AudiencePanel({ platform, label }: { platform: Platform; label: string }) {
   const info = usePlatform(platform)
-  if (info.isPending) return <p className="mt-4 text-sm text-muted">Loading…</p>
+  if (info.isPending) return <PanelSkeleton />
   if (info.isError)
     return (
       <p role="alert" className="mt-4 text-danger">

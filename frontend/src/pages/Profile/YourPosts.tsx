@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { usePatchPost, usePosts, type PostFilter } from '../../api/posts'
 import type { Platform, Post } from '../../api/types'
+import { PanelSkeleton } from '../../components/Skeleton'
 import { VoicePanel } from './VoicePanel'
 
 const TABS: Array<{ id: Platform; label: string }> = [
@@ -112,7 +113,7 @@ function PostList({ platform, label }: { platform: Platform; label: string }) {
         Pinned posts are always used as examples of your voice; excluded ones never are.
       </p>
 
-      {posts.isPending && <p className="mt-6 text-muted">Loading…</p>}
+      {posts.isPending && <PanelSkeleton />}
       {posts.isError && (
         <p role="alert" className="mt-6 text-danger">
           {posts.error.message}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { PanelSkeleton } from '../../components/Skeleton'
 import {
   type GitHubDigest,
   type GitHubFrequency,
@@ -27,7 +28,7 @@ const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric
  */
 export function GitHubPanel() {
   const gh = useGitHub()
-  if (gh.isPending) return <p className="mt-4 text-sm text-muted">Loading…</p>
+  if (gh.isPending) return <PanelSkeleton />
   if (gh.isError)
     return (
       <p role="alert" className="mt-4 text-sm text-danger">

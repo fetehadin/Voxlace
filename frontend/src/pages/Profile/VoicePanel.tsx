@@ -8,6 +8,7 @@ import {
   useWriteVoiceCard,
 } from '../../api/platforms'
 import type { Platform } from '../../api/types'
+import { PanelSkeleton } from '../../components/Skeleton'
 import { input, primaryButton } from './fields'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
@@ -16,7 +17,7 @@ const LIMIT = new Intl.NumberFormat()
 /** Profile → one platform's voice: stats, the voice card and settings (FR-5, FR-22, FR-26). */
 export function VoicePanel({ platform, label }: { platform: Platform; label: string }) {
   const info = usePlatform(platform)
-  if (info.isPending) return <p className="mt-4 text-sm text-muted">Loading…</p>
+  if (info.isPending) return <PanelSkeleton />
   if (info.isError)
     return (
       <p role="alert" className="mt-4 text-danger">
