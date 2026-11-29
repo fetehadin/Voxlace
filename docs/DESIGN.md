@@ -54,6 +54,8 @@ Grounded in Microsoft's 18 Guidelines for Human-AI Interaction (G1–G18) and re
 
 Collapsed, it's a rounded **icon rail**: the logo mark on top, the icons centred, the avatar at the bottom. The collapse button itself is unchanged.
 
+**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 56px bar on `--paper` that names the page (a chat's own title; nothing on New chat) while the page scrolls under it. It blends into the page at the top and shows a `--line` hairline once something has scrolled under it. Sticky parts of a page sit below it, and the page never bounces past its top or bottom. Phones keep their own header.
+
 **Notifications** (a post is due now, today's check-in reminder) and **Missed** (approved posts whose time passed without "Posted", each with Post now and Reschedule) open from a **bell** in the sidebar header, or the phone's top bar, at every width. *(Changed 21 Nov 2026: the right sidebar is gone, so the chat canvas keeps its room; the bell shows only when something needs you.)*
 
 On mobile, Chat · Drafts · Calendar · Profile become a bottom tab bar.
