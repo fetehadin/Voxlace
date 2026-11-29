@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useMe } from '../../api/me'
 import type { Platform } from '../../api/types'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs'
+import { Tabs as TabsPrimitive } from 'radix-ui'
+import { Icon, type IconName } from '../../components/Icon'
+import { Tabs, TabsContent } from '../../components/ui/tabs'
+import { useMedia } from '../../lib/useMedia'
+import { cn } from '../../lib/utils'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { AboutYou } from './AboutYou'
 import { Connections } from './Connections'
@@ -17,12 +21,12 @@ import { YourPosts } from './YourPosts'
 import { ZoneList } from './ZoneList'
 
 const TABS = [
-  { id: 'about', label: 'About you' },
-  { id: 'audience', label: 'Audience & timing' },
-  { id: 'voice', label: 'Voice & posts' },
-  { id: 'connections', label: 'Connections' },
-  { id: 'account', label: 'Account' },
-] as const
+  { id: 'about', label: 'About you', icon: 'user' },
+  { id: 'audience', label: 'Audience & timing', icon: 'clock' },
+  { id: 'voice', label: 'Voice & posts', icon: 'nib' },
+  { id: 'connections', label: 'Connections', icon: 'globe' },
+  { id: 'account', label: 'Account', icon: 'sliders' },
+] as const satisfies readonly { id: string; label: string; icon: IconName }[]
 /** Old tab links keep working (the "Fix key" link, bookmarks): tab → its new home + section. */
 const MOVED: Record<string, [TabId, string?]> = {
   resume: ['about', 'resume'],
@@ -33,8 +37,9 @@ const MOVED: Record<string, [TabId, string?]> = {
 type TabId = (typeof TABS)[number]['id']
 
 /**
- * Profile (DESIGN.md §4.4; five tabs since 21 Nov 2026): everything about you, editable, in
- * tabs; optional things fold away. The tab lives in the
+ * Profile (DESIGN.md §4.4; five sections since 21 Nov 2026): everything about you, editable;
+ * optional things fold away. A settings layout (29 Nov 2026): the sections in a list down the
+ * left on a computer, a row of pills on a phone. The open section lives in the
  * address (`?tab=audience`), so Back works and other screens can link straight to one.
  * Only the open tab is mounted, so each loads its data when you open it.
  */
@@ -45,6 +50,8 @@ export function ProfilePage() {
   const [tab, movedTo] = MOVED[asked] ?? [TABS.find((t) => t.id === asked)?.id ?? 'about']
   // `?section=` comes from the strength card's links (FR-53): a field or a folded section.
   const section = params.get('section') ?? movedTo
+  const wide = useMedia('(min-width: 768px)')
+  const current = TABS.find((t) => t.id === tab)!
 
   // Scroll to the section (unfolding it), and put the cursor in it if it's a field. The tab's
   // data may still be loading, so look for it a few times.
@@ -67,97 +74,121 @@ export function ProfilePage() {
   }, [section])
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 py-12 md:px-6 md:py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-      {me.data && <p className="mt-1 text-muted">{me.data.email}</p>}
-      <StrengthCard />
+    <div className="mx-auto max-w-[1040px] px-4 py-12 md:px-8 md:py-16">
+      <header className="md:pl-[236px]">
+        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+        {me.data && <p className="mt-1 text-muted">{me.data.email}</p>}
+      </header>
 
       <Tabs
         value={tab}
         onValueChange={(v) => setParams(v === 'about' ? {} : { tab: v })}
-        className="mt-8"
+        orientation={wide ? 'vertical' : 'horizontal'}
+        className="mt-8 gap-8 md:flex-row md:items-start md:gap-12"
       >
-        <TabsList
-          variant="line"
+        <TabsPrimitive.List
           aria-label="Profile sections"
-          className="w-full justify-start overflow-x-auto border-b border-line"
+          className={cn(
+            'flex gap-1',
+            wide
+              ? 'sticky top-8 w-[188px] flex-none flex-col'
+              : '-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]',
+          )}
         >
           {TABS.map((t) => (
-            <TabsTrigger key={t.id} value={t.id} className="flex-none px-3">
-              {t.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="about">
-          <Intro>What Voxlace knows about you. Drafts use the summary card, never guesses.</Intro>
-          <ZoneList />
-          <TimeZoneField />
-          <AboutYou />
-          <details
-            id="resume"
-            className="group mt-8 scroll-mt-6 rounded-panel border border-line px-4 py-1 open:pb-4"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
-              <span
-                aria-hidden="true"
-                className="transition-transform duration-(--duration) group-open:rotate-90"
-              >
-                ›
-              </span>
-              Resume and portfolio
-              <span className="ml-auto font-normal text-muted">Optional</span>
-            </summary>
-            <Intro>
-              What you check here can go into your summary card, so drafts know your work.
-            </Intro>
-            <Uploads />
-          </details>
-        </TabsContent>
-
-        <TabsContent value="audience">
-          <Intro>
-            Who reads you on each platform and where they live. When you approve a draft with a day,
-            Voxlace picks the hour from this.
-          </Intro>
-          <ZoneList />
-          <PlatformSwitch>{(p) => <AudiencePanel platform={p} label={LABEL[p]} />}</PlatformSwitch>
-          <section id="reminders" aria-labelledby="reminders-title" className="mt-10 scroll-mt-6">
-            <h2 id="reminders-title" className="font-semibold">
-              Check-in reminders
-            </h2>
-            <Intro>
-              A nudge to check in, so there is something to post about. It shows in the bell;
-              Voxlace sends no email.
-            </Intro>
-            <RemindersPanel />
-          </section>
-        </TabsContent>
-
-        <TabsContent value="voice">
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <Intro>Your voice per platform, and the posts it's learned from.</Intro>
-            <Link
-              id="import-posts"
-              to="/import"
-              className="inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm"
-              data-button
+            <TabsPrimitive.Trigger
+              key={t.id}
+              value={t.id}
+              className={cn(
+                'flex min-h-10 flex-none items-center gap-3 text-sm whitespace-nowrap text-muted transition-colors duration-(--duration) ease-(--ease) hover:text-ink data-[state=active]:font-semibold data-[state=active]:text-ink',
+                wide
+                  ? 'rounded-control px-3 text-left hover:bg-sunken data-[state=active]:bg-sunken'
+                  : 'rounded-full border border-line px-4 data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-on-primary',
+              )}
             >
-              Import posts
-            </Link>
-          </div>
-          <div className="mt-4">
-            <YourPosts />
-          </div>
-        </TabsContent>
+              {wide && <Icon name={t.icon} className="size-4" />}
+              {t.label}
+            </TabsPrimitive.Trigger>
+          ))}
+        </TabsPrimitive.List>
 
-        <TabsContent value="connections">
-          <Connections />
-        </TabsContent>
+        <div className="min-w-0 flex-1">
+          <StrengthCard />
+          <h2 className="mt-2 text-xl font-semibold tracking-tight max-md:sr-only">
+            {current.label}
+          </h2>
+          <TabsContent value="about">
+            <Intro>What Voxlace knows about you. Drafts use the summary card, never guesses.</Intro>
+            <ZoneList />
+            <TimeZoneField />
+            <AboutYou />
+            <details
+              id="resume"
+              className="group mt-8 scroll-mt-6 rounded-panel border border-line px-4 py-1 open:pb-4"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+                <span
+                  aria-hidden="true"
+                  className="transition-transform duration-(--duration) group-open:rotate-90"
+                >
+                  ›
+                </span>
+                Resume and portfolio
+                <span className="ml-auto font-normal text-muted">Optional</span>
+              </summary>
+              <Intro>
+                What you check here can go into your summary card, so drafts know your work.
+              </Intro>
+              <Uploads />
+            </details>
+          </TabsContent>
 
-        <TabsContent value="account">
-          <AccountSettings />
-        </TabsContent>
+          <TabsContent value="audience">
+            <Intro>
+              Who reads you on each platform and where they live. When you approve a draft with a
+              day, Voxlace picks the hour from this.
+            </Intro>
+            <ZoneList />
+            <PlatformSwitch>
+              {(p) => <AudiencePanel platform={p} label={LABEL[p]} />}
+            </PlatformSwitch>
+            <section id="reminders" aria-labelledby="reminders-title" className="mt-10 scroll-mt-6">
+              <h2 id="reminders-title" className="font-semibold">
+                Check-in reminders
+              </h2>
+              <Intro>
+                A nudge to check in, so there is something to post about. It shows in the bell;
+                Voxlace sends no email.
+              </Intro>
+              <RemindersPanel />
+            </section>
+          </TabsContent>
+
+          <TabsContent value="voice">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <Intro>Your voice per platform, and the posts it's learned from.</Intro>
+              <Link
+                id="import-posts"
+                to="/import"
+                className="inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm"
+                data-button
+              >
+                Import posts
+              </Link>
+            </div>
+            <div className="mt-4">
+              <YourPosts />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="connections">
+            <Connections />
+          </TabsContent>
+
+          <TabsContent value="account">
+            <AccountSettings />
+          </TabsContent>
+        </div>
       </Tabs>
     </div>
   )

@@ -7,6 +7,7 @@ import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
 import { clearGuest, loadGuest } from '../lib/guest'
 import { GuestPage } from '../pages/Guest/GuestPage'
+import { AppError, Splash } from './Splash'
 import { InviteStep } from '../pages/Welcome/InviteStep'
 import { PrivacyStep } from '../pages/Welcome/PrivacyStep'
 
@@ -31,21 +32,23 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
 
   if (session === undefined || (loggedIn && me.isPending)) {
-    return <p className="p-8 text-muted">Loading…</p>
+    return <Splash />
   }
   if (!loggedIn) return pathname === '/' ? <GuestPage /> : <Navigate to="/login" replace />
   if (me.isError) {
     // The API wants a login but this app has no login settings: say exactly what to fix.
     const loginMissing = !supabase && 'code' in me.error && me.error.code === 'not_logged_in'
     return (
-      <p role="alert" className="p-8 text-danger">
-        {loginMissing
-          ? "Login isn't set up in the app yet. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the repo's settings file, then restart npm run dev."
-          : me.error.message}
-      </p>
+      <AppError
+        detail={
+          loginMissing
+            ? "Login isn't set up in the app yet. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to the repo's settings file, then restart npm run dev."
+            : me.error.message
+        }
+      />
     )
   }
-  if (!me.data) return <p className="p-8 text-muted">Loading…</p>
+  if (!me.data) return <Splash />
   if (!me.data.admitted) return <InviteStep email={me.data.email} />
   if (!me.data.privacy_accepted) return <PrivacyStep />
   return <ClaimGuest>{children}</ClaimGuest>
@@ -79,6 +82,6 @@ function ClaimGuest({ children }: { children: ReactNode }) {
     )
   }, [claim, navigate])
 
-  if (pending) return <p className="p-8 text-muted">Saving the drafts you wrote as a guest…</p>
+  if (pending) return <Splash label="Saving the drafts you wrote as a guest" />
   return children
 }

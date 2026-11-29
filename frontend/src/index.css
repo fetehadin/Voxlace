@@ -4,7 +4,8 @@
  * Design tokens v4 (docs/DESIGN.md §5, decided 20 Nov 2026): a ChatGPT-style chat look, light
  * and dark. Components use these names only, never raw hex. <html data-theme="light|dark">;
  * with no attribute the system preference decides. Teal (--thread) is only the AI mark: the
- * "AI draft" label, the focus ring and links. Primary buttons and selected chips use --primary.
+ * "AI draft" label and links (focus is neutral since 29 Nov 2026). Primary buttons and selected
+ * chips use --primary.
  */
 :root,
 [data-theme='light'] {
@@ -147,7 +148,8 @@ samp {
    would beat every Tailwind utility and draw a second, square ring inside the box. */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--thread);
+    /* Neutral, never teal (product owner, 29 Nov 2026): --ink-2 is ≥ 6:1 on every surface. */
+    outline: 2px solid var(--ink-2);
     outline-offset: 2px;
   }
 }
@@ -221,5 +223,33 @@ html {
   * {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
+  }
+}
+
+/* The opening screen (components/Splash.tsx, index.html): the mark breathes, the dots blink.
+   Used with motion-safe: only, so reduced motion keeps them still. */
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-boot] {
+    animation: none !important;
   }
 }

@@ -222,7 +222,7 @@ function RenameField({ initial, onDone }: { initial: string; onDone: (title: str
         if (e.key === 'Enter') e.currentTarget.blur()
         if (e.key === 'Escape') finish(initial)
       }}
-      className="min-h-9 w-full rounded-control border border-thread bg-surface px-2 text-sm"
+      className="min-h-9 w-full rounded-control border border-ink bg-surface px-2 text-sm"
     />
   )
 }
