@@ -188,8 +188,8 @@ test('a posted post stays in its week, marked Posted, and does not move', async 
   items.push(row({ id: 'p1', status: 'published', scheduled_for: mon, text: 'Went out' }))
   const { container } = renderPage()
   const done = await card(container, '2026-10-19', 8, mon)
+  // Short rows (the week fitted to the window) show the state as an icon; the name says it.
   expect(done).toHaveAccessibleName(/posted/)
-  expect(within(done).getByText('Posted')).toBeInTheDocument()
   expect(done.parentElement!.querySelector('[data-grip]')).toBeNull()
 })
 

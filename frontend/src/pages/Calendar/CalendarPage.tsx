@@ -107,7 +107,7 @@ export function CalendarPage() {
           : span
 
   return (
-    <div className="mx-auto max-w-wide px-4 py-10 md:px-10 md:py-14">
+    <div className="mx-auto max-w-wide px-4 py-10 md:px-10 md:pt-10 md:pb-6">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
         {view === 'week' && (
