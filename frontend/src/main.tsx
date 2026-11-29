@@ -1,8 +1,8 @@
-import { GitHubCallbackPage } from './pages/GitHub/GitHubCallbackPage'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router'
+import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router'
+import { appPages } from './appRoutes'
 import { AppShell } from './components/AppShell'
 import { AuthGate } from './components/AuthGate'
 import { AppError, RouteError } from './components/Splash'
@@ -16,19 +16,10 @@ import '@fontsource/noto-sans-ethiopic/600.css'
 import './index.css'
 import { markVisit } from './lib/storage'
 import { applyTheme, savedTheme } from './lib/theme'
-import { CalendarPage } from './pages/Calendar/CalendarPage'
-import { CheckinsPage } from './pages/Checkins/CheckinsPage'
-import { DraftRedirect } from './pages/Chat/DraftRedirect'
-import { NewChatPage } from './pages/Chat/NewChatPage'
-import { ThreadPage } from './pages/Chat/ThreadPage'
-import { DraftsPage } from './pages/Drafts/DraftsPage'
 import { PrivacyPage } from './pages/Legal/PrivacyPage'
 import { TermsPage } from './pages/Legal/TermsPage'
 import { LoginPage } from './pages/Login/LoginPage'
 import { ResetPasswordPage } from './pages/Login/ResetPasswordPage'
-import { ProfilePage } from './pages/Profile/ProfilePage'
-import { StatusPage } from './pages/Status/StatusPage'
-import { UploadPage } from './pages/Upload/UploadPage'
 import { WelcomePage } from './pages/Welcome/WelcomePage'
 
 applyTheme(savedTheme())
@@ -62,22 +53,7 @@ const routes: RouteObject[] = [
         <AppShell />
       </AuthGate>
     ),
-    children: [
-      { path: '/', element: <NewChatPage /> },
-      { path: '/import', element: <UploadPage /> },
-      { path: '/chat/:id', element: <ThreadPage /> },
-      { path: '/checkins', element: <CheckinsPage /> },
-      { path: '/drafts', element: <Navigate to="/drafts/x" replace /> },
-      { path: '/drafts/x', element: <DraftsPage platform="x" /> },
-      { path: '/drafts/linkedin', element: <DraftsPage platform="linkedin" /> },
-      { path: '/drafts/telegram', element: <DraftsPage platform="telegram" /> },
-      { path: '/drafts/:id', element: <DraftRedirect /> },
-      { path: '/calendar', element: <CalendarPage /> },
-      { path: '/profile', element: <ProfilePage /> },
-      { path: '/voice', element: <Navigate to="/profile" replace /> },
-      { path: '/status', element: <StatusPage /> },
-      { path: '/github/callback', element: <GitHubCallbackPage /> },
-    ],
+    children: appPages,
   },
   // A link that leads nowhere: the same calm screen as a crash, with Go home.
   { path: '*', element: <AppError missing /> },
