@@ -16,6 +16,8 @@ export const PROFILE = '/profile'
 /** The pages inside the app's frame (AppShell), behind the login. */
 export const appPages: RouteObject[] = [
   { path: '/', element: <NewChatPage /> },
+  // Trying it as a guest (FR-47) is for logged-out visitors; logged in, you write in the app.
+  { path: '/try', element: <Navigate to="/" replace /> },
   { path: '/import', element: <UploadPage /> },
   { path: '/chat/:id', element: <ThreadPage /> },
   { path: '/checkins', element: <CheckinsPage /> },

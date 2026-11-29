@@ -256,3 +256,51 @@ html {
     animation: none !important;
   }
 }
+
+/* The homepage's one moving moment (pages/Home/AppReplay.tsx, DESIGN.md §10): the check-in
+   types in, the drafts write themselves paragraph by paragraph, the X draft is approved. Once,
+   only in the live page (.home-live; the prerendered HTML is the finished scene), never with
+   reduced motion. Each element's start is its --at. */
+@keyframes home-type {
+  from {
+    clip-path: inset(0 100% 0 0 round 20px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 20px);
+  }
+}
+@keyframes home-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes home-approve {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-live .home-type {
+    animation: home-type 1.1s steps(28, end) 0.4s both;
+  }
+  .home-live .home-in {
+    animation: home-in 0.45s var(--ease) var(--at, 0s) both;
+  }
+  .home-live .home-approve {
+    animation: home-approve 0.5s var(--ease) var(--at, 0s) both;
+  }
+}

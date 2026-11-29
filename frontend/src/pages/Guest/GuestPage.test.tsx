@@ -89,14 +89,12 @@ test('the platform picker needs at least one platform', async () => {
   expect(calls).toHaveLength(0)
 })
 
-test('the homepage says what Voxlace does and points to sign-up (FR-50)', () => {
+test('/try is just the box: a heading, Log in and Create an account, no homepage (FR-47)', () => {
   renderGuest()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-    'Posts for X, LinkedIn and Telegram, written in your own voice.',
-  )
-  expect(screen.getByRole('link', { name: 'Start free' })).toHaveAttribute('href', '/login')
-  for (const h of ['How it works', 'Where it posts', 'Free to start', 'Questions'])
-    expect(screen.getByRole('heading', { name: h })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Try Voxlace')
+  expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/login')
+  expect(screen.getByRole('link', { name: 'Voxlace home' })).toHaveAttribute('href', '/')
+  expect(screen.queryByRole('heading', { name: 'Questions' })).not.toBeInTheDocument()
 })
 
 test('a role changes the starters and the example; a starter fills the box (FR-50)', async () => {

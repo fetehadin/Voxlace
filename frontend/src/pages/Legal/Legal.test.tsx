@@ -43,13 +43,16 @@ describe('legal pages (FR-37)', () => {
     const html = prerender('home')
     const text = new DOMParser().parseFromString(html, 'text/html').body.textContent ?? ''
     expect(text).toContain('Voxlace')
-    expect(text).toContain(
-      'Voxlace learns how you write from your own posts and drafts new ones for you.',
-    )
-    expect(text).toContain('Posts for X, LinkedIn and Telegram, written in your own voice.')
+    expect(text).toContain('Drafts in your voice.')
+    expect(text).toContain('You approve every post.')
+    expect(text).toContain('Voxlace learns how you write from your own posts.')
+    for (const q of ['What is Voxlace?', 'Is my writing used to train AI?'])
+      expect(text).toContain(q)
     expect(html).toContain('href="/privacy"')
     expect(html).toContain('href="/terms"')
     expect(html).toContain('href="/login"')
+    expect(html).toContain('href="/try"')
+    expect(html).not.toContain('home-live') // the still, finished scene: no motion
     expect(html).toContain('data-prerendered="home"')
   })
 })
