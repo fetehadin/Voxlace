@@ -16,6 +16,7 @@ import { LogoMark, Wordmark } from './Logo'
 import { Kbd, Tooltip } from './ui/tooltip'
 import { CommandBar, MOD, useCommandShortcuts } from './CommandBar'
 import { DoneNotice } from './DoneNotice'
+import { TopBar } from './TopBar'
 
 // The icon shows where a click takes you: a moon in light mode, a sun in dark mode.
 const THEME_ICON: Record<Theme, IconName> = { light: 'moon', dark: 'sun' }
@@ -200,6 +201,7 @@ export function AppShell() {
         tabIndex={-1}
         className="relative min-w-0 bg-paper pb-16 outline-none md:pb-0"
       >
+        <TopBar />
         <Outlet />
       </main>
 

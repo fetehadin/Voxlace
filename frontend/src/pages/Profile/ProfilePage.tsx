@@ -91,7 +91,7 @@ export function ProfilePage() {
           className={cn(
             'flex gap-1',
             wide
-              ? 'sticky top-8 w-[188px] flex-none flex-col'
+              ? 'sticky top-22 w-[188px] flex-none flex-col'
               : '-mx-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none]',
           )}
         >
