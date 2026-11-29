@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
 import { useNotifications, useZone } from '../../api/me'
@@ -107,9 +108,9 @@ export function CalendarPage() {
           : span
 
   return (
-    <div className="mx-auto max-w-wide px-4 py-10 md:px-10 md:pt-10 md:pb-6">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Calendar</h1>
+    <div className="mx-auto max-w-wide px-4 pt-2 pb-10 md:px-10 md:pb-6">
+      <PageBar className="max-w-wide gap-x-4 gap-y-3 px-0 md:px-10">
+        <h1 className="text-xl font-semibold tracking-tight">Calendar</h1>
         {view === 'week' && (
           <div className="flex items-center gap-1">
             <button
@@ -156,7 +157,7 @@ export function CalendarPage() {
             </button>
           ))}
         </div>
-      </header>
+      </PageBar>
 
       {needs.length > 0 && (
         <section aria-labelledby="needs-you" className="mt-6 rounded-panel border border-danger/60">

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { PageBar } from '../../components/TopBar'
 import { useCheckins, useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import type { Checkin } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -17,9 +18,11 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
 export function CheckinsPage() {
   const checkins = useCheckins()
   return (
-    <div className="mx-auto max-w-column px-4 py-12 md:px-6 md:py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Past check-ins</h1>
-      <p className="mt-1 text-sm text-muted">
+    <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
+      <PageBar className="max-w-column px-0 md:px-6">
+        <h1 className="text-xl font-semibold tracking-tight">Past check-ins</h1>
+      </PageBar>
+      <p className="mt-2 text-sm text-muted">
         What you told Voxlace each day. Drafts made from a check-in stay if you change or delete it.
       </p>
       {checkins.isError && (
