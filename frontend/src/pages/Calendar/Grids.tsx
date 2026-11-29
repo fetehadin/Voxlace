@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { usePatchAnyDraft } from '../../api/drafts'
 import type { DraftRow } from '../../api/types'
 import { SLOT_HOURS, SLOTS, dayKey, sameDay, slotOf } from '../../lib/calendar'
@@ -6,7 +6,33 @@ import type { useMoveDrag } from '../../lib/useMoveDrag'
 import { cn } from '../../lib/utils'
 import { CalendarItem, TodayCard, itemState } from './CalendarItem'
 
-const OPEN_AT = 6 // the week grid opens on the 06:00 row (DESIGN.md §4.3)
+const OPEN_AT = 6 // when the grid must scroll, it opens on the 06:00 row (DESIGN.md §4.3)
+const MIN_ROW = 44 // px: below this the rows stop shrinking and the grid scrolls instead
+const ROOMY_ROW = 92 // px: from here a card has room for its two lines of text
+const BOTTOM_GAP = 24 // px left under the grid
+
+/**
+ * The height left between the grid's top and the bottom of the window, kept up to date as the
+ * window resizes or the "Needs you" strip above it grows. The whole day fits on one screen.
+ */
+function useRoomBelow(ref: React.RefObject<HTMLElement | null>): number | null {
+  const [room, setRoom] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () =>
+      setRoom(Math.floor(window.innerHeight - el.getBoundingClientRect().top - BOTTOM_GAP))
+    measure()
+    window.addEventListener('resize', measure)
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    seen?.observe(document.body)
+    return () => {
+      window.removeEventListener('resize', measure)
+      seen?.disconnect()
+    }
+  }, [ref])
+  return room
+}
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 /** 24-hour like every other time in the app (lib/time.ts): "06:00", never "6 AM". */
 const hourFormat = new Intl.DateTimeFormat(undefined, {
@@ -45,7 +71,14 @@ function byDayAndSlot(items: DraftRow[]): Map<string, DraftRow[]> {
 const NONE: DraftRow[] = []
 
 /** Posted posts stay where they went out, faded, and don't move. */
-function Item({ d, now, patch, move, canDrag }: Shared & { d: DraftRow; canDrag: boolean }) {
+function Item({
+  d,
+  now,
+  patch,
+  move,
+  canDrag,
+  compact = false,
+}: Shared & { d: DraftRow; canDrag: boolean; compact?: boolean }) {
   const state = itemState(d, now)
   const movable = canDrag && state !== 'posted'
   return (
@@ -53,6 +86,7 @@ function Item({ d, now, patch, move, canDrag }: Shared & { d: DraftRow; canDrag:
       draft={d}
       state={state}
       patch={patch}
+      compact={compact}
       drag={movable ? move.handle(d.id) : undefined}
       dragging={move.dragging === d.id}
     />
@@ -65,21 +99,33 @@ function Item({ d, now, patch, move, canDrag }: Shared & { d: DraftRow; canDrag:
  * row to move it (lib/calendar dropTime).
  */
 export function WeekGrid({ days, ...shared }: Shared & { days: Date[] }) {
+  const frame = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const firstRow = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  // Fit the whole day on the screen: the twelve rows share the room below the grid's top.
+  const room = useRoomBelow(frame)
+  const headHeight = head.current?.offsetHeight ?? 44
+  const row = room === null ? ROOMY_ROW : (room - headHeight) / SLOTS.length
+  const fits = row >= MIN_ROW
+  const compact = row < ROOMY_ROW
   useEffect(() => {
-    // Open on the 06:00 row; the night rows are a short scroll up.
-    const row = firstRow.current
-    if (scroller.current && row)
-      scroller.current.scrollTo?.({ top: row.offsetTop, behavior: 'instant' })
-  }, [])
+    // Only a very short window scrolls: then it opens on 06:00, the night a short scroll up.
+    const el = firstRow.current
+    if (!fits && scroller.current && el)
+      scroller.current.scrollTo?.({ top: el.offsetTop, behavior: 'instant' })
+  }, [fits])
   const { now, move } = shared
   const posts = useMemo(() => byDayAndSlot(shared.items), [shared.items])
   const cols = 'grid-cols-[56px_repeat(7,minmax(0,1fr))]'
 
   return (
-    <div className="overflow-hidden rounded-panel border border-line bg-surface">
-      <div className={cn('grid border-b border-line', cols)}>
+    <div
+      ref={frame}
+      className="flex flex-col overflow-hidden rounded-panel border border-line bg-surface"
+      style={room === null ? undefined : { height: fits ? room : undefined }}
+    >
+      <div ref={head} className={cn('grid flex-none border-b border-line', cols)}>
         <span />
         {days.map((day) => {
           const today = sameDay(day, now)
@@ -104,12 +150,18 @@ export function WeekGrid({ days, ...shared }: Shared & { days: Date[] }) {
           )
         })}
       </div>
-      <div ref={scroller} className="relative max-h-[70vh] overflow-y-auto overscroll-contain">
+      <div
+        ref={scroller}
+        className={cn(
+          'relative flex min-h-0 flex-1 flex-col',
+          fits ? 'overflow-hidden' : 'max-h-[70vh] overflow-y-auto overscroll-contain',
+        )}
+      >
         {SLOTS.map((h, i) => (
           <div
             key={h}
             ref={h === OPEN_AT ? firstRow : undefined}
-            className={cn('grid min-h-20', cols, i > 0 && 'border-t border-line')}
+            className={cn('grid min-h-11 flex-1 basis-0', cols, i > 0 && 'border-t border-line')}
           >
             <span className="pt-1.5 pr-2 text-right text-xs text-muted tabular-nums">
               {SLOT_LABELS[i]}
@@ -126,7 +178,7 @@ export function WeekGrid({ days, ...shared }: Shared & { days: Date[] }) {
                   data-drop-day={key}
                   data-drop-hour={h}
                   className={cn(
-                    'relative flex min-w-0 flex-col gap-1 border-l border-line p-1 transition-colors duration-(--duration) ease-(--ease)',
+                    'relative flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto border-l border-line p-1 [scrollbar-width:none] transition-colors duration-(--duration) ease-(--ease)',
                     today && 'bg-sunken/40',
                     move.over === `${key}@${h}` && 'bg-sunken ring-2 ring-edge ring-inset',
                   )}
@@ -139,7 +191,7 @@ export function WeekGrid({ days, ...shared }: Shared & { days: Date[] }) {
                     />
                   )}
                   {here.map((d) => (
-                    <Item key={d.id} d={d} canDrag {...shared} />
+                    <Item key={d.id} d={d} canDrag compact={compact} {...shared} />
                   ))}
                 </div>
               )

@@ -71,6 +71,20 @@ export function StatusTag({
   )
 }
 
+/** The state as an icon only, for compact cards; the button's label says it in words. */
+function StatusIcon({ state, bot }: { state: ItemState; bot: boolean }) {
+  if (state === 'planned' && !bot) return null
+  const [icon, tone] =
+    state === 'due'
+      ? (['clock', 'text-signal'] as const)
+      : state === 'missed'
+        ? (['alert', 'text-danger'] as const)
+        : state === 'posted'
+          ? (['check', 'text-muted'] as const)
+          : (['refresh', 'text-muted'] as const)
+  return <Icon name={icon} className={cn('size-3.5 flex-none', tone)} />
+}
+
 type Props = {
   draft: DraftRow
   state: ItemState
@@ -78,6 +92,8 @@ type Props = {
   /** From useMoveDrag: starts a drag with the mouse anywhere, with touch from the grip. */
   drag?: { onPointerDown: (e: PointerEvent<HTMLElement>) => void }
   dragging?: boolean
+  /** Short rows (the week fitted to the screen): one line, logo, time and the state's icon. */
+  compact?: boolean
 }
 
 /**
@@ -85,7 +101,14 @@ type Props = {
  * the time, two lines of text and its state. Click it for the whole text and what you can do;
  * drag it (mouse anywhere, touch from the grip) to another day or row.
  */
-export function CalendarItem({ draft, state, patch, drag, dragging = false }: Props) {
+export function CalendarItem({
+  draft,
+  state,
+  patch,
+  drag,
+  dragging = false,
+  compact = false,
+}: Props) {
   const [open, setOpen] = useState(false)
   const bot = useBotSends(draft)
   const time = timeFormat.format(new Date(draft.scheduled_for!))
@@ -122,18 +145,34 @@ export function CalendarItem({ draft, state, patch, drag, dragging = false }: Pr
           </span>
         )}
         <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={label}
-            className="flex w-full min-w-0 flex-col gap-1 px-2 py-1.5 text-left"
-          >
-            <span className="flex items-center gap-1.5 pr-4">
+          {compact ? (
+            <button
+              type="button"
+              aria-label={label}
+              className="@container flex min-h-7 w-full min-w-0 items-center gap-1.5 px-2 py-1 pr-5 text-left"
+            >
               <PlatformMark platform={draft.platform} className="size-4" />
               <span className="font-semibold tabular-nums">{time}</span>
-            </span>
-            <span className="line-clamp-2 leading-snug break-words text-muted">{text}</span>
-            <StatusTag state={state} bot={bot} short />
-          </button>
+              <StatusIcon state={state} bot={bot} />
+              {/* Words only when the card is wide enough to show some, never a lone "S…". */}
+              <span className="hidden min-w-0 flex-1 truncate text-muted @[13rem]:block">
+                {firstLine}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-label={label}
+              className="flex w-full min-w-0 flex-col gap-1 px-2 py-1.5 text-left"
+            >
+              <span className="flex items-center gap-1.5 pr-4">
+                <PlatformMark platform={draft.platform} className="size-4" />
+                <span className="font-semibold tabular-nums">{time}</span>
+              </span>
+              <span className="line-clamp-2 leading-snug break-words text-muted">{text}</span>
+              <StatusTag state={state} bot={bot} short />
+            </button>
+          )}
         </PopoverTrigger>
       </div>
       <PopoverContent align="start" className="w-80">
