@@ -124,7 +124,7 @@
 
 html {
   /* Bars never hide focus (WCAG 2.4.11): leave room for the mobile tab bar and the top bars. */
-  scroll-padding-top: 4rem;
+  scroll-padding-top: 4.5rem;
   scroll-padding-bottom: 5rem;
   /* No rubber-band bounce past the top or bottom of the page. */
   overscroll-behavior-y: none;

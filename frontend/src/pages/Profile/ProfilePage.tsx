@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useMe } from '../../api/me'
 import type { Platform } from '../../api/types'
@@ -95,13 +96,12 @@ export function ProfilePage() {
     // scrolling on its own; its height is the window less the 56px top bar (TopBar). A phone
     // gets the plain page with a row of pills. `relative` keeps screen-reader-only text (which
     // is absolutely positioned) inside the panel's clipping, or it would stretch the page.
-    <div className="px-4 py-8 md:h-[calc(100dvh-3.5rem)] md:px-8 md:py-6">
+    <div className="px-4 pt-2 pb-8 md:h-[calc(100dvh-4rem)] md:px-8 md:pb-6">
+      <PageBar className="max-w-[1164px] items-baseline gap-y-1 px-0 md:px-8">
+        <h1 className="text-xl font-semibold tracking-tight">Profile</h1>
+        {me.data && <p className="min-w-0 truncate text-sm text-muted">{me.data.email}</p>}
+      </PageBar>
       <div className="relative mx-auto flex max-w-[1100px] flex-col md:h-full md:overflow-hidden md:rounded-panel md:border md:border-line md:bg-surface">
-        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:border-b md:border-line md:px-5 md:py-4">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-lg">Profile</h1>
-          {me.data && <p className="min-w-0 truncate text-sm text-muted">{me.data.email}</p>}
-        </header>
-
         <Tabs
           value={tab}
           onValueChange={(v) => setParams(v === 'about' ? {} : { tab: v })}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useDraftStats } from '../../api/account'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
@@ -68,11 +69,13 @@ export function DraftsPage({ platform }: { platform: Platform }) {
   useEffect(() => setDiscarded(null), [status, platform])
 
   return (
-    <div className="mx-auto max-w-column px-4 py-12 md:px-6 md:py-16">
-      <h1 className="flex items-center gap-3 text-2xl font-semibold tracking-tight">
-        <PlatformMark platform={platform} />
-        {LABEL[platform]} drafts
-      </h1>
+    <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
+      <PageBar className="max-w-column px-0 md:px-6">
+        <h1 className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+          <PlatformMark platform={platform} />
+          {LABEL[platform]} drafts
+        </h1>
+      </PageBar>
       <WeekStats />
       <Tabs
         value={status}
