@@ -42,7 +42,9 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogTrigger className={triggerClassName ?? secondary}>{trigger}</DialogTrigger>}
+      {trigger && (
+        <DialogTrigger className={triggerClassName ?? secondary}>{trigger}</DialogTrigger>
+      )}
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>

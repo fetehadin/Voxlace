@@ -218,6 +218,29 @@ html {
   animation: reveal var(--duration-reveal) var(--ease) both;
 }
 
+/* Side panels slide in and fade their scrim (DESIGN.md §5 Motion, 30 Nov 2026): 200ms in,
+   150ms out, transform and opacity only. Reduced motion turns every duration to 0 below. */
+@keyframes sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration: 0ms;

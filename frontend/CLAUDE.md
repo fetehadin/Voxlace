@@ -51,7 +51,7 @@ VITE_USE_MOCKS=true npm run dev   # build screens before the endpoint exists
 ## shadcn/ui (agreed 2 Nov 2026)
 
 - Menus, dialogs, tabs, popovers and sheets come from `src/components/ui/`, imported as `@/components/ui/<name>`. They're Radix primitives, so roles, focus and keyboard work out of the box.
-- To add one, copy `apps/v4/registry/new-york-v4/ui/<name>.tsx` from the shadcn-ui/ui repo into `src/components/ui/` (don't run the shadcn CLI: it installs `lucide-react`, an icon library we don't use). Install any `radix-ui` primitive it needs with an exact version. Then adapt it the same way as the others: our tokens instead of shadcn's colour names (`bg-surface`, `text-muted`, `ring-thread`…), `Icon` instead of lucide, no open/close animations, weights 400 and 600 only. Add a test for its keyboard behaviour.
+- To add one, copy `apps/v4/registry/new-york-v4/ui/<name>.tsx` from the shadcn-ui/ui repo into `src/components/ui/` (don't run the shadcn CLI: it installs `lucide-react`, an icon library we don't use). Install any `radix-ui` primitive it needs with an exact version. Then adapt it the same way as the others: our tokens instead of shadcn's colour names (`bg-surface`, `text-muted`, `ring-thread`…), `Icon` instead of lucide, no open/close animations (one exception: the right-side sheet slides and its scrim fades, DESIGN.md §5 Motion, 30 Nov 2026), weights 400 and 600 only. Add a test for its keyboard behaviour.
 - `cn()` in `src/lib/utils.ts` joins class names; a later Tailwind class overrides an earlier one.
 
 ## Product rules the UI must enforce

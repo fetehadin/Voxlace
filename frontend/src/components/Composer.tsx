@@ -5,6 +5,7 @@ import { iconButton } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { Icon } from './Icon'
 import { PlatformMark } from './PlatformMark'
+import { Spinner } from './Spinner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Kbd, Tooltip } from './ui/tooltip'
 
@@ -264,16 +265,6 @@ export function Composer({
         {footer && <div className="px-2 pt-1 pb-0.5 text-xs text-muted">{footer}</div>}
       </form>
     </div>
-  )
-}
-
-/** A small turning ring for "working"; still with reduced motion (the label says it too). */
-function Spinner() {
-  return (
-    <span
-      aria-hidden="true"
-      className="size-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
-    />
   )
 }
 

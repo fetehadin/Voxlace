@@ -520,12 +520,25 @@ function Bell({ count, className }: { count: number; className?: string }) {
           {count}
         </span>
       </SheetTrigger>
-      <SheetContent className="w-[min(100%,340px)] overflow-y-auto p-4">
-        <SheetTitle className="text-xl tracking-tight">Notifications</SheetTitle>
-        <SheetDescription className="sr-only">
-          Posts due now, missed posts and today's check-in.
-        </SheetDescription>
-        <NotificationsPanel />
+      {/* Full width on a phone, 420px from 640px up (DESIGN.md §2, 30 Nov 2026). */}
+      <SheetContent
+        className="w-full gap-0 p-0 outline-none sm:w-[420px] sm:max-w-none"
+        // Focus the panel, not its first button: a tooltip on Send now would cover the
+        // first card's time. Tab then goes into the cards.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+      >
+        <div className="border-b border-line px-5 pt-5 pb-4 pr-14">
+          <SheetTitle className="text-xl tracking-tight">Notifications</SheetTitle>
+          <SheetDescription className="mt-1">
+            Posts that need you, what's coming up and what went out.
+          </SheetDescription>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+          <NotificationsPanel />
+        </div>
       </SheetContent>
     </Sheet>
   )

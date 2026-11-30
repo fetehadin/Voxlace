@@ -39,6 +39,8 @@ beforeEach(() => {
       ],
     }),
     'GET /platforms/telegram': () => ({ channel: null }),
+    'GET /telegram': () => ({ channel: null }),
+    'GET /drafts': () => ({ items: [] }),
   })
 })
 
@@ -120,11 +122,11 @@ test('when a post is due, the bell opens the notifications with Send now', async
   const bell = await within(sidebar()).findByRole('button', { name: '2 things need you' })
   await userEvent.click(bell)
   const panel = await screen.findByRole('dialog', { name: 'Notifications' })
-  expect(within(panel).getByText('LinkedIn post due now')).toBeInTheDocument()
-  const sends = within(panel).getAllByRole('button', { name: 'Send now' })
-  expect(sends.map((b) => b.getAttribute('title'))).toContain('Copy and open LinkedIn')
-  expect(within(panel).getByRole('heading', { name: 'Missed' })).toBeInTheDocument()
-  expect(within(panel).getByRole('button', { name: 'Change time' })).toBeInTheDocument()
+  expect(within(panel).getByRole('heading', { name: /Needs attention/ })).toBeInTheDocument()
+  expect(within(panel).getByText('Due now')).toBeInTheDocument()
+  expect(within(panel).getByText('Missed')).toBeInTheDocument()
+  expect(within(panel).getAllByRole('button', { name: 'Send now' })).toHaveLength(2)
+  expect(within(panel).getAllByRole('button', { name: 'Change time' })).toHaveLength(2)
 })
 
 test('no bell when nothing is due', async () => {
