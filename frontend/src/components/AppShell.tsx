@@ -5,6 +5,7 @@ import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
 import { remember, remembered } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
+import { iconButtonSm, navItem, navItemOn } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { LABEL, PLATFORMS } from '../lib/platforms'
 import { applyTheme, nextTheme, savedTheme, type Theme } from '../lib/theme'
@@ -73,7 +74,7 @@ export function AppShell() {
         onClick={() => setGoOpen(true)}
         aria-label="Go to anything"
         aria-keyshortcuts="Control+K Meta+K"
-        className="grid size-9 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
+        className={iconButtonSm}
       >
         <Icon name="search" />
       </button>
@@ -89,12 +90,7 @@ export function AppShell() {
 
   const themeButton = (
     <Tooltip content={themeLabel}>
-      <button
-        type="button"
-        onClick={switchTheme}
-        aria-label={themeLabel}
-        className="grid size-9 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
-      >
+      <button type="button" onClick={switchTheme} aria-label={themeLabel} className={iconButtonSm}>
         <Icon name={THEME_ICON[current]} />
       </button>
     </Tooltip>
@@ -116,7 +112,7 @@ export function AppShell() {
       </a>
       {/* A floating panel with rounded corners on the page, open or as an icon rail. */}
       <aside className="sticky top-0 hidden h-screen bg-paper p-3 md:block">
-        <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-sidebar shadow-composer">
+        <div className="flex h-full flex-col overflow-hidden rounded-panel border border-line bg-sidebar shadow-composer">
           <div
             className={cn(
               'flex items-center border-b border-line px-3 py-3',
@@ -133,17 +129,34 @@ export function AppShell() {
             </div>
           </div>
 
+          {/* Workspace on top, fixed, so the places never move; the chat history fills the
+              rest and scrolls on its own (DESIGN.md §2, 30 Nov 2026). */}
           <nav
             aria-label="Main"
-            className={cn(
-              'flex min-h-0 flex-1 flex-col gap-1 px-2 py-3',
-              collapsed && 'items-center',
-            )}
+            className={cn('flex min-h-0 flex-1 flex-col px-2 py-3', collapsed && 'items-center')}
           >
-            <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} end />
-            {!collapsed && <ChatList />}
-            <DraftsGroup collapsed={collapsed} />
-            <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
+            {!collapsed && (
+              <h2 className="px-2.5 pb-1 text-xs font-semibold text-muted">Workspace</h2>
+            )}
+            <ul className={cn('flex flex-none flex-col gap-0.5', collapsed && 'items-center')}>
+              <li>
+                <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
+              </li>
+              <li>
+                <NavItem to="/chats" icon="chat" label="Chats" collapsed={collapsed} />
+              </li>
+              <li>
+                <DraftsGroup collapsed={collapsed} />
+              </li>
+              <li>
+                <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
+              </li>
+            </ul>
+            {!collapsed && (
+              <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line pt-3">
+                <ChatList />
+              </div>
+            )}
           </nav>
 
           <div
@@ -180,7 +193,7 @@ export function AppShell() {
                 onClick={toggleCollapsed}
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="grid size-9 flex-none place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
+                className={iconButtonSm}
               >
                 <Icon name={collapsed ? 'expand' : 'collapse'} />
               </button>
@@ -239,34 +252,34 @@ function useSendTimezoneOnce(userId: string | undefined, saved: string | undefin
   }, [userId, saved])
 }
 
+/**
+ * A sidebar place. `action` (New chat) is something you do, not where you are, so it never
+ * shows as the current page.
+ */
 function NavItem({
   to,
   icon,
   label,
   collapsed,
-  end = false,
+  action = false,
 }: {
   to: string
   icon: IconName
   label: string
   collapsed: boolean
-  end?: boolean
+  action?: boolean
 }) {
   return (
     <Tip content={label} show={collapsed}>
       <NavLink
         to={to}
-        end={end}
+        end={action}
         className={({ isActive }) =>
-          cn(
-            'flex min-h-10 flex-none items-center gap-3 rounded-control text-md text-ink transition-colors duration-(--duration) ease-(--ease)',
-            collapsed ? 'size-10 justify-center' : 'px-3',
-            isActive ? 'bg-sunken' : 'hover:bg-sunken',
-          )
+          cn(navItem, collapsed && 'size-10 justify-center px-0', isActive && !action && navItemOn)
         }
       >
-        <Icon name={icon} />
-        <span className={collapsed ? 'sr-only' : ''}>{label}</span>
+        <Icon name={icon} className="size-[18px] flex-none" />
+        <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
       </NavLink>
     </Tip>
   )
@@ -281,12 +294,9 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
       <Tooltip content="Drafts" side="right">
         <NavLink
           to="/drafts/x"
-          className={cn(
-            'flex size-10 flex-none items-center justify-center rounded-control',
-            onDrafts ? 'bg-sunken' : 'hover:bg-sunken',
-          )}
+          className={cn(navItem, 'size-10 justify-center px-0', onDrafts && navItemOn)}
         >
-          <Icon name="drafts" />
+          <Icon name="drafts" className="size-[18px] flex-none" />
           <span className="sr-only">Drafts</span>
         </NavLink>
       </Tooltip>
@@ -301,16 +311,17 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
           remember(DRAFTS_OPEN_KEY, !open)
           setOpen(!open)
         }}
-        className={cn(
-          'flex min-h-10 w-full items-center gap-3 rounded-control px-3 text-md hover:bg-sunken',
-        )}
+        className={cn(navItem, onDrafts && !open && navItemOn)}
       >
-        <Icon name="drafts" />
+        <Icon name="drafts" className="size-[18px] flex-none" />
         Drafts
         <Icon name={open ? 'chevron-down' : 'chevron-right'} className="ml-auto size-4" />
       </button>
       {open && (
-        <ul id="drafts-platforms" className="mt-1 ml-5 flex gap-1 border-l border-line pl-3">
+        <ul
+          id="drafts-platforms"
+          className="mt-0.5 mb-1 ml-[19px] flex gap-1 border-l border-line pl-2"
+        >
           {PLATFORMS.map((p) => (
             <li key={p}>
               <Tooltip content={LABEL[p]}>
@@ -318,7 +329,7 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
                   to={`/drafts/${p}`}
                   className={({ isActive }) =>
                     cn(
-                      'grid size-10 place-items-center rounded-control transition-colors duration-(--duration) ease-(--ease)',
+                      'grid size-9 place-items-center rounded-control transition-colors duration-(--duration) ease-(--ease)',
                       isActive ? 'bg-sunken' : 'hover:bg-sunken',
                     )
                   }
@@ -375,7 +386,9 @@ function MobileTabs() {
   const path = useLocation().pathname
   // Drafts covers every platform's page; Chat covers New chat and every thread.
   const active = (label: string) =>
-    label === 'Drafts' ? path.startsWith('/drafts') : label === 'Chat' && path.startsWith('/chat/')
+    label === 'Drafts'
+      ? path.startsWith('/drafts')
+      : label === 'Chat' && (path.startsWith('/chat/') || path === '/chats')
   return (
     <nav
       aria-label="Main"

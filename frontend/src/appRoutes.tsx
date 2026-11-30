@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { CalendarPage } from './pages/Calendar/CalendarPage'
+import { ChatsPage } from './pages/Chats/ChatsPage'
 import { CheckinsPage } from './pages/Checkins/CheckinsPage'
 import { DraftRedirect } from './pages/Chat/DraftRedirect'
 import { NewChatPage } from './pages/Chat/NewChatPage'
@@ -19,6 +20,7 @@ export const appPages: RouteObject[] = [
   // Trying it as a guest (FR-47) is for logged-out visitors; logged in, you write in the app.
   { path: '/try', element: <Navigate to="/" replace /> },
   { path: '/import', element: <UploadPage /> },
+  { path: '/chats', element: <ChatsPage /> },
   { path: '/chat/:id', element: <ThreadPage /> },
   { path: '/checkins', element: <CheckinsPage /> },
   { path: '/drafts', element: <Navigate to="/drafts/x" replace /> },

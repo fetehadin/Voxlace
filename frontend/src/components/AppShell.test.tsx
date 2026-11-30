@@ -56,7 +56,7 @@ const renderShell = () =>
 
 const sidebar = () => screen.getAllByRole('navigation', { name: 'Main' })[0].closest('aside')!
 
-test('the sidebar has New chat, past chats, Drafts by platform, Calendar and Profile (§2)', async () => {
+test('the sidebar has New chat, Chats, past chats, Drafts by platform, Calendar and Profile (§2)', async () => {
   renderShell()
   const side = within(sidebar())
   expect(side.getByRole('link', { name: 'New chat' })).toHaveAttribute('href', '/')
@@ -65,6 +65,7 @@ test('the sidebar has New chat, past chats, Drafts by platform, Calendar and Pro
     '/chat/t1',
   )
   for (const [name, href] of [
+    ['Chats', '/chats'],
     ['X drafts', '/drafts/x'],
     ['LinkedIn drafts', '/drafts/linkedin'],
     ['Telegram drafts', '/drafts/telegram'],
@@ -130,4 +131,11 @@ test('no bell when nothing is due', async () => {
   renderShell()
   await within(sidebar()).findByText('fetehadin')
   expect(within(sidebar()).queryByRole('button', { name: /need you/ })).not.toBeInTheDocument()
+})
+
+test('New chat is an action, so it never shows as the current page', async () => {
+  renderShell()
+  const link = within(sidebar()).getByRole('link', { name: 'New chat' })
+  expect(link).toHaveAttribute('aria-current', 'page')
+  expect(link.className).not.toMatch(/bg-sunken font-semibold/)
 })

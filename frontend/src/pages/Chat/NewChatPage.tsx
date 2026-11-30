@@ -152,13 +152,22 @@ function RecentChats() {
           </li>
         ))}
       </ul>
-      <Link
-        to="/checkins"
-        className="mt-3 inline-flex items-center text-sm text-thread underline underline-offset-4"
-        data-button
-      >
-        Past check-ins
-      </Link>
+      <div className="mt-3 flex gap-6">
+        <Link
+          to="/chats"
+          className="inline-flex items-center text-sm text-thread underline underline-offset-4"
+          data-button
+        >
+          All chats
+        </Link>
+        <Link
+          to="/checkins"
+          className="inline-flex items-center text-sm text-thread underline underline-offset-4"
+          data-button
+        >
+          Past check-ins
+        </Link>
+      </div>
     </section>
   )
 }

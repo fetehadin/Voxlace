@@ -52,12 +52,14 @@ const menuFor = async (title: string) => {
   return screen.findByRole('menu')
 }
 
-test('archived chats fold under Archived until opened', async () => {
+test('archived chats stay out of the sidebar; a link counts them and opens the Chats page', async () => {
   renderList()
   expect(await screen.findByRole('link', { name: /Shipped the bot/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Old idea' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /Archived/ }))
-  expect(screen.getByRole('link', { name: 'Old idea' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /Archived\s*1/ })).toHaveAttribute(
+    'href',
+    '/chats?view=archived',
+  )
 })
 
 test('pin, archive and regenerate title from the menu', async () => {

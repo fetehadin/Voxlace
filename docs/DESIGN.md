@@ -47,12 +47,11 @@ Grounded in Microsoft's 18 Guidelines for Human-AI Interaction (G1–G18) and re
 
 **Left sidebar** (a floating rounded card on `--sidebar`, changed 27 Nov 2026), top to bottom:
 - the wordmark, the bell, search and the **theme toggle** (a moon in light mode, a sun in dark: the icon shows where a click takes you), with a line under them;
-- **Chat**: "New chat", then **Chats** (a refresh and a + beside the heading) with past threads, pinned first, then newest first (like ChatGPT's history). Each row shows a "⋯" on hover or focus that opens Rename (edit in place), Regenerate title, Pin/Unpin, Archive and Delete (asks first; approved and scheduled drafts stay). Archived chats fold under an **Archived** row at the end, each with Unarchive (FR-55, 27 Nov 2026);
-- **Drafts**: opens to the **X, LinkedIn and Telegram logos** in a row (the name in a tooltip and for screen readers), each a list of that platform's drafts;
-- **Calendar**;
+- **Workspace** (a fixed group with a small heading, so the places never move as chats pile up; 30 Nov 2026): **New chat** (an action, so it never shows as the current page), **Chats** (→ `/chats`), **Drafts**, which opens to the **X, LinkedIn and Telegram logos** in a row (the name in a tooltip and for screen readers), each a list of that platform's drafts, and **Calendar**. The current page's row is tinted and semibold, never colour alone;
+- **Recent** (under a hairline, filling the rest of the sidebar and scrolling on its own): past chats, pinned first, then newest first, with a refresh button. Each row shows a "⋯" on hover or focus that opens Rename (edit in place), Regenerate title, Pin/Unpin, Archive and Delete (asks first; approved and scheduled drafts stay). Archived chats aren't listed here: an **Archived n** link at the end opens them on the Chats page (FR-55);
 - at the bottom: **your avatar and name in a rounded pill → Profile**, and the collapse button.
 
-Collapsed, it's a rounded **icon rail**: the logo mark on top, the icons centred, the avatar at the bottom. The collapse button itself is unchanged.
+Collapsed, it's a rounded **icon rail**: the logo mark on top, the Workspace icons centred (no chat history), the avatar at the bottom. The collapse button itself is unchanged.
 
 **Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar blends into the page at the top and shows a `--line` hairline once something has scrolled under it; sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header.
 
@@ -63,6 +62,7 @@ On mobile, Chat · Drafts · Calendar · Profile become a bottom tab bar.
 | Place | Purpose | Requirements |
 |---|---|---|
 | **Chat board** (home, `/` and `/chat/:id`) | "What did you do today?" → Save or Generate → pick platforms → a draft card per platform in the thread → talk to it until it's right → Approve → pick a day → it's on the calendar | FR-6, FR-7, FR-8, FR-10, FR-40, FR-45, FR-46 |
+| **Chats** (`/chats`, 30 Nov 2026) | Every chat in one place: search by title (every typed word, any order), **All** and **Archived** tabs, each row with its platforms, "Edited" time and the same ⋯ menu as the sidebar. It lists the 50 most recent chats the API returns and says so at the cap | FR-46, FR-55 |
 | **Drafts** (`/drafts/:platform`) | One platform's drafts by status; each card has Reschedule, Discard and, once approved, Copy now; Edit opens its thread | FR-10, FR-11, FR-12 |
 | **Calendar** | Your plan: Today and Week; "Needs you" for due and missed posts; drag to reschedule; Edit opens the thread | FR-13, FR-35 |
 | **Homepage** (logged out, `/`) | What Voxlace is, then the guest box as a live demo; see §4.6 | FR-47, FR-50 |

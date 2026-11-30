@@ -1,5 +1,6 @@
 import {
   dateIn,
+  formatEdited,
   localToUtc,
   fromLocalInput,
   localDate,
@@ -37,4 +38,18 @@ test('localToUtc uses the offset of the chosen local time, also across a DST cha
   // New York leaves DST at 02:00 on 1 Nov 2026: 03:00 that day is EST (UTC-5).
   expect(localToUtc('2026-11-01', '03:00', 'America/New_York')).toBe('2026-11-01T08:00:00.000Z')
   expect(localToUtc('2026-10-31', '12:00', 'America/New_York')).toBe('2026-10-31T16:00:00.000Z')
+})
+
+test('formatEdited is short and uses the user’s clock, not UTC', () => {
+  const zone = 'Africa/Addis_Ababa' // UTC+3
+  const now = new Date('2026-11-30T10:00:00Z') // Mon 30 Nov, 13:00 in Addis
+  expect(formatEdited('2026-11-30T08:05:00Z', zone, now)).toBe('11:05')
+  // 22:30 UTC on the 29th is already 01:30 on the 30th in Addis: still today.
+  expect(formatEdited('2026-11-29T22:30:00Z', zone, now)).toBe('01:30')
+  expect(formatEdited('2026-11-29T12:00:00Z', zone, now)).toBe('Yesterday')
+  expect(formatEdited('2026-11-26T12:00:00Z', zone, now)).toBe('Thu')
+  expect(formatEdited('2026-11-12T12:00:00Z', zone, now)).toBe('12 Nov')
+  expect(formatEdited('2025-11-12T12:00:00Z', zone, now)).toBe('12 Nov 2025')
+  expect(formatEdited('', zone, now)).toBe('')
+  expect(formatEdited('not a date', zone, now)).toBe('')
 })
