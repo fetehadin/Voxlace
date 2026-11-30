@@ -4,10 +4,11 @@ import { usePatchAnyDraft } from '../api/drafts'
 import { useZone } from '../api/me'
 import { useScheduleDraft } from '../api/threads'
 import type { DraftRow } from '../api/types'
+import { dayPhrase, lateness, type NoticeKind } from '../lib/notifications'
 import { LABEL } from '../lib/platforms'
-import { lateness, type NoticeKind } from '../lib/notifications'
+import { markRead, markUnread, noticeKey } from '../lib/seenNotices'
 import { formatEdited, formatShort } from '../lib/time'
-import { ghost, primary, secondary } from '../lib/ui'
+import { primary, secondary } from '../lib/ui'
 import { useHandOff } from '../lib/useHandOff'
 import { cn } from '../lib/utils'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -16,114 +17,165 @@ import { Icon, type IconName } from './Icon'
 import { PlatformMark } from './PlatformMark'
 import { Spinner } from './Spinner'
 import { WhenPicker } from './WhenPicker'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
 import { SheetClose } from './ui/sheet'
 import { Tooltip } from './ui/tooltip'
 
-/** The status in words with an icon, never colour alone. Red is only for a real failure. */
+/** The status pill: words and an icon, never colour alone. Red only for a real failure. */
 const STATUS: Record<NoticeKind, { label: string; icon: IconName; className: string }> = {
-  failed: { label: "Couldn't post", icon: 'alert', className: 'text-danger' },
-  missed: { label: 'Missed', icon: 'clock', className: 'text-ink' },
-  due: { label: 'Due now', icon: 'clock', className: 'text-ink' },
-  upcoming: { label: 'Scheduled', icon: 'calendar', className: 'text-muted' },
-  completed: { label: 'Posted', icon: 'check', className: 'text-muted' },
+  failed: { label: "Couldn't post", icon: 'alert', className: 'bg-danger/10 text-danger' },
+  missed: { label: 'Missed', icon: 'clock', className: 'bg-sunken text-ink' },
+  due: { label: 'Due now', icon: 'clock', className: 'bg-sunken text-ink' },
+  upcoming: { label: 'Scheduled', icon: 'calendar', className: 'bg-sunken text-muted' },
+  completed: { label: 'Posted', icon: 'check', className: 'bg-sunken text-muted' },
 }
 
-const compact = 'min-h-9 px-3.5'
-/** Text-only actions sit closer, so a card's actions fit one row on a phone. */
-const compactGhost = 'min-h-9 px-2.5'
+const button = 'min-h-9 px-3.5'
 
 /**
- * One notification (DESIGN.md §2, FR-35, FR-36, FR-42): the platform, a status, the post's
- * first lines, its time and how late it is, then the actions that fit its kind. Every action
- * is the real one: Send now and Retry go through the shared hand-off (approved posts only,
- * rule 4; the bot posts a Telegram one exactly once), Change time is the calendar's picker,
- * Unschedule asks first. `onDone` tells the panel what happened, for its live region.
+ * One notification (DESIGN.md §2, FR-35, FR-36, FR-42; redesigned 30 Nov 2026 after the
+ * owner's reference): the platform and time, a status pill, the post's words in bold, one
+ * sentence on what's happening, then its actions and "Open draft →". Every action is the
+ * real one, and using it marks the notification read (this browser only).
  */
 export function NotificationCard({
   draft,
   kind,
   now,
+  read,
   onDone,
 }: {
   draft: DraftRow
   kind: NoticeKind
   now: Date
+  read: boolean
   onDone: (message: string) => void
 }) {
   const zone = useZone()
+  const key = noticeKey(draft, kind)
+  const touch = () => markRead([key])
   const status = STATUS[kind]
-  const firstLines = draft.text
-    .split('\n')
-    .filter((l) => l.trim())
-    .slice(0, 2)
-    .join(' ')
-  const when = draft.scheduled_for ? formatShort(draft.scheduled_for, zone) : ''
-  const late = kind === 'missed' || kind === 'due' || kind === 'failed'
-  const meta =
+  const title =
+    draft.text
+      .split('\n')
+      .map((l) => l.trim())
+      .find(Boolean) ?? ''
+  const when =
     kind === 'completed'
-      ? `Posted ${formatEdited(draft.published_at ?? '', zone)}`
-      : [when, late ? lateness(draft.scheduled_for, now) : ''].filter(Boolean).join(' · ')
+      ? formatEdited(draft.published_at ?? '', zone)
+      : draft.scheduled_for
+        ? formatShort(draft.scheduled_for, zone)
+        : ''
 
   return (
     <li
       className={cn(
-        'rounded-panel border bg-surface p-4',
-        kind === 'failed' ? 'border-danger/40' : 'border-line',
+        'relative rounded-panel border p-4 transition-colors duration-(--duration) ease-(--ease)',
+        kind === 'failed' ? 'border-danger/30 bg-danger/[0.04]' : 'border-line bg-surface',
       )}
     >
-      <div className="flex items-center gap-2 text-sm">
-        <PlatformMark platform={draft.platform} className="size-4" />
-        <span className="font-semibold">{LABEL[draft.platform]}</span>
-        <span className={cn('ml-auto inline-flex items-center gap-1 text-xs', status.className)}>
-          <Icon name={status.icon} className="size-3.5" />
-          {status.label}
+      {!read && (
+        <span
+          aria-hidden="true"
+          className="absolute top-[22px] left-1.5 size-1.5 rounded-full bg-primary"
+        />
+      )}
+      <div className="flex gap-3">
+        <span className="grid size-9 flex-none place-items-center rounded-full bg-sunken">
+          <PlatformMark platform={draft.platform} className="size-[18px]" />
         </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-h-9 items-center gap-2 text-sm">
+            <span className="min-w-0 truncate">
+              <span className="font-semibold">{LABEL[draft.platform]}</span>
+              {when && <span className="text-muted tabular-nums"> · {when}</span>}
+            </span>
+            {!read && <span className="sr-only">Unread.</span>}
+            <span
+              className={cn(
+                'ml-auto inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs',
+                status.className,
+              )}
+            >
+              <Icon name={status.icon} className="size-3" />
+              {status.label}
+            </span>
+            <CardMenu draft={draft} kind={kind} read={read} noticeKey={key} onDone={onDone} />
+          </div>
+          <p className="mt-1 line-clamp-2 font-semibold text-ink">{title}</p>
+          <p className="mt-1 text-sm text-muted">{sentence(draft, kind, now, zone)}</p>
+        </div>
       </div>
-      <p className="mt-2 line-clamp-2 text-sm text-ink">{firstLines}</p>
-      {meta && <p className="mt-1.5 text-xs text-muted tabular-nums">{meta}</p>}
+      {/* The actions use the card's full width, so they fit one row on a phone. */}
       {kind === 'completed' ? (
-        <div className="mt-3">
-          <ViewDraft draft={draft} />
+        <div className="mt-2">
+          <OpenDraft draft={draft} label="View draft" onOpen={touch} />
         </div>
       ) : kind === 'upcoming' ? (
-        <UpcomingActions draft={draft} onDone={onDone} />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <SheetClose asChild>
+            <Link
+              to={draftLink(draft)}
+              onClick={touch}
+              className={cn(secondary, button)}
+              data-button
+            >
+              Edit
+            </Link>
+          </SheetClose>
+          <ChangeTime draft={draft} label="Change time" onDone={onDone} onOpen={touch} />
+        </div>
       ) : (
-        <PostActions draft={draft} kind={kind} onDone={onDone} />
+        <PostActions draft={draft} kind={kind} onDone={onDone} onAct={touch} />
       )}
     </li>
   )
 }
 
-/** Missed, due now and failed: Send now (or Retry), Change time, and the draft. */
+/** One sentence from real data: what's happening and, when it's late, how late. */
+function sentence(draft: DraftRow, kind: NoticeKind, now: Date, zone?: string): string {
+  const late = lateness(draft.scheduled_for, now)
+  switch (kind) {
+    case 'failed':
+      return `The bot couldn't post it: ${draft.bot_error}`
+    case 'missed':
+      return `Not marked as posted yet · ${late}`
+    case 'due':
+      return late.startsWith('Due')
+        ? `${late}. Send it when you're ready.`
+        : `It's time to post it · ${late}`
+    case 'upcoming':
+      return draft.scheduled_for
+        ? `Scheduled for ${dayPhrase(draft.scheduled_for, zone, now)}.`
+        : ''
+    case 'completed':
+      return 'Marked as posted.'
+  }
+}
+
+/** Missed, due and failed: Send now (or Retry), Reschedule, and Open draft →. */
 function PostActions({
   draft,
   kind,
   onDone,
+  onAct,
 }: {
   draft: DraftRow
   kind: NoticeKind
   onDone: (message: string) => void
+  onAct: () => void
 }) {
   const hand = useHandOff(draft)
-  const failed = kind === 'failed'
-
   if (hand.asked) return <HandOffPrompt hand={hand} className="mt-3" />
   return (
     <>
-      {failed && draft.bot_error && (
-        <details className="group mt-2 text-xs">
-          <summary className="inline-flex cursor-pointer items-center gap-1 text-muted hover:text-ink">
-            <Icon
-              name="chevron-right"
-              className="size-3.5 transition-transform group-open:rotate-90"
-            />
-            Details
-          </summary>
-          <p className="mt-1 text-danger">The bot couldn't post it: {draft.bot_error}</p>
-        </details>
-      )}
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <Tooltip content={hand.detail}>
           <button
             type="button"
@@ -131,16 +183,20 @@ function PostActions({
             aria-disabled={hand.posting}
             aria-busy={hand.posting}
             onClick={() => {
-              if (!hand.posting) void hand.post()
+              if (hand.posting) return
+              onAct()
+              void hand.post()
             }}
-            className={cn(primary, compact, hand.posting && 'cursor-progress opacity-60')}
+            className={cn(primary, button, hand.posting && 'cursor-progress opacity-60')}
           >
             {hand.posting && <Spinner className="size-3.5" />}
-            {hand.posting ? 'Posting…' : failed && hand.viaBot ? 'Retry' : hand.label}
+            {hand.posting ? 'Posting…' : kind === 'failed' && hand.viaBot ? 'Retry' : hand.label}
           </button>
         </Tooltip>
-        {failed ? <EditDraft draft={draft} /> : <ChangeTime draft={draft} onDone={onDone} />}
-        {failed ? <ChangeTime draft={draft} onDone={onDone} quiet /> : <ViewDraft draft={draft} />}
+        <ChangeTime draft={draft} label="Reschedule" onDone={onDone} onOpen={onAct} />
+        <span className="ml-auto">
+          <OpenDraft draft={draft} label="Open draft" onOpen={onAct} />
+        </span>
       </div>
       <div aria-live="polite" className="text-xs">
         {hand.note && <p className="mt-2 text-muted">{hand.note}</p>}
@@ -154,70 +210,95 @@ function PostActions({
   )
 }
 
-/** Upcoming: the draft, Change time, and Unschedule (asks first; it stays approved). */
-function UpcomingActions({
+/** ⋯: read or unread, and Unschedule for a planned post (asks first; it stays approved). */
+function CardMenu({
   draft,
+  kind,
+  read,
+  noticeKey: key,
   onDone,
 }: {
   draft: DraftRow
+  kind: NoticeKind
+  read: boolean
+  noticeKey: string
   onDone: (message: string) => void
 }) {
   const patch = usePatchAnyDraft()
   const [confirming, setConfirming] = useState(false)
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-      <ViewDraft draft={draft} />
-      <ChangeTime draft={draft} onDone={onDone} />
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className={cn(ghost, compactGhost, 'ml-auto')}
-      >
-        Unschedule
-      </button>
-      <ConfirmDialog
-        open={confirming}
-        onOpenChange={setConfirming}
-        title="Take this post off the calendar?"
-        description="It stays approved, with no time. Nothing is posted until you give it a time again."
-        confirm="Unschedule"
-        keep="Keep the time"
-        busy={patch.isPending}
-        error={patch.error?.message}
-        onConfirm={() =>
-          patch.mutate(
-            { id: draft.id, scheduled_for: null },
-            {
-              onSuccess: () => {
-                setConfirming(false)
-                onDone(`${LABEL[draft.platform]} post taken off the calendar.`)
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={`More for this ${LABEL[draft.platform]} notification`}
+          className="-mr-2 grid size-8 flex-none place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
+        >
+          <Icon name="more" className="size-4" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48">
+          <DropdownMenuItem onSelect={() => (read ? markUnread(key) : markRead([key]))}>
+            <Icon name={read ? 'dot' : 'check'} className="size-4" />
+            {read ? 'Mark as unread' : 'Mark as read'}
+          </DropdownMenuItem>
+          {kind === 'upcoming' && (
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>
+              <Icon name="x" className="size-4" />
+              Unschedule
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {kind === 'upcoming' && (
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title="Take this post off the calendar?"
+          description="It stays approved, with no time. Nothing is posted until you give it a time again."
+          confirm="Unschedule"
+          keep="Keep the time"
+          busy={patch.isPending}
+          error={patch.error?.message}
+          onConfirm={() =>
+            patch.mutate(
+              { id: draft.id, scheduled_for: null },
+              {
+                onSuccess: () => {
+                  setConfirming(false)
+                  onDone(`${LABEL[draft.platform]} post taken off the calendar.`)
+                },
               },
-            },
-          )
-        }
-      />
-    </div>
+            )
+          }
+        />
+      )}
+    </>
   )
 }
 
 /** The calendar's time picker in a popover (POST /drafts/{id}/schedule). */
 function ChangeTime({
   draft,
+  label,
   onDone,
-  quiet = false,
+  onOpen,
 }: {
   draft: DraftRow
+  label: string
   onDone: (message: string) => void
-  quiet?: boolean
+  onOpen: () => void
 }) {
   const zone = useZone()
   const schedule = useScheduleDraft()
   const [open, setOpen] = useState(false)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={cn(quiet ? ghost : secondary, quiet ? compactGhost : compact)}>
-        Change time
-      </PopoverTrigger>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        if (o) onOpen()
+        setOpen(o)
+      }}
+    >
+      <PopoverTrigger className={cn(secondary, button)}>{label}</PopoverTrigger>
       <PopoverContent align="start" className="w-80">
         <WhenPicker
           id={`notice-${draft.id}`}
@@ -251,22 +332,26 @@ function ChangeTime({
 
 const draftLink = (d: DraftRow) => (d.thread_id ? `/chat/${d.thread_id}` : `/drafts/${d.id}`)
 
-/** Opening the draft closes the panel, so the page it opens is in view. */
-function ViewDraft({ draft }: { draft: DraftRow }) {
+/** "Open draft →": a quiet link; opening it closes the panel so the page is in view. */
+function OpenDraft({
+  draft,
+  label,
+  onOpen,
+}: {
+  draft: DraftRow
+  label: string
+  onOpen: () => void
+}) {
   return (
     <SheetClose asChild>
-      <Link to={draftLink(draft)} className={cn(ghost, compactGhost)} data-button>
-        View draft
-      </Link>
-    </SheetClose>
-  )
-}
-
-function EditDraft({ draft }: { draft: DraftRow }) {
-  return (
-    <SheetClose asChild>
-      <Link to={draftLink(draft)} className={cn(secondary, compact)} data-button>
-        Edit draft
+      <Link
+        to={draftLink(draft)}
+        onClick={onOpen}
+        className="inline-flex min-h-9 items-center gap-1 rounded-control text-sm text-ink underline-offset-4 hover:underline"
+        data-button
+      >
+        {label}
+        <Icon name="arrow-right" className="size-3.5" />
       </Link>
     </SheetClose>
   )

@@ -1,4 +1,5 @@
 import type { DraftRow, Notifications } from '../api/types'
+import { dateIn } from './time'
 
 /** What a notification card is about, which decides its status word and its actions. */
 export type NoticeKind = 'failed' | 'missed' | 'due' | 'upcoming' | 'completed'
@@ -66,4 +67,37 @@ export function lateness(scheduledFor: string | null, now: Date): string {
   }
   const days = Math.floor(hours / 24)
   return days === 1 ? '1 day late' : `${days} days late`
+}
+
+/**
+ * A planned time in words on the user's clock: "today at 15:00", "tomorrow at 09:00",
+ * "on Wed at 16:49" within the week, "on 12 Dec at 10:00" after that.
+ */
+export function dayPhrase(iso: string, timeZone: string | undefined, now: Date): string {
+  const when = new Date(iso)
+  if (Number.isNaN(when.getTime())) return ''
+  const fmt = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-GB', { ...o, timeZone }).format(when)
+  const time = fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const days = Math.round(
+    (Date.parse(dateIn(when, timeZone)) - Date.parse(dateIn(now, timeZone))) / 86_400_000,
+  )
+  if (days === 0) return `today at ${time}`
+  if (days === 1) return `tomorrow at ${time}`
+  if (days > 1 && days < 7) return `on ${fmt({ weekday: 'short' })} at ${time}`
+  return `on ${fmt({ day: 'numeric', month: 'short' })} at ${time}`
+}
+
+/** The keys of everything that needs action: what the bell counts (reminder, missed, due). */
+export function attentionKeys(
+  n: Notifications | undefined,
+  key: (d: DraftRow, kind: NoticeKind) => string,
+  reminder: string,
+): string[] {
+  if (!n) return []
+  return [
+    ...(n.checkin_reminder ? [reminder] : []),
+    ...n.missed.map((d) => key(d, d.bot_error ? 'failed' : 'missed')),
+    ...n.due.map((d) => key(d, 'due')),
+  ]
 }

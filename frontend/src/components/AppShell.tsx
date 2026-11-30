@@ -4,6 +4,7 @@ import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
 import { useThreads } from '../api/threads'
+import type { Notifications } from '../api/types'
 import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
 import { iconButtonSm, navItem, navItemOn } from '../lib/ui'
@@ -13,7 +14,7 @@ import { applyTheme, nextTheme, savedTheme, type Theme } from '../lib/theme'
 import { StrengthRing } from './StrengthRing'
 import { ChatList } from './ChatList'
 import { Icon, type IconName } from './Icon'
-import { needsAction, NotificationsPanel } from './NotificationsPanel'
+import { needsAction, NotificationsPanel, useUnreadAttention } from './NotificationsPanel'
 import { PlatformMark } from './PlatformMark'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from './ui/sheet'
 import { LogoMark, Wordmark } from './Logo'
@@ -139,7 +140,7 @@ export function AppShell() {
               {collapsed ? <LogoMark className="size-6" /> : <Wordmark className="h-6 w-auto" />}
             </span>
             <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
-              {count > 0 && <Bell count={count} />}
+              {count > 0 && <Bell notifications={notifications} />}
               {goButton}
               {themeButton}
             </div>
@@ -220,7 +221,7 @@ export function AppShell() {
       <header className="sticky top-0 z-10 flex items-center justify-between bg-paper px-4 py-2 md:hidden">
         <Wordmark className="h-5 w-auto text-ink" />
         <div className="flex items-center gap-1">
-          {count > 0 && <Bell count={count} />}
+          {count > 0 && <Bell notifications={notifications} />}
           {goButton}
           {themeButton}
         </div>
@@ -503,8 +504,15 @@ function ChatsGroup({ collapsed }: { collapsed: boolean }) {
 }
 
 /** Notifications and missed posts live behind a bell (DESIGN.md §2). */
-function Bell({ count, className }: { count: number; className?: string }) {
-  const label = count === 1 ? '1 thing needs you' : `${count} things need you`
+function Bell({ notifications, className }: { notifications?: Notifications; className?: string }) {
+  // The number is what needs you and you haven't read (this browser); the bell itself stays
+  // while anything needs you, so a read item is never out of reach (DESIGN.md §2).
+  const unread = useUnreadAttention(notifications)
+  const label = !unread
+    ? 'Notifications'
+    : unread === 1
+      ? '1 thing needs you'
+      : `${unread} things need you`
   return (
     <Sheet>
       <SheetTrigger
@@ -516,9 +524,11 @@ function Bell({ count, className }: { count: number; className?: string }) {
       >
         <Icon name="bell" />
         {/* Neutral, never amber (owner, 30 Nov 2026): white on black in light, black on white in dark. */}
-        <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-4 font-semibold text-on-primary">
-          {count}
-        </span>
+        {unread > 0 && (
+          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-4 font-semibold text-on-primary">
+            {unread}
+          </span>
+        )}
       </SheetTrigger>
       {/* Full width on a phone, 420px from 640px up (DESIGN.md §2, 30 Nov 2026). */}
       <SheetContent
@@ -530,15 +540,14 @@ function Bell({ count, className }: { count: number; className?: string }) {
           ;(e.currentTarget as HTMLElement).focus()
         }}
       >
-        <div className="border-b border-line px-5 pt-5 pb-4 pr-14">
+        <div className="flex items-center gap-3 px-5 pt-5 pb-3 pr-14">
+          <Icon name="bell" className="size-5" />
           <SheetTitle className="text-xl tracking-tight">Notifications</SheetTitle>
-          <SheetDescription className="mt-1">
+          <SheetDescription className="sr-only">
             Posts that need you, what's coming up and what went out.
           </SheetDescription>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
-          <NotificationsPanel />
-        </div>
+        <NotificationsPanel />
       </SheetContent>
     </Sheet>
   )

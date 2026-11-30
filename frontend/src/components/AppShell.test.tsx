@@ -7,6 +7,7 @@ import type { DraftRow } from '../api/types'
 import { row } from '../test/drafts'
 import { routeApi } from '../test/fakeApi'
 import { AppShell } from './AppShell'
+import { resetReadNotices } from '../lib/seenNotices'
 
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
@@ -15,6 +16,7 @@ vi.mock('../api/client', async (importOriginal) => ({
 
 beforeEach(() => {
   localStorage.clear()
+  resetReadNotices()
   delete document.documentElement.dataset.theme
   due = []
   missed = []
@@ -126,7 +128,7 @@ test('when a post is due, the bell opens the notifications with Send now', async
   expect(within(panel).getByText('Due now')).toBeInTheDocument()
   expect(within(panel).getByText('Missed')).toBeInTheDocument()
   expect(within(panel).getAllByRole('button', { name: 'Send now' })).toHaveLength(2)
-  expect(within(panel).getAllByRole('button', { name: 'Change time' })).toHaveLength(2)
+  expect(within(panel).getAllByRole('button', { name: 'Reschedule' })).toHaveLength(2)
 })
 
 test('no bell when nothing is due', async () => {
@@ -179,4 +181,17 @@ test('dragging the edge sets the width; dragging far past the minimum collapses 
   fireEvent.pointerUp(edge, { pointerId: 1, clientX: 80 })
   expect(screen.queryByRole('separator', { name: 'Resize sidebar' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
+})
+
+test('the bell counts unread only and stays while something needs you', async () => {
+  missed = [row({ id: 'm1', status: 'approved', scheduled_for: '2026-10-20T08:00:00Z' })]
+  renderShell()
+  await userEvent.click(await within(sidebar()).findByRole('button', { name: '1 thing needs you' }))
+  const panel = await screen.findByRole('dialog', { name: 'Notifications' })
+  await userEvent.click(within(panel).getByRole('button', { name: 'Mark all as read' }))
+  await userEvent.keyboard('{Escape}')
+  // Read, but still missed: the bell stays, without a number.
+  expect(
+    await within(sidebar()).findByRole('button', { name: 'Notifications' }),
+  ).toBeInTheDocument()
 })

@@ -19,6 +19,7 @@ const PATHS = {
   chat: 'M4 5h16v11H9l-5 4z',
   'chevron-down': 'M6 10l6 6 6-6',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  'arrow-right': 'M5 12h14M13 6l6 6-6 6',
   'chevron-right': 'M10 6l6 6-6 6',
   dot: 'M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 1 0 0-3z',
   grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
