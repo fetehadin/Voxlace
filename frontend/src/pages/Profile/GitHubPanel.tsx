@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { primary } from '../../lib/ui'
 import { Link } from 'react-router'
 import { PanelSkeleton } from '../../components/Skeleton'
 import {
@@ -13,8 +14,6 @@ import {
   useSetMention,
 } from '../../api/github'
 
-const primary =
-  'inline-flex min-h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted'
 const FREQUENCIES: Array<[GitHubFrequency, string]> = [
   ['daily', 'Every evening'],
   ['weekly', 'Weekly, on Friday'],

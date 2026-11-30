@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { cn } from '../../lib/utils'
+import { secondary } from '../../lib/ui'
 import { Link } from 'react-router'
 import { downloadExport, useDeleteAccount, useUsage } from '../../api/account'
 import { supabase } from '../../lib/auth'
 
 const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
-const button = 'inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm'
 
 /** Profile → Settings: today's usage (FR-30), export and delete (FR-38), status, log out. */
 export function AccountSettings() {
@@ -43,15 +44,15 @@ export function AccountSettings() {
           type="button"
           onClick={() => void exportNow()}
           disabled={exporting}
-          className={button}
+          className={secondary}
         >
           {exporting ? 'Preparing…' : 'Export my data'}
         </button>
-        <Link to="/status" className={button}>
+        <Link to="/status" className={secondary}>
           System status
         </Link>
         {supabase && (
-          <button type="button" onClick={() => supabase?.auth.signOut()} className={button}>
+          <button type="button" onClick={() => supabase?.auth.signOut()} className={secondary}>
             Log out
           </button>
         )}
@@ -121,7 +122,7 @@ function DeleteAccount() {
           </button>
         </form>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className={`${button} mt-3`}>
+        <button type="button" onClick={() => setOpen(true)} className={cn(secondary, 'mt-3')}>
           Delete all my data…
         </button>
       )}

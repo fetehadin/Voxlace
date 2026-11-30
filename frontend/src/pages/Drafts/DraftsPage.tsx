@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { primary, secondary } from '../../lib/ui'
 import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useDraftStats } from '../../api/account'
@@ -29,10 +30,6 @@ const TABS: Array<{ status: DraftStatus; label: string; empty: string }> = [
   { status: 'published', label: 'Posted', empty: 'Posts you mark as posted appear here.' },
   { status: 'discarded', label: 'Discarded', empty: 'Nothing discarded.' },
 ]
-const button =
-  'inline-flex min-h-9 items-center rounded-full border border-edge px-3 text-sm hover:bg-sunken disabled:opacity-50'
-const primary =
-  'inline-flex min-h-9 items-center rounded-full bg-primary px-3 text-sm font-semibold text-on-primary disabled:opacity-50'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
@@ -206,7 +203,7 @@ function UndoBar({ draft, onDone }: { draft: DraftRow; onDone: () => void }) {
           type="button"
           disabled={patch.isPending || schedule.isPending}
           onClick={undo}
-          className={button}
+          className={secondary}
         >
           Undo
         </button>
@@ -289,7 +286,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
               <PopoverTrigger
                 disabled={over}
                 aria-describedby={over ? lengthId : undefined}
-                className={draft.status === 'draft' ? primary : button}
+                className={draft.status === 'draft' ? primary : secondary}
               >
                 {draft.status === 'draft' ? 'Approve' : 'Change time'}
               </PopoverTrigger>
@@ -334,13 +331,13 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
                 type="button"
                 disabled={patch.isPending}
                 onClick={() => patch.mutate({ id: draft.id, status: 'draft' })}
-                className={button}
+                className={secondary}
               >
                 Restore
               </button>
               <ConfirmDialog
                 trigger="Delete forever"
-                triggerClassName={cn(button, 'text-danger')}
+                triggerClassName={cn(secondary, 'text-danger')}
                 title="Delete this draft forever?"
                 description="It and all its versions are removed. This can't be undone."
                 confirm="Delete forever"
@@ -357,7 +354,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
               onClick={() =>
                 patch.mutate({ id: draft.id, status: 'discarded' }, { onSuccess: onDiscarded })
               }
-              className={button}
+              className={secondary}
             >
               Discard
             </button>
