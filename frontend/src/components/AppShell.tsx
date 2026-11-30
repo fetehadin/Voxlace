@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-router'
 import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
-import { remember, remembered } from '../lib/storage'
+import { useThreads } from '../api/threads'
+import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
 import { iconButtonSm, navItem, navItemOn } from '../lib/ui'
 import { cn } from '../lib/utils'
@@ -26,6 +27,10 @@ const THEME_ICON: Record<Theme, IconName> = { light: 'moon', dark: 'sun' }
 const NEXT: Record<Theme, Theme> = { light: 'dark', dark: 'light' }
 const COLLAPSED_KEY = 'voxlace-sidebar-collapsed'
 const DRAFTS_OPEN_KEY = 'voxlace-drafts-open'
+const CHATS_OPEN_KEY = 'voxlace-chats-open'
+const WIDTH_KEY = 'voxlace-sidebar-width'
+/** The sidebar's width range when you drag its edge; dragging past MIN collapses it. */
+export const SIDEBAR = { min: 208, max: 420, initial: 260, rail: 64, collapseBelow: 160 }
 const TZ_SENT_KEY = 'voxlace-timezone-sent'
 
 /**
@@ -38,6 +43,7 @@ const TZ_SENT_KEY = 'voxlace-timezone-sent'
 export function AppShell() {
   const [theme, setTheme] = useState<Theme | null>(savedTheme)
   const [collapsed, setCollapsed] = useState(() => remembered(COLLAPSED_KEY, false))
+  const [width, setWidth] = useState(() => clampWidth(rememberedNumber(WIDTH_KEY, SIDEBAR.initial)))
   const me = useMe()
   const notifications = useNotifications().data
   const count = needsAction(notifications)
@@ -98,10 +104,9 @@ export function AppShell() {
 
   return (
     <div
-      className={cn(
-        'min-h-screen md:grid',
-        collapsed ? 'md:grid-cols-[88px_minmax(0,1fr)]' : 'md:grid-cols-[284px_minmax(0,1fr)]',
-      )}
+      className="min-h-screen md:grid"
+      // The width is yours (drag the sidebar's edge), so it can't be a fixed class.
+      style={{ gridTemplateColumns: `${collapsed ? SIDEBAR.rail : width}px minmax(0, 1fr)` }}
     >
       {/* Keyboard users jump past the sidebar (WCAG 2.4.1). */}
       <a
@@ -110,9 +115,20 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      {/* A floating panel with rounded corners on the page, open or as an icon rail. */}
-      <aside className="sticky top-0 hidden h-screen bg-paper p-3 md:block">
-        <div className="flex h-full flex-col overflow-hidden rounded-panel border border-line bg-sidebar shadow-composer">
+      {/* Flush with the page's edge, square corners (owner, 30 Nov 2026); drag its right edge
+          to make it wider or narrower. */}
+      <aside className="sticky top-0 hidden h-screen border-r border-line bg-sidebar md:block">
+        {!collapsed && (
+          <Resizer
+            width={width}
+            onWidth={setWidth}
+            onCollapse={() => {
+              remember(COLLAPSED_KEY, true)
+              setCollapsed(true)
+            }}
+          />
+        )}
+        <div className="flex h-full flex-col overflow-hidden">
           <div
             className={cn(
               'flex items-center border-b border-line px-3 py-3',
@@ -133,7 +149,10 @@ export function AppShell() {
               rest and scrolls on its own (DESIGN.md §2, 30 Nov 2026). */}
           <nav
             aria-label="Main"
-            className={cn('flex min-h-0 flex-1 flex-col px-2 py-3', collapsed && 'items-center')}
+            className={cn(
+              'flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-3',
+              collapsed && 'items-center',
+            )}
           >
             {!collapsed && (
               <h2 className="px-2.5 pb-1 text-xs font-semibold text-muted">Workspace</h2>
@@ -143,7 +162,7 @@ export function AppShell() {
                 <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
               </li>
               <li>
-                <NavItem to="/chats" icon="chat" label="Chats" collapsed={collapsed} />
+                <ChatsGroup collapsed={collapsed} />
               </li>
               <li>
                 <DraftsGroup collapsed={collapsed} />
@@ -152,11 +171,6 @@ export function AppShell() {
                 <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
               </li>
             </ul>
-            {!collapsed && (
-              <div className="mt-4 flex min-h-0 flex-1 flex-col border-t border-line pt-3">
-                <ChatList />
-              </div>
-            )}
           </nav>
 
           <div
@@ -347,6 +361,147 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
   )
 }
 
+const clampWidth = (w: number) =>
+  Math.min(SIDEBAR.max, Math.max(SIDEBAR.min, Number.isFinite(w) ? w : SIDEBAR.initial))
+
+/**
+ * The sidebar's right edge, a separator you drag (or move with the arrow keys) to set its
+ * width between SIDEBAR.min and .max. Dragging well past the minimum collapses it to the rail;
+ * a double-click puts it back to the usual width. The width is remembered per browser.
+ */
+function Resizer({
+  width,
+  onWidth,
+  onCollapse,
+}: {
+  width: number
+  onWidth: (w: number) => void
+  onCollapse: () => void
+}) {
+  const [dragging, setDragging] = useState(false)
+  const last = useRef(width)
+  last.current = width
+  const set = (w: number) => {
+    const next = clampWidth(w)
+    onWidth(next)
+    rememberNumber(WIDTH_KEY, next)
+  }
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuenow={width}
+      aria-valuemin={SIDEBAR.min}
+      aria-valuemax={SIDEBAR.max}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+        setDragging(true)
+      }}
+      onPointerMove={(e) => {
+        if (!dragging) return
+        // The sidebar starts at the window's left edge, so the pointer's x is its width.
+        if (e.clientX >= SIDEBAR.collapseBelow) onWidth(clampWidth(e.clientX))
+      }}
+      onPointerUp={(e) => {
+        if (!dragging) return
+        setDragging(false)
+        if (e.clientX < SIDEBAR.collapseBelow) onCollapse()
+        else set(e.clientX)
+      }}
+      onDoubleClick={() => set(SIDEBAR.initial)}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 48 : 16
+        const to: Record<string, number> = {
+          ArrowLeft: last.current - step,
+          ArrowRight: last.current + step,
+          Home: SIDEBAR.min,
+          End: SIDEBAR.max,
+        }
+        if (!(e.key in to)) return
+        e.preventDefault()
+        set(to[e.key])
+      }}
+      className={cn(
+        'group absolute inset-y-0 -right-1.5 z-30 w-3 cursor-col-resize touch-none outline-none',
+        dragging && 'select-none',
+      )}
+    >
+      {/* A hairline that thickens on hover, drag and keyboard focus. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-(--duration) ease-(--ease) group-hover:bg-edge group-focus-visible:bg-ink',
+          dragging && 'bg-ink',
+        )}
+      />
+    </div>
+  )
+}
+
+/**
+ * Chats opens to your recent chats (owner, 30 Nov 2026): a chat you just started shows up at
+ * once. The row refreshes the list on hover; All chats and Archived are at its end.
+ */
+function ChatsGroup({ collapsed }: { collapsed: boolean }) {
+  const path = useLocation().pathname
+  const onChats = path === '/chats' || path.startsWith('/chat/')
+  const [open, setOpen] = useState(() => remembered(CHATS_OPEN_KEY, true))
+  const list = useThreads()
+  if (collapsed)
+    return (
+      <Tooltip content="Chats" side="right">
+        <NavLink
+          to="/chats"
+          className={cn(navItem, 'size-10 justify-center px-0', onChats && navItemOn)}
+        >
+          <Icon name="chat" className="size-[18px] flex-none" />
+          <span className="sr-only">Chats</span>
+        </NavLink>
+      </Tooltip>
+    )
+  return (
+    <div className="flex-none">
+      <div className="group/chats relative">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="chats-recent"
+          onClick={() => {
+            remember(CHATS_OPEN_KEY, !open)
+            setOpen(!open)
+          }}
+          className={cn(navItem, 'pr-16', path === '/chats' && navItemOn)}
+        >
+          <Icon name="chat" className="size-[18px] flex-none" />
+          Chats
+          <Icon
+            name={open ? 'chevron-down' : 'chevron-right'}
+            className="absolute right-2.5 size-4"
+          />
+        </button>
+        <Tooltip content="Refresh chats">
+          <button
+            type="button"
+            aria-label="Refresh chats"
+            onClick={() => void list.refetch()}
+            className={cn(
+              iconButtonSm,
+              'absolute top-0.5 right-8 size-8 opacity-0 group-hover/chats:opacity-100 focus-visible:opacity-100',
+              list.isFetching && 'animate-spin',
+            )}
+          >
+            <Icon name="refresh" className="size-4" />
+          </button>
+        </Tooltip>
+      </div>
+      {open && <ChatList id="chats-recent" />}
+    </div>
+  )
+}
+
 /** Notifications and missed posts live behind a bell (DESIGN.md §2). */
 function Bell({ count, className }: { count: number; className?: string }) {
   const label = count === 1 ? '1 thing needs you' : `${count} things need you`
@@ -355,13 +510,13 @@ function Bell({ count, className }: { count: number; className?: string }) {
       <SheetTrigger
         aria-label={label}
         className={cn(
-          'relative grid size-9 place-items-center rounded-control text-signal hover:bg-sunken',
+          'relative grid size-9 place-items-center rounded-control text-ink hover:bg-sunken',
           className,
         )}
       >
         <Icon name="bell" />
-        {/* The signal fill with --on-primary text: 5.8:1 light, 8.3:1 dark (DESIGN.md §5). */}
-        <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-xs leading-4 font-semibold text-on-primary">
+        {/* Neutral, never amber (owner, 30 Nov 2026): white on black in light, black on white in dark. */}
+        <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-4 font-semibold text-on-primary">
           {count}
         </span>
       </SheetTrigger>

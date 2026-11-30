@@ -45,17 +45,16 @@ Grounded in Microsoft's 18 Guidelines for Human-AI Interaction (G1–G18) and re
 
 **Decided by the product owner, 22 Oct 2026** (replaces the 21 Oct layout).
 
-**Left sidebar** (a floating rounded card on `--sidebar`, changed 27 Nov 2026), top to bottom:
+**Left sidebar** (flush with the page's left edge, square corners, a `--line` border on its right, on `--sidebar`; owner, 30 Nov 2026, was a floating rounded card), top to bottom:
 - the wordmark, the bell, search and the **theme toggle** (a moon in light mode, a sun in dark: the icon shows where a click takes you), with a line under them;
-- **Workspace** (a fixed group with a small heading, so the places never move as chats pile up; 30 Nov 2026): **New chat** (an action, so it never shows as the current page), **Chats** (→ `/chats`), **Drafts**, which opens to the **X, LinkedIn and Telegram logos** in a row (the name in a tooltip and for screen readers), each a list of that platform's drafts, and **Calendar**. The current page's row is tinted and semibold, never colour alone;
-- **Recent** (under a hairline, filling the rest of the sidebar and scrolling on its own): past chats, pinned first, then newest first, with a refresh button. Each row shows a "⋯" on hover or focus that opens Rename (edit in place), Regenerate title, Pin/Unpin, Archive and Delete (asks first; approved and scheduled drafts stay). Archived chats aren't listed here: an **Archived n** link at the end opens them on the Chats page (FR-55);
+- **Workspace** (a small heading): **New chat** (an action, so it never shows as the current page); **Chats**, which opens like Drafts to your recent chats, pinned first, then newest first, so a chat you just started shows up at once (it scrolls on its own past about half the screen; a refresh button shows on hover; **All chats** → `/chats` and **Archived n** sit at its end); **Drafts**, which opens to the **X, LinkedIn and Telegram logos** in a row (the name in a tooltip and for screen readers), each a list of that platform's drafts; and **Calendar**. Both dropdowns remember open or closed per browser. The current page's row is tinted and semibold, never colour alone. Each chat row shows a "⋯" on hover or focus that opens Rename (edit in place), Regenerate title, Pin/Unpin, Archive and Delete (asks first; approved and scheduled drafts stay) (FR-55);
 - at the bottom: **your avatar and name in a rounded pill → Profile**, and the collapse button.
 
-Collapsed, it's a rounded **icon rail**: the logo mark on top, the Workspace icons centred (no chat history), the avatar at the bottom. The collapse button itself is unchanged.
+Collapsed, it's a 64px **icon rail**: the logo mark on top, the Workspace icons centred (no chat history), the avatar at the bottom. The collapse button itself is unchanged. **Its width is yours:** drag the sidebar's right edge (or focus it and use ←/→, Shift for bigger steps, Home/End) between 208 and 420px; a double-click resets 260px; dragging far past the minimum collapses it to the rail. Remembered per browser.
 
-**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar blends into the page at the top and shows a `--line` hairline once something has scrolled under it; sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header.
+**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar never draws a line under itself (owner, 30 Nov 2026); sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header.
 
-**Notifications** (a post is due now, today's check-in reminder) and **Missed** (approved posts whose time passed without "Posted", each with Post now and Reschedule) open from a **bell** in the sidebar header, or the phone's top bar, at every width. *(Changed 21 Nov 2026: the right sidebar is gone, so the chat canvas keeps its room; the bell shows only when something needs you.)*
+**Notifications** (a post is due now, today's check-in reminder) and **Missed** (approved posts whose time passed without "Posted", each with Post now and Reschedule) open from a **bell** in the sidebar header, or the phone's top bar, at every width. *(Changed 21 Nov 2026: the right sidebar is gone, so the chat canvas keeps its room; the bell shows only when something needs you.)* The bell and its count are neutral (ink, and a `--primary` badge), never amber (30 Nov 2026).
 
 On mobile, Chat · Drafts · Calendar · Profile become a bottom tab bar.
 
@@ -252,7 +251,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--primary` | `#171717` | `#F5F3EF` | **Primary buttons**, the send button, selected chips |
 | `--on-primary` | `#FFFFFF` | `#171717` | Text on primary buttons |
 | `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, links (never a border or focus ring) |
-| `--signal` | `#C2410C` | `#FB923C` | Near the limit, "still learning", due now. Orange-red since 30 Nov 2026, so a warning reads apart from an error's red |
+| `--signal` | `#171717` | `#EDEBE7` | Near the limit, "still learning", due now. **The text colour, never amber or orange** (owner, 30 Nov 2026): the icon and the words carry the warning, as they always had to (WCAG 1.4.1) |
 | `--danger` | `#B42318` | `#F87171` | Over the limit, errors, missed, delete |
 | `--color-linkedin` | `#0A66C2` | `#0A66C2` | LinkedIn's own blue: its logo and its calendar cards' edge |
 | `--color-telegram` | `#26A5E4` | `#26A5E4` | Telegram's own blue: its logo and its calendar cards' edge |
@@ -267,7 +266,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--ink-2` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 6.7 / 6.3 / 6.0 / 5.7 | 7.2 / 6.7 / 5.9 / 5.9 |
 | `--on-primary` on `--primary` (primary button) | 17.9 | 16.2 |
 | `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.6 / 7.1 |
-| `--signal` on `--paper` / `--sunken` | 5.2 / 4.4 (badges and meta lines only on `--paper`) | 7.8 / 6.4 |
+| `--signal` on `--paper` / `--sunken` | 17.9 / 15.2 | 14.9 / 12.2 |
 | `--danger` on `--paper` / `--bubble` | 6.6 / 5.9 | 6.4 / 5.2 |
 | `--edge` on `--paper` / `--composer` (input outlines) | 3.5 / 3.5 | 5.2 / 4.9 |
 
@@ -313,7 +312,7 @@ Rules: never set "voxlace" in a font; use the component. Keep space around it eq
 - Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `rounded-3xl` for the user's bubble, **pills for every button**, chips and badges.
 - **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused buttons get a 2px neutral `--ink-2` ring; focused fields turn their border `--ink`.
 - **Bars never hide focus** (WCAG 2.4.11): pages with a sticky composer or action bar set `scroll-padding-bottom` to the bars' height.
-- Layout: a floating sidebar card 260px wide on `--sidebar` (inside a 284px column with a 12px margin) → a 64px rounded icon rail when collapsed → bottom tab bar below 768px. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat heading and its composer sit centered, a little under a fifth of the way down (18vh).
+- Layout: a flush sidebar on `--sidebar`, 260px by default and 208–420px by dragging its edge → a 64px icon rail when collapsed → bottom tab bar below 768px. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat heading and its composer sit centered, a little under a fifth of the way down (18vh).
 
 ### Motion
 

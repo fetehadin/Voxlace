@@ -20,34 +20,21 @@ import {
 import { Tooltip } from './ui/tooltip'
 
 /**
- * The sidebar's recent conversations (FR-46, FR-55; DESIGN.md §2): pinned first, then newest
- * first, filling the sidebar's free height and scrolling on its own. Each row has a "⋯" menu
- * (Rename, Regenerate title, Pin, Archive, Delete). Archived chats live on the Chats page;
- * a link at the end goes there.
+ * The sidebar's Chats dropdown (FR-46, FR-55; DESIGN.md §2, 30 Nov 2026): recent chats, pinned
+ * first, then newest first, so a chat you just started shows up at once. Each row has a "⋯"
+ * menu (Rename, Regenerate title, Pin, Archive, Delete). It scrolls on its own; All chats and
+ * the archived ones are on the Chats page.
  */
-export function ChatList() {
+export function ChatList({ id }: { id?: string }) {
   const list = useThreads()
   const items = list.data?.items ?? []
   const active = items.filter((t) => !t.archived)
   const archived = items.length - active.length
+  const more =
+    'flex min-h-8 items-center gap-2 rounded-control px-2.5 text-xs text-muted hover:bg-sunken hover:text-ink'
 
   return (
-    <section aria-labelledby="recent-title" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 pt-1 pr-1 pb-1 pl-2.5">
-        <h2 id="recent-title" className="flex-1 text-xs font-semibold text-muted">
-          Recent
-        </h2>
-        <Tooltip content="Refresh chats">
-          <button
-            type="button"
-            aria-label="Refresh chats"
-            onClick={() => void list.refetch()}
-            className={cn(iconButtonSm, 'size-7', list.isFetching && 'animate-spin')}
-          >
-            <Icon name="refresh" className="size-4" />
-          </button>
-        </Tooltip>
-      </div>
+    <div id={id} className="mt-0.5 ml-[19px] border-l border-line pl-2">
       {list.isPending ? (
         <ul aria-busy="true" aria-label="Loading chats" className="flex flex-col gap-2 px-2.5 py-2">
           {['w-4/5', 'w-3/5', 'w-1/2'].map((w) => (
@@ -55,27 +42,27 @@ export function ChatList() {
           ))}
         </ul>
       ) : active.length === 0 ? (
-        <p className="px-2.5 py-1 text-sm text-muted">Your chats will appear here.</p>
+        <p className="px-2.5 py-1.5 text-sm text-muted">Your chats will appear here.</p>
       ) : (
-        <div className="-mr-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
-          <ul>
-            {active.map((t) => (
-              <ChatRow key={t.id} chat={t} />
-            ))}
-          </ul>
-          {archived > 0 && (
-            <Link
-              to="/chats?view=archived"
-              className="mt-1 flex min-h-9 items-center gap-2 rounded-control px-2.5 text-sm text-muted hover:bg-sunken hover:text-ink"
-            >
-              <Icon name="archive" className="size-4" />
-              Archived
-              <span className="ml-auto tabular-nums">{archived}</span>
-            </Link>
-          )}
-        </div>
+        <ul className="max-h-[45vh] overflow-y-auto overscroll-contain">
+          {active.map((t) => (
+            <ChatRow key={t.id} chat={t} />
+          ))}
+        </ul>
       )}
-    </section>
+      <div className="mt-0.5 flex items-center">
+        <Link to="/chats" className={more}>
+          All chats
+        </Link>
+        {archived > 0 && (
+          <Link to="/chats?view=archived" className={cn(more, 'ml-auto')}>
+            <Icon name="archive" className="size-3.5" />
+            Archived
+            <span className="tabular-nums">{archived}</span>
+          </Link>
+        )}
+      </div>
+    </div>
   )
 }
 

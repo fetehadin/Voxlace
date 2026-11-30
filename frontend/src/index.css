@@ -5,7 +5,7 @@
  * use these names only, never raw hex. <html data-theme="light|dark">; with no attribute the
  * system preference decides. Primary buttons and selected chips are near-black; focus is
  * neutral. Teal (--thread) is only the AI mark: the "AI draft" label and links. Warnings
- * (--signal) are orange-red, apart from errors' red.
+ * (--signal) use the text colour, never amber (owner, 30 Nov 2026): an icon and words carry them.
  */
 :root,
 [data-theme='light'] {
@@ -22,7 +22,7 @@
   --primary: #171717;
   --on-primary: #ffffff;
   --thread: #2b6b5b;
-  --signal: #c2410c;
+  --signal: #171717;
   --danger: #b42318;
   --scrim: rgb(0 0 0 / 0.5);
   --shadow-float: 0 8px 24px rgb(23 20 16 / 0.1), 0 1px 2px rgb(23 20 16 / 0.08);
@@ -45,7 +45,7 @@
     --primary: #f5f3ef;
     --on-primary: #171717;
     --thread: #72c4ae;
-    --signal: #fb923c;
+    --signal: #edebe7;
     --danger: #f87171;
     --scrim: rgb(0 0 0 / 0.6);
     --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
@@ -68,7 +68,7 @@
   --primary: #f5f3ef;
   --on-primary: #171717;
   --thread: #72c4ae;
-  --signal: #fb923c;
+  --signal: #edebe7;
   --danger: #f87171;
   --scrim: rgb(0 0 0 / 0.6);
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);

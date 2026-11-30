@@ -35,7 +35,7 @@ AI's mark only. No gradients, no decoration without a job.
 | Secondary text | `--ink-2` (`text-muted`) | #5E5C58 | #A9A59F |
 | Primary button | `--primary` / `--on-primary` | #171717 / #FFF | #F5F3EF / #171717 |
 | AI mark, links | `--thread` | #2B6B5B | #72C4AE |
-| Warning (orange-red) | `--signal` | #C2410C | #FB923C |
+| Warning (text colour, never amber) | `--signal` | #171717 | #EDEBE7 |
 | Error | `--danger` | #B42318 | #F87171 |
 
 All text pairs meet WCAG AA (measured in DESIGN.md §5).

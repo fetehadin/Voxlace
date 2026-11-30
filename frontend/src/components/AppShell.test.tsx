@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, vi } from 'vitest'
@@ -65,7 +65,7 @@ test('the sidebar has New chat, Chats, past chats, Drafts by platform, Calendar 
     '/chat/t1',
   )
   for (const [name, href] of [
-    ['Chats', '/chats'],
+    ['All chats', '/chats'],
     ['X drafts', '/drafts/x'],
     ['LinkedIn drafts', '/drafts/linkedin'],
     ['Telegram drafts', '/drafts/telegram'],
@@ -138,4 +138,43 @@ test('New chat is an action, so it never shows as the current page', async () =>
   const link = within(sidebar()).getByRole('link', { name: 'New chat' })
   expect(link).toHaveAttribute('aria-current', 'page')
   expect(link.className).not.toMatch(/bg-sunken font-semibold/)
+})
+
+test('Chats opens to the recent chats and folds away, remembered', async () => {
+  renderShell()
+  const side = within(sidebar())
+  const toggle = side.getByRole('button', { name: 'Chats' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(await side.findByRole('link', { name: 'Finished the importer' })).toBeInTheDocument()
+  await userEvent.click(toggle)
+  expect(side.queryByRole('link', { name: 'Finished the importer' })).not.toBeInTheDocument()
+  expect(localStorage.getItem('voxlace-chats-open')).toBe('0')
+})
+
+test('the sidebar edge resizes it with the keyboard, within its limits, remembered', () => {
+  renderShell()
+  const edge = screen.getByRole('separator', { name: 'Resize sidebar' })
+  expect(edge).toHaveAttribute('aria-valuenow', '260')
+  fireEvent.keyDown(edge, { key: 'ArrowRight' })
+  expect(edge).toHaveAttribute('aria-valuenow', '276')
+  fireEvent.keyDown(edge, { key: 'End' })
+  expect(edge).toHaveAttribute('aria-valuenow', '420')
+  fireEvent.keyDown(edge, { key: 'Home' })
+  expect(edge).toHaveAttribute('aria-valuenow', '208')
+  expect(localStorage.getItem('voxlace-sidebar-width')).toBe('208')
+  fireEvent.doubleClick(edge)
+  expect(edge).toHaveAttribute('aria-valuenow', '260')
+})
+
+test('dragging the edge sets the width; dragging far past the minimum collapses to the rail', () => {
+  renderShell()
+  const edge = screen.getByRole('separator', { name: 'Resize sidebar' })
+  fireEvent.pointerDown(edge, { pointerId: 1, clientX: 260 })
+  fireEvent.pointerMove(edge, { pointerId: 1, clientX: 330 })
+  fireEvent.pointerUp(edge, { pointerId: 1, clientX: 330 })
+  expect(edge).toHaveAttribute('aria-valuenow', '330')
+  fireEvent.pointerDown(edge, { pointerId: 1, clientX: 330 })
+  fireEvent.pointerUp(edge, { pointerId: 1, clientX: 80 })
+  expect(screen.queryByRole('separator', { name: 'Resize sidebar' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument()
 })
