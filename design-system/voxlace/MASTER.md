@@ -17,7 +17,7 @@ side panel, streaming, starters), never their look.
 
 Flat, neutral, light and dark. Borders separate, shadows only float (composer, menus,
 dialogs, toasts). One card level: never a bordered card inside a bordered card. Teal is the
-AI's mark only; amber marks focus and selection only. No gradients, no decoration without a job.
+AI's mark only. No gradients, no decoration without a job.
 
 ### Colors
 
@@ -34,7 +34,6 @@ AI's mark only; amber marks focus and selection only. No gradients, no decoratio
 | Text | `--ink` | #171717 | #EDEBE7 |
 | Secondary text | `--ink-2` (`text-muted`) | #5E5C58 | #A9A59F |
 | Primary button | `--primary` / `--on-primary` | #171717 / #FFF | #F5F3EF / #171717 |
-| Focus and selection only | `--accent` / `--accent-soft` | #9A5B1E / #F6EBDD | #E0A060 / #3A2C1E |
 | AI mark, links | `--thread` | #2B6B5B | #72C4AE |
 | Warning (orange-red) | `--signal` | #C2410C | #FB923C |
 | Error | `--danger` | #B42318 | #F87171 |

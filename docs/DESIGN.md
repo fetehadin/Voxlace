@@ -226,8 +226,8 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 | Theme | What it is | When |
 |---|---|---|
-| Light | White page, warm `#F8F8F7` sidebar, near-black primary, amber accent for focus and selection (30 Nov 2026) | Default when the system is light |
-| Dark | Warm charcoal `#191817` page, `#201F1D` sidebar card (warmed 30 Nov 2026; was `#171717` / `#212121`); primary flips to off-white, the accent lightens to `#E0A060` | Default when the system is dark |
+| Light | White page, warm `#F8F8F7` sidebar, near-black primary (warm neutrals, 30 Nov 2026; an amber accent was tried and removed the same day) | Default when the system is light |
+| Dark | Warm charcoal `#191817` page, `#201F1D` sidebar card (warmed 30 Nov 2026; was `#171717` / `#212121`); primary flips to off-white | Default when the system is dark |
 
 - The toggle sits in the sidebar header and switches light ⇄ dark. It shows a **moon in light mode and a sun in dark mode**, and follows the system theme live until you choose one.
 - The choice is saved per browser; the system preference is the first default.
@@ -247,12 +247,10 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--edge` | `#878580` | `#8E8A84` | Outlines of inputs and buttons (≥ 3:1) |
 | `--ink` | `#171717` | `#EDEBE7` | Main text |
 | `--ink-2` | `#5E5C58` | `#A9A59F` | Secondary text, meta lines, placeholders |
-| `--primary` | `#171717` | `#F5F3EF` | **Primary buttons** and the send button |
+| `--primary` | `#171717` | `#F5F3EF` | **Primary buttons**, the send button, selected chips |
 | `--on-primary` | `#FFFFFF` | `#171717` | Text on primary buttons |
-| `--accent` | `#9A5B1E` | `#E0A060` | **Focus and selection only** (30 Nov 2026, on trial): focus rings, a focused field's or message box's border, the current nav item's mark, a picked platform |
-| `--accent-soft` | `#F6EBDD` | `#3A2C1E` | Selected chips and selected text (`::selection`) |
 | `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, links (never a border or focus ring) |
-| `--signal` | `#C2410C` | `#FB923C` | Near the limit, "still learning", due now. Orange-red since 30 Nov 2026, so a warning never reads as the amber accent |
+| `--signal` | `#C2410C` | `#FB923C` | Near the limit, "still learning", due now. Orange-red since 30 Nov 2026, so a warning reads apart from an error's red |
 | `--danger` | `#B42318` | `#F87171` | Over the limit, errors, missed, delete |
 | `--color-linkedin` | `#0A66C2` | `#0A66C2` | LinkedIn's own blue: its logo and its calendar cards' edge |
 | `--color-telegram` | `#26A5E4` | `#26A5E4` | Telegram's own blue: its logo and its calendar cards' edge |
@@ -265,8 +263,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 |---|---|---|
 | `--ink` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 17.9 / 16.9 / 16.2 / 15.2 | 14.9 / 13.8 / 12.2 / 12.2 |
 | `--ink-2` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 6.7 / 6.3 / 6.0 / 5.7 | 7.2 / 6.7 / 5.9 / 5.9 |
-| `--accent` on `--paper` / `--sidebar` / `--sunken` | 5.4 / 5.1 / 4.6 | 7.9 / 7.4 / 6.5 |
-| `--ink` on `--accent-soft` (selected chip) | 15.2 | 11.3 |
+| `--on-primary` on `--primary` (primary button) | 17.9 | 16.2 |
 | `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.6 / 7.1 |
 | `--signal` on `--paper` / `--sunken` | 5.2 / 4.4 (badges and meta lines only on `--paper`) | 7.8 / 6.4 |
 | `--danger` on `--paper` / `--bubble` | 6.6 / 5.9 | 6.4 / 5.2 |
@@ -312,7 +309,7 @@ Rules: never set "voxlace" in a font; use the component. Keep space around it eq
 
 - 4px grid: `--space-1` to `--space-12` = 4, 8, 12, 16, 24, 32, 48.
 - Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `rounded-3xl` for the user's bubble, **pills for every button**, chips and badges.
-- **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused buttons get a 2px `--accent` ring; focused fields and the message box turn their border `--accent` (30 Nov 2026).
+- **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused buttons get a 2px neutral `--ink-2` ring; focused fields turn their border `--ink`.
 - **Bars never hide focus** (WCAG 2.4.11): pages with a sticky composer or action bar set `scroll-padding-bottom` to the bars' height.
 - Layout: a floating sidebar card 260px wide on `--sidebar` (inside a 284px column with a 12px margin) → a 64px rounded icon rail when collapsed → bottom tab bar below 768px. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat question and its composer sit centered, about a fifth of the way down.
 

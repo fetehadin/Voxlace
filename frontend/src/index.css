@@ -3,9 +3,9 @@
 /*
  * Design tokens v5 (docs/DESIGN.md §5, 30 Nov 2026): warm neutrals, light and dark. Components
  * use these names only, never raw hex. <html data-theme="light|dark">; with no attribute the
- * system preference decides. Amber (--accent) marks focus and selection only; primary buttons
- * stay near-black. Teal (--thread) is only the AI mark: the "AI draft" label and links. Warnings
- * (--signal) are orange-red so they never read as the accent.
+ * system preference decides. Primary buttons and selected chips are near-black; focus is
+ * neutral. Teal (--thread) is only the AI mark: the "AI draft" label and links. Warnings
+ * (--signal) are orange-red, apart from errors' red.
  */
 :root,
 [data-theme='light'] {
@@ -21,8 +21,6 @@
   --ink-2: #5e5c58;
   --primary: #171717;
   --on-primary: #ffffff;
-  --accent: #9a5b1e;
-  --accent-soft: #f6ebdd;
   --thread: #2b6b5b;
   --signal: #c2410c;
   --danger: #b42318;
@@ -46,8 +44,6 @@
     --ink-2: #a9a59f;
     --primary: #f5f3ef;
     --on-primary: #171717;
-    --accent: #e0a060;
-    --accent-soft: #3a2c1e;
     --thread: #72c4ae;
     --signal: #fb923c;
     --danger: #f87171;
@@ -71,8 +67,6 @@
   --ink-2: #a9a59f;
   --primary: #f5f3ef;
   --on-primary: #171717;
-  --accent: #e0a060;
-  --accent-soft: #3a2c1e;
   --thread: #72c4ae;
   --signal: #fb923c;
   --danger: #f87171;
@@ -95,8 +89,6 @@
   --color-muted: var(--ink-2);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
   --color-thread: var(--thread);
   --color-signal: var(--signal);
   --color-danger: var(--danger);
@@ -159,8 +151,8 @@ samp {
    would beat every Tailwind utility and draw a second, square ring inside the box. */
 @layer base {
   :focus-visible {
-    /* The amber accent marks focus (30 Nov 2026): ≥ 4.5:1 on every surface in both themes. */
-    outline: 2px solid var(--accent);
+    /* Neutral, never teal (product owner, 29 Nov 2026): --ink-2 is ≥ 5.6:1 on every surface. */
+    outline: 2px solid var(--ink-2);
     outline-offset: 2px;
   }
 }
@@ -179,13 +171,7 @@ input:not(
 textarea:focus-visible,
 select:focus-visible {
   outline: none;
-  border-color: var(--accent);
-}
-
-/* Selected text takes the accent's soft tint (selection is the accent's other job). */
-::selection {
-  background: var(--accent-soft);
-  color: var(--ink);
+  border-color: var(--ink);
 }
 
 :root {

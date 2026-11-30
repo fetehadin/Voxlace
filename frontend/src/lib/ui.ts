@@ -28,16 +28,15 @@ export const iconButtonSm =
 export const navItem =
   'flex min-h-9 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-sm text-ink transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken'
 
-/** The current page's row: a tint, and the accent mark at its left edge (selection = accent). */
-export const navItemOn =
-  'bg-sunken font-semibold before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
+/** The current page's row: a tint and semibold text, so it never rests on colour alone. */
+export const navItemOn = 'bg-sunken font-semibold hover:bg-sunken'
 
 /** A choice chip (platforms, quick changes, starters). Pair with aria-pressed when it toggles. */
 export const chip =
   'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50'
 
-/** A chip that is switched on: the accent's soft tint (selection is the accent's job, §5). */
-export const chipOn = 'border-accent bg-accent-soft text-ink hover:bg-accent-soft'
+/** A chip that is switched on. */
+export const chipOn = 'border-primary bg-primary text-on-primary hover:bg-primary'
 
 /** Text inputs and selects. */
 export const field =
