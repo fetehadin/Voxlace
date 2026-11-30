@@ -226,8 +226,8 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 | Theme | What it is | When |
 |---|---|---|
-| Light | White page, `#F9F9F9` sidebar, near-black primary | Default when the system is light |
-| Dark | Soft charcoal `#171717` page, `#212121` sidebar card (changed 27 Nov 2026, after ScholarXIV: was `#0A0A0A` and pure black); primary flips to white | Default when the system is dark |
+| Light | White page, warm `#F8F8F7` sidebar, near-black primary, amber accent for focus and selection (30 Nov 2026) | Default when the system is light |
+| Dark | Warm charcoal `#191817` page, `#201F1D` sidebar card (warmed 30 Nov 2026; was `#171717` / `#212121`); primary flips to off-white, the accent lightens to `#E0A060` | Default when the system is dark |
 
 - The toggle sits in the sidebar header and switches light ⇄ dark. It shows a **moon in light mode and a sun in dark mode**, and follows the system theme live until you choose one.
 - The choice is saved per browser; the system preference is the first default.
@@ -237,37 +237,40 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | `#FFFFFF` | `#171717` | App background |
-| `--surface` | `#FFFFFF` | `#171717` | Cards and panels (with a `--line` border) |
-| `--sidebar` | `#F9F9F9` | `#212121` | Sidebar and mobile tab bar |
-| `--bubble` | `#F4F4F4` | `#2A2A2A` | The user's message bubble |
-| `--composer` | `#FFFFFF` | `#1F1F1F` | The message box |
-| `--sunken` | `#ECECEC` | `#2A2A2A` | Hover and current nav item, chips, status badges |
-| `--line` | `#E5E5E5` | `#2E2E2E` | Dividers and card borders (decorative) |
-| `--edge` | `#8F8F8F` | `#8E8E8E` | Outlines of inputs and buttons (≥ 3:1) |
-| `--ink` | `#0D0D0D` | `#ECECEC` | Main text |
-| `--ink-2` | `#5D5D5D` | `#A3A3A3` | Secondary text, meta lines, placeholders |
-| `--primary` | `#0D0D0D` | `#FFFFFF` | **Primary buttons**, the send button, selected chips |
-| `--on-primary` | `#FFFFFF` | `#0D0D0D` | Text on primary buttons |
+| `--paper` | `#FFFFFF` | `#191817` | App background |
+| `--surface` | `#FFFFFF` | `#191817` | Cards and panels (with a `--line` border) |
+| `--sidebar` | `#F8F8F7` | `#201F1D` | Sidebar and mobile tab bar |
+| `--bubble` | `#F4F3F1` | `#2B2926` | The user's message bubble |
+| `--composer` | `#FFFFFF` | `#1F1E1C` | The message box |
+| `--sunken` | `#EDECE9` | `#2B2926` | Hover and current nav item, chips, status badges |
+| `--line` | `#EAE9E6` | `#302E2B` | Dividers and card borders (decorative) |
+| `--edge` | `#878580` | `#8E8A84` | Outlines of inputs and buttons (≥ 3:1) |
+| `--ink` | `#171717` | `#EDEBE7` | Main text |
+| `--ink-2` | `#5E5C58` | `#A9A59F` | Secondary text, meta lines, placeholders |
+| `--primary` | `#171717` | `#F5F3EF` | **Primary buttons** and the send button |
+| `--on-primary` | `#FFFFFF` | `#171717` | Text on primary buttons |
+| `--accent` | `#9A5B1E` | `#E0A060` | **Focus and selection only** (30 Nov 2026, on trial): focus rings, a focused field's or message box's border, the current nav item's mark, a picked platform |
+| `--accent-soft` | `#F6EBDD` | `#3A2C1E` | Selected chips and selected text (`::selection`) |
 | `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, links (never a border or focus ring) |
-| `--signal` | `#8F5508` | `#E3A64C` | Near the limit, "still learning", due now |
-| `--danger` | `#B42318` | `#F2806F` | Over the limit, errors, missed, delete |
+| `--signal` | `#C2410C` | `#FB923C` | Near the limit, "still learning", due now. Orange-red since 30 Nov 2026, so a warning never reads as the amber accent |
+| `--danger` | `#B42318` | `#F87171` | Over the limit, errors, missed, delete |
 | `--color-linkedin` | `#0A66C2` | `#0A66C2` | LinkedIn's own blue: its logo and its calendar cards' edge |
 | `--color-telegram` | `#26A5E4` | `#26A5E4` | Telegram's own blue: its logo and its calendar cards' edge |
 
 **Platform logos (27 Nov 2026):** X, LinkedIn and Telegram are shown with their own published logos in their own colours (`PlatformMark`), never redrawn line icons: X's mark follows the text colour (it has no colour of its own), LinkedIn is the blue "in" square, Telegram the blue circle with the white plane. **The logo is the name (changed 27 Nov 2026 by the product owner):** wherever a platform is labelled (the composer's platform picker, the sidebar's Drafts, draft tabs and cards, the calendar), the logo stands alone, with no chip background and no visible name. The name stays in a tooltip and for screen readers (`aria-label` or `sr-only`). In the composer, a picked platform is in full colour with a dot under it; an unpicked one is grey and faded, so "picked" never rests on colour alone. Sentences still name the platform ("Make a LinkedIn version", "Write a Telegram draft", page headings).
 
-**Contrast, all measured (WCAG 2.2 AA: 4.5:1 for text, 3:1 for UI parts):**
+**Contrast, all measured (WCAG 2.2 AA: 4.5:1 for text, 3:1 for UI parts), 30 Nov 2026:**
 
 | Pair | Light | Dark |
 |---|---|---|
-| `--ink` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 19.4 / 18.5 / 17.7 / 16.5 | 15.2 / 13.6 / 12.1 / 12.1 |
-| `--ink-2` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 6.6 / 6.3 / 6.0 / 5.6 | 7.1 / 6.4 / 5.7 / 5.7 |
-| `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.7 / 7.0 |
-| `--signal` on `--paper` / `--sunken` | 6.1 / 5.1 | 8.4 / 6.7 |
-| `--danger` on `--paper` / `--bubble` | 6.6 / 6.0 | 6.9 / 5.5 |
-| `--on-primary` on `--primary` (primary button) | 19.4 | 19.4 |
-| `--edge` on `--paper` / `--composer` (input outlines) | 3.2 / 3.2 | 5.5 / 5.0 |
+| `--ink` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 17.9 / 16.9 / 16.2 / 15.2 | 14.9 / 13.8 / 12.2 / 12.2 |
+| `--ink-2` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 6.7 / 6.3 / 6.0 / 5.7 | 7.2 / 6.7 / 5.9 / 5.9 |
+| `--accent` on `--paper` / `--sidebar` / `--sunken` | 5.4 / 5.1 / 4.6 | 7.9 / 7.4 / 6.5 |
+| `--ink` on `--accent-soft` (selected chip) | 15.2 | 11.3 |
+| `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.6 / 7.1 |
+| `--signal` on `--paper` / `--sunken` | 5.2 / 4.4 (badges and meta lines only on `--paper`) | 7.8 / 6.4 |
+| `--danger` on `--paper` / `--bubble` | 6.6 / 5.9 | 6.4 / 5.2 |
+| `--edge` on `--paper` / `--composer` (input outlines) | 3.5 / 3.5 | 5.2 / 4.9 |
 
 ### Type
 
@@ -309,7 +312,7 @@ Rules: never set "voxlace" in a font; use the component. Keep space around it eq
 
 - 4px grid: `--space-1` to `--space-12` = 4, 8, 12, 16, 24, 32, 48.
 - Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `rounded-3xl` for the user's bubble, **pills for every button**, chips and badges.
-- **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused inputs and buttons get a 2px `--thread` ring.
+- **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused buttons get a 2px `--accent` ring; focused fields and the message box turn their border `--accent` (30 Nov 2026).
 - **Bars never hide focus** (WCAG 2.4.11): pages with a sticky composer or action bar set `scroll-padding-bottom` to the bars' height.
 - Layout: a floating sidebar card 260px wide on `--sidebar` (inside a 284px column with a 12px margin) → a 64px rounded icon rail when collapsed → bottom tab bar below 768px. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat question and its composer sit centered, about a fifth of the way down.
 

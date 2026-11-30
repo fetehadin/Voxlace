@@ -112,7 +112,7 @@ export function Composer({
       )}
       <form
         className={cn(
-          'rounded-composer border border-line bg-composer shadow-composer transition-colors duration-(--duration) focus-within:border-edge',
+          'rounded-composer border border-line bg-composer shadow-composer transition-colors duration-(--duration) focus-within:border-accent',
           inline ? 'flex items-end gap-2 py-1.5 pr-1.5 pl-3' : 'px-3 pt-2.5 pb-2',
         )}
         onSubmit={(e) => {
@@ -242,12 +242,17 @@ export function PlatformChips({
               aria-pressed={on}
               aria-label={LABEL[p]}
               onClick={() => onChange(on ? value.filter((x) => x !== p) : [...value, p])}
-              className={cn(
-                'relative grid size-9 place-items-center rounded-full transition-[opacity,filter] duration-(--duration) ease-(--ease) hover:bg-sunken',
-                on ? 'opacity-100' : 'opacity-40 grayscale hover:opacity-80',
-              )}
+              // The fade sits on the logo, not the button: a filter on the button would fade
+              // its focus ring too.
+              className="group relative grid size-9 place-items-center rounded-full hover:bg-sunken"
             >
-              <PlatformMark platform={p} className="size-5" />
+              <PlatformMark
+                platform={p}
+                className={cn(
+                  'size-5 transition-[opacity,filter] duration-(--duration) ease-(--ease)',
+                  on ? 'opacity-100' : 'opacity-40 grayscale group-hover:opacity-80',
+                )}
+              />
               <span
                 aria-hidden="true"
                 className={cn(

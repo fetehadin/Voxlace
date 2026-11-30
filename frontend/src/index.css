@@ -1,52 +1,56 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens v4 (docs/DESIGN.md §5, decided 20 Nov 2026): a ChatGPT-style chat look, light
- * and dark. Components use these names only, never raw hex. <html data-theme="light|dark">;
- * with no attribute the system preference decides. Teal (--thread) is only the AI mark: the
- * "AI draft" label and links (focus is neutral since 29 Nov 2026). Primary buttons and selected
- * chips use --primary.
+ * Design tokens v5 (docs/DESIGN.md §5, 30 Nov 2026): warm neutrals, light and dark. Components
+ * use these names only, never raw hex. <html data-theme="light|dark">; with no attribute the
+ * system preference decides. Amber (--accent) marks focus and selection only; primary buttons
+ * stay near-black. Teal (--thread) is only the AI mark: the "AI draft" label and links. Warnings
+ * (--signal) are orange-red so they never read as the accent.
  */
 :root,
 [data-theme='light'] {
   --paper: #ffffff;
   --surface: #ffffff;
-  --sunken: #ececec;
-  --sidebar: #f9f9f9;
-  --bubble: #f4f4f4;
+  --sunken: #edece9;
+  --sidebar: #f8f8f7;
+  --bubble: #f4f3f1;
   --composer: #ffffff;
-  --line: #e5e5e5;
-  --edge: #8f8f8f;
-  --ink: #0d0d0d;
-  --ink-2: #5d5d5d;
-  --primary: #0d0d0d;
+  --line: #eae9e6;
+  --edge: #878580;
+  --ink: #171717;
+  --ink-2: #5e5c58;
+  --primary: #171717;
   --on-primary: #ffffff;
+  --accent: #9a5b1e;
+  --accent-soft: #f6ebdd;
   --thread: #2b6b5b;
-  --signal: #8f5508;
+  --signal: #c2410c;
   --danger: #b42318;
   --scrim: rgb(0 0 0 / 0.5);
-  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08);
-  --shadow-composer: 0 4px 16px rgb(0 0 0 / 0.05), 0 0 1px rgb(0 0 0 / 0.12);
+  --shadow-float: 0 8px 24px rgb(23 20 16 / 0.1), 0 1px 2px rgb(23 20 16 / 0.08);
+  --shadow-composer: 0 4px 16px rgb(23 20 16 / 0.05), 0 0 1px rgb(23 20 16 / 0.12);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --paper: #171717;
-    --surface: #171717;
-    --sunken: #2a2a2a;
-    --sidebar: #212121;
-    --bubble: #2a2a2a;
-    --composer: #1f1f1f;
-    --line: #2e2e2e;
-    --edge: #8e8e8e;
-    --ink: #ececec;
-    --ink-2: #a3a3a3;
-    --primary: #ffffff;
-    --on-primary: #0d0d0d;
+    --paper: #191817;
+    --surface: #191817;
+    --sunken: #2b2926;
+    --sidebar: #201f1d;
+    --bubble: #2b2926;
+    --composer: #1f1e1c;
+    --line: #302e2b;
+    --edge: #8e8a84;
+    --ink: #edebe7;
+    --ink-2: #a9a59f;
+    --primary: #f5f3ef;
+    --on-primary: #171717;
+    --accent: #e0a060;
+    --accent-soft: #3a2c1e;
     --thread: #72c4ae;
-    --signal: #e3a64c;
-    --danger: #f2806f;
+    --signal: #fb923c;
+    --danger: #f87171;
     --scrim: rgb(0 0 0 / 0.6);
     --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
     --shadow-composer: 0 0 0 1px rgb(255 255 255 / 0.04);
@@ -55,21 +59,23 @@
 }
 
 [data-theme='dark'] {
-  --paper: #171717;
-  --surface: #171717;
-  --sunken: #2a2a2a;
-  --sidebar: #212121;
-  --bubble: #2a2a2a;
-  --composer: #1f1f1f;
-  --line: #2e2e2e;
-  --edge: #8e8e8e;
-  --ink: #ececec;
-  --ink-2: #a3a3a3;
-  --primary: #ffffff;
-  --on-primary: #0d0d0d;
+  --paper: #191817;
+  --surface: #191817;
+  --sunken: #2b2926;
+  --sidebar: #201f1d;
+  --bubble: #2b2926;
+  --composer: #1f1e1c;
+  --line: #302e2b;
+  --edge: #8e8a84;
+  --ink: #edebe7;
+  --ink-2: #a9a59f;
+  --primary: #f5f3ef;
+  --on-primary: #171717;
+  --accent: #e0a060;
+  --accent-soft: #3a2c1e;
   --thread: #72c4ae;
-  --signal: #e3a64c;
-  --danger: #f2806f;
+  --signal: #fb923c;
+  --danger: #f87171;
   --scrim: rgb(0 0 0 / 0.6);
   --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
   --shadow-composer: 0 0 0 1px rgb(255 255 255 / 0.04);
@@ -89,6 +95,8 @@
   --color-muted: var(--ink-2);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-thread: var(--thread);
   --color-signal: var(--signal);
   --color-danger: var(--danger);
@@ -151,8 +159,8 @@ samp {
    would beat every Tailwind utility and draw a second, square ring inside the box. */
 @layer base {
   :focus-visible {
-    /* Neutral, never teal (product owner, 29 Nov 2026): --ink-2 is ≥ 6:1 on every surface. */
-    outline: 2px solid var(--ink-2);
+    /* The amber accent marks focus (30 Nov 2026): ≥ 4.5:1 on every surface in both themes. */
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }
@@ -171,7 +179,13 @@ input:not(
 textarea:focus-visible,
 select:focus-visible {
   outline: none;
-  border-color: var(--ink);
+  border-color: var(--accent);
+}
+
+/* Selected text takes the accent's soft tint (selection is the accent's other job). */
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 
 :root {

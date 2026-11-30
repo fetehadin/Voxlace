@@ -17,26 +17,27 @@ side panel, streaming, starters), never their look.
 
 Flat, neutral, light and dark. Borders separate, shadows only float (composer, menus,
 dialogs, toasts). One card level: never a bordered card inside a bordered card. Teal is the
-AI's mark only. No gradients, no decoration without a job.
+AI's mark only; amber marks focus and selection only. No gradients, no decoration without a job.
 
 ### Colors
 
 | Role | Token | Light | Dark |
 |---|---|---|---|
-| Page | `--paper` | #FFFFFF | #0A0A0A |
-| Cards | `--surface` | #FFFFFF | #0A0A0A |
-| Sidebar, tab bar | `--sidebar` | #F9F9F9 | #000000 |
-| User's bubble | `--bubble` | #F4F4F4 | #1F1F1F |
-| Composer | `--composer` | #FFFFFF | #171717 |
-| Hover, chips, current item | `--sunken` | #ECECEC | #1C1C1C |
-| Dividers | `--line` | #E5E5E5 | #262626 |
-| Input and button outlines (≥3:1) | `--edge` | #8F8F8F | #8E8E8E |
-| Text | `--ink` | #0D0D0D | #ECECEC |
-| Secondary text | `--ink-2` (`text-muted`) | #5D5D5D | #A3A3A3 |
-| Primary button | `--primary` / `--on-primary` | #0D0D0D / #FFF | #FFF / #0D0D0D |
-| AI mark, links, focus | `--thread` | #2B6B5B | #72C4AE |
-| Warning | `--signal` | #8F5508 | #E3A64C |
-| Error | `--danger` | #B42318 | #F2806F |
+| Page | `--paper` | #FFFFFF | #191817 |
+| Cards | `--surface` | #FFFFFF | #191817 |
+| Sidebar, tab bar | `--sidebar` | #F8F8F7 | #201F1D |
+| User's bubble | `--bubble` | #F4F3F1 | #2B2926 |
+| Composer | `--composer` | #FFFFFF | #1F1E1C |
+| Hover, chips, current item | `--sunken` | #EDECE9 | #2B2926 |
+| Dividers | `--line` | #EAE9E6 | #302E2B |
+| Input and button outlines (≥3:1) | `--edge` | #878580 | #8E8A84 |
+| Text | `--ink` | #171717 | #EDEBE7 |
+| Secondary text | `--ink-2` (`text-muted`) | #5E5C58 | #A9A59F |
+| Primary button | `--primary` / `--on-primary` | #171717 / #FFF | #F5F3EF / #171717 |
+| Focus and selection only | `--accent` / `--accent-soft` | #9A5B1E / #F6EBDD | #E0A060 / #3A2C1E |
+| AI mark, links | `--thread` | #2B6B5B | #72C4AE |
+| Warning (orange-red) | `--signal` | #C2410C | #FB923C |
+| Error | `--danger` | #B42318 | #F87171 |
 
 All text pairs meet WCAG AA (measured in DESIGN.md §5).
 
