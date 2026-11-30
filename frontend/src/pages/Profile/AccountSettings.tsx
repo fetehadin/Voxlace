@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BuiltBy } from '../../components/BuiltBy'
 import { ErrorNote } from '../../components/ErrorNote'
 import { cn } from '../../lib/utils'
 import { secondary } from '../../lib/ui'
@@ -61,6 +62,10 @@ export function AccountSettings() {
       {exportError && <ErrorNote>{exportError}</ErrorNote>}
 
       <DeleteAccount />
+
+      <p className="border-t border-line pt-4 text-xs">
+        Voxlace · <BuiltBy />
+      </p>
     </div>
   )
 }
