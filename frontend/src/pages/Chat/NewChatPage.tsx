@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { useLocation, useNavigate } from 'react-router'
 import { useZone } from '../../api/me'
 import { useProfile } from '../../api/profile'
@@ -136,9 +137,7 @@ export function NewChatPage() {
         </p>
       )}
       {create.error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {create.error.message} Your text is still here.
-        </p>
+        <ErrorNote className="mt-3">{create.error.message} Your text is still here.</ErrorNote>
       )}
       {firstTime && empty && (
         <p className="mt-4 text-center text-sm text-muted">

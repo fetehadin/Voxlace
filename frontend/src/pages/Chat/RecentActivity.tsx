@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
+import { StatusPill } from '../../components/StatusPill'
 import { useDrafts } from '../../api/drafts'
 import { useZone } from '../../api/me'
 import { useThreads } from '../../api/threads'
 import type { DraftRow } from '../../api/types'
 import { Icon } from '../../components/Icon'
 import { PlatformMark } from '../../components/PlatformMark'
-import { LABEL, STATUS_LABEL } from '../../lib/platforms'
+import { LABEL } from '../../lib/platforms'
 import { formatEdited } from '../../lib/time'
-import { cn } from '../../lib/utils'
 
 const SHOWN = 5
 
@@ -126,20 +126,8 @@ function Heading({
   )
 }
 
-/** Status in words with a mark, never colour alone (DESIGN.md §6 StatusBadge). */
 function Status({ draft }: { draft: DraftRow }) {
-  const approved = draft.status === 'approved'
-  return (
-    <span
-      className={cn(
-        'inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs',
-        approved || draft.status === 'published' ? 'bg-sunken text-ink' : 'text-muted',
-      )}
-    >
-      {approved && <Icon name="check" className="size-3" />}
-      {STATUS_LABEL[draft.status]}
-    </span>
-  )
+  return <StatusPill status={draft.status} />
 }
 
 const firstLine = (text: string) => text.split('\n').find((l) => l.trim()) ?? ''

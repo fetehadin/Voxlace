@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { authMessage, supabase } from '../../lib/auth'
 import { googleClientId, loadGoogle, makeNonce } from '../../lib/google'
 
@@ -91,11 +92,7 @@ export function GoogleButton({ signup, onSignedIn }: { signup: boolean; onSigned
           would paint it an opaque white box instead of leaving it transparent. */}
       <div ref={box} className="min-h-11 w-full [color-scheme:light]" aria-busy={busy} />
       {busy && <p className="text-sm text-muted">Signing you in…</p>}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </div>
   )
 }

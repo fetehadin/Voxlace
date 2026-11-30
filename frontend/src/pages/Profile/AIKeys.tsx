@@ -1,4 +1,5 @@
 import { type AIKey, type AIProviderInfo, useAIKeys, useRemoveAIKey } from '../../api/aiKeys'
+import { ErrorNote } from '../../components/ErrorNote'
 import { GetKeyLink, KeyPaste } from '../../components/KeyPaste'
 import { PanelSkeleton } from '../../components/Skeleton'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
@@ -16,12 +17,7 @@ export function AIKeys() {
   const keys = useAIKeys()
 
   if (keys.isPending) return <PanelSkeleton />
-  if (keys.isError)
-    return (
-      <p role="alert" className="mt-4 text-sm text-danger">
-        {keys.error.message}
-      </p>
-    )
+  if (keys.isError) return <ErrorNote className="mt-4">{keys.error.message}</ErrorNote>
   if (!keys.data.enabled)
     return (
       <p className="mt-4 text-sm text-muted">
@@ -133,10 +129,10 @@ function SavedKey({ saved, provider }: { saved: AIKey; provider: AIProviderInfo 
       </p>
       {saved.status === 'rejected' && (
         // Never the provider's raw reply: just what happened and what to do.
-        <p role="alert" className="mt-2 text-sm text-danger">
+        <ErrorNote className="mt-2">
           {name} stopped accepting this key. Drafts use the free models until you paste a new one
           above.
-        </p>
+        </ErrorNote>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         {saved.status === 'rejected' && (
@@ -153,11 +149,7 @@ function SavedKey({ saved, provider }: { saved: AIKey; provider: AIProviderInfo 
           {remove.isPending ? 'Removing…' : `Remove ${name} key`}
         </button>
       </div>
-      {remove.isError && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {remove.error.message}
-        </p>
-      )}
+      {remove.isError && <ErrorNote className="mt-2">{remove.error.message}</ErrorNote>}
     </div>
   )
 }

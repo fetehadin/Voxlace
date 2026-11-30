@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ErrorNote } from './ErrorNote'
+import { Confirmed } from './StatusPill'
 import { Link } from 'react-router'
 import { usePatchAnyDraft } from '../api/drafts'
 import { useZone } from '../api/me'
@@ -8,7 +10,7 @@ import { dayPhrase, lateness, type NoticeKind } from '../lib/notifications'
 import { LABEL } from '../lib/platforms'
 import { markRead, markUnread, noticeKey } from '../lib/seenNotices'
 import { formatEdited, formatShort } from '../lib/time'
-import { primary, secondary } from '../lib/ui'
+import { secondary, send } from '../lib/ui'
 import { useHandOff } from '../lib/useHandOff'
 import { cn } from '../lib/utils'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -32,8 +34,8 @@ const STATUS: Record<NoticeKind, { label: string; icon: IconName; className: str
   failed: { label: "Couldn't post", icon: 'alert', className: 'bg-danger/10 text-danger' },
   missed: { label: 'Missed', icon: 'clock', className: 'bg-sunken text-ink' },
   due: { label: 'Due now', icon: 'clock', className: 'bg-sunken text-ink' },
-  upcoming: { label: 'Scheduled', icon: 'calendar', className: 'bg-sunken text-muted' },
-  completed: { label: 'Posted', icon: 'check', className: 'bg-sunken text-muted' },
+  upcoming: { label: 'Scheduled', icon: 'calendar', className: 'bg-success-soft text-success' },
+  completed: { label: 'Posted', icon: 'check', className: 'bg-success-soft text-success' },
 }
 
 const button = 'min-h-9 px-3.5'
@@ -187,7 +189,7 @@ function PostActions({
               onAct()
               void hand.post()
             }}
-            className={cn(primary, button, hand.posting && 'cursor-progress opacity-60')}
+            className={cn(send, button, hand.posting && 'cursor-progress opacity-60')}
           >
             {hand.posting && <Spinner className="size-3.5" />}
             {hand.posting ? 'Posting…' : kind === 'failed' && hand.viaBot ? 'Retry' : hand.label}
@@ -199,12 +201,12 @@ function PostActions({
         </span>
       </div>
       <div aria-live="polite" className="text-xs">
-        {hand.note && <p className="mt-2 text-muted">{hand.note}</p>}
-        {hand.failed && (
-          <p role="alert" className="mt-2 text-danger">
-            {hand.failed}
+        {hand.note && (
+          <p className="mt-2">
+            <Confirmed>{hand.note}</Confirmed>
           </p>
         )}
+        {hand.failed && <ErrorNote className="mt-2">{hand.failed}</ErrorNote>}
       </div>
     </>
   )
@@ -320,11 +322,7 @@ function ChangeTime({
           }
           onCancel={() => setOpen(false)}
         />
-        {schedule.error && (
-          <p role="alert" className="mt-2 text-sm text-danger">
-            {schedule.error.message}
-          </p>
-        )}
+        {schedule.error && <ErrorNote className="mt-2">{schedule.error.message}</ErrorNote>}
       </PopoverContent>
     </Popover>
   )

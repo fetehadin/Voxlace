@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
 import { usePatchPost, usePosts, type PostFilter } from '../../api/posts'
 import type { Platform, Post } from '../../api/types'
@@ -114,11 +115,7 @@ function PostList({ platform, label }: { platform: Platform; label: string }) {
       </p>
 
       {posts.isPending && <PanelSkeleton />}
-      {posts.isError && (
-        <p role="alert" className="mt-6 text-danger">
-          {posts.error.message}
-        </p>
-      )}
+      {posts.isError && <ErrorNote className="mt-6">{posts.error.message}</ErrorNote>}
       {posts.isSuccess && items.length === 0 && (
         <p className="mt-6 text-muted">
           {q || show !== 'all' ? (
@@ -188,11 +185,7 @@ function PostRow({ post }: { post: Post }) {
           {post.excluded ? 'Include again' : 'Exclude'}
         </button>
       </div>
-      {patch.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {patch.error.message}
-        </p>
-      )}
+      {patch.isError && <ErrorNote>{patch.error.message}</ErrorNote>}
     </li>
   )
 }

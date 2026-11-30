@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { primary, secondary } from '../../lib/ui'
 import { useNavigate } from 'react-router'
 import { useMe } from '../../api/me'
@@ -234,11 +235,7 @@ export function WelcomePage() {
               onChange={(e) => setFocus(e.target.value)}
             />
           </label>
-          {profile.isError && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {profile.error.message}
-            </p>
-          )}
+          {profile.isError && <ErrorNote className="mt-4">{profile.error.message}</ErrorNote>}
           <div className="mt-8 flex gap-3">
             <button
               type="submit"
@@ -296,11 +293,7 @@ export function WelcomePage() {
               ? 'Yours, to start with. Like Africa/Addis_Ababa.'
               : "That isn't a time zone. Write it like Africa/Addis_Ababa or Europe/Berlin."}
           </p>
-          {error && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
           <div className="mt-8 flex gap-3">
             <button type="submit" className={primary} disabled={!zoneOk || saving}>
               {saving ? 'Saving…' : 'Continue'}

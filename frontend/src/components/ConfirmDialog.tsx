@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ErrorNote } from './ErrorNote'
 import { secondary } from '../lib/ui'
 import {
   Dialog,
@@ -48,11 +49,7 @@ export function ConfirmDialog({
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
         <DialogFooter>
           <DialogClose className={secondary}>{keep}</DialogClose>
           <button

@@ -1,4 +1,5 @@
 import { useHealth } from '../../api/health'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Wordmark } from '../../components/Logo'
 
 function Part({ name, value }: { name: string; value: string | undefined }) {
@@ -26,11 +27,7 @@ export function StatusPage() {
 
       <section aria-live="polite" className="mt-8 rounded-panel border border-line bg-surface px-4">
         {health.isPending && <p className="py-3">Checking…</p>}
-        {health.isError && (
-          <p role="alert" className="py-3 text-danger">
-            {health.error.message}
-          </p>
-        )}
+        {health.isError && <ErrorNote className="py-3">{health.error.message}</ErrorNote>}
         {health.isSuccess && (
           <ul className="divide-y divide-line">
             <Part name="API" value={health.data.api} />

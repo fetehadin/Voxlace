@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed } from '../../components/StatusPill'
+import { send } from '../../lib/ui'
 import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
@@ -160,8 +163,12 @@ export function CalendarPage() {
       </PageBar>
 
       {needs.length > 0 && (
-        <section aria-labelledby="needs-you" className="mt-6 rounded-panel border border-danger/60">
-          <h2 id="needs-you" className="px-4 pt-3 text-sm font-semibold text-danger">
+        <section
+          aria-labelledby="needs-you"
+          // A neutral frame: red is only on the Missed tags inside it (30 Nov 2026).
+          className="mt-6 rounded-panel border border-line"
+        >
+          <h2 id="needs-you" className="px-4 pt-3 text-sm font-semibold">
             Needs you
           </h2>
           <ul className="mt-1 divide-y divide-line">
@@ -173,9 +180,9 @@ export function CalendarPage() {
       )}
 
       {(patch.error ?? approved.error ?? posted.error) && (
-        <p role="alert" className="mt-4 text-sm text-danger">
+        <ErrorNote className="mt-4">
           {(patch.error ?? approved.error ?? posted.error)?.message}
-        </p>
+        </ErrorNote>
       )}
       <p role="status" className={cn('text-sm text-danger', dropNote && 'mt-4')}>
         {dropNote}
@@ -240,7 +247,7 @@ function NeedsYouRow({
           disabled={hand.posting}
           onClick={() => void hand.post()}
           title={hand.detail}
-          className="min-h-9 rounded-full bg-primary px-3 font-semibold text-on-primary"
+          className={cn(send, 'min-h-9 px-3')}
         >
           {hand.posting ? 'Posting…' : hand.label}
         </button>
@@ -275,13 +282,12 @@ function NeedsYouRow({
 
 function HandOffNote({ hand }: { hand: ReturnType<typeof useHandOff> }) {
   if (hand.asked) return <HandOffPrompt hand={hand} />
-  if (hand.failed)
-    return (
-      <p role="alert" className="text-danger">
-        {hand.failed}
-      </p>
-    )
-  return <p className="text-muted">{hand.note}</p>
+  if (hand.failed) return <ErrorNote>{hand.failed}</ErrorNote>
+  return (
+    <p>
+      <Confirmed>{hand.note}</Confirmed>
+    </p>
+  )
 }
 
 /** The `date` in the address, or today when it's missing or not a real day. */

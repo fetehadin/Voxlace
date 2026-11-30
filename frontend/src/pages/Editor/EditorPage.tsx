@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { primary, secondary } from '../../lib/ui'
 import { Link, useParams } from 'react-router'
 import {
@@ -27,12 +28,12 @@ export function EditorPage() {
     <div className="mx-auto max-w-[720px] px-4 pt-12 pb-16 md:px-6">
       {draft.isPending && <p className="text-muted">Loading…</p>}
       {draft.isError && (
-        <p role="alert" className="text-danger">
+        <ErrorNote>
           {draft.error.message}{' '}
           <Link to="/drafts" className="text-thread underline">
             Back to Drafts
           </Link>
-        </p>
+        </ErrorNote>
       )}
       {/* Keyed by the current version: the text box restarts from the server after each change. */}
       {draft.data && <Editor key={draft.data.versions.at(-1)?.id} draft={draft.data} />}
@@ -150,11 +151,7 @@ function Editor({ draft }: { draft: DraftDetail }) {
         <span className={aiTag}>AI draft</span>
       </div>
 
-      {patch.isError && (
-        <p role="alert" className="mt-3 text-sm text-danger">
-          {patch.error.message}
-        </p>
-      )}
+      {patch.isError && <ErrorNote className="mt-3">{patch.error.message}</ErrorNote>}
 
       {panel === 'versions' && <Versions draft={draft} onDone={() => setPanel('none')} />}
 

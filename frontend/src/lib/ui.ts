@@ -44,3 +44,21 @@ export const field =
 
 /** A bordered panel (one level only: never a panel inside a panel). */
 export const panel = 'rounded-panel border border-line bg-surface'
+
+/**
+ * Send actions (Send now, Post to Telegram now, Retry): light green, the one colour that
+ * means "this goes out" (DESIGN.md §5, 30 Nov 2026). The faint border shows its edge on white.
+ */
+export const send =
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-success/25 bg-success-soft px-4 text-sm font-semibold text-success transition-colors duration-(--duration) ease-(--ease) hover:bg-success-soft-hover disabled:cursor-not-allowed disabled:opacity-50'
+
+/** A status that went well (Approved, Posted): a soft green pill; pair it with a check icon. */
+export const successPill =
+  'inline-flex flex-none items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs text-success'
+
+/** An error box: soft red, red text; pair it with role="alert" and the alert icon. */
+export const alert =
+  'flex items-start gap-2 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger'
+
+/** A one-line confirmation ("Copied.", "Saved."): green text; pair it with a check icon. */
+export const confirmText = 'inline-flex items-center gap-1 text-success'

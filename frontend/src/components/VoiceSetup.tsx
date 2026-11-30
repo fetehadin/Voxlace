@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from './ErrorNote'
 import { Link } from 'react-router'
 import { useProfile, useSaveProfile } from '../api/profile'
 import { MAIN_GOALS, type MainGoal } from '../lib/profession'
@@ -96,11 +97,7 @@ export function VoiceSetup() {
         </>
       )}
 
-      {save.isError && (
-        <p role="alert" className="mt-3 text-danger">
-          {save.error.message}
-        </p>
-      )}
+      {save.isError && <ErrorNote className="mt-3">{save.error.message}</ErrorNote>}
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         <Link to="/import" className="text-thread underline underline-offset-4">

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { cn } from '../../lib/utils'
 import { secondary } from '../../lib/ui'
 import { Link } from 'react-router'
@@ -57,11 +58,7 @@ export function AccountSettings() {
           </button>
         )}
       </div>
-      {exportError && (
-        <p role="alert" className="text-sm text-danger">
-          {exportError}
-        </p>
-      )}
+      {exportError && <ErrorNote>{exportError}</ErrorNote>}
 
       <DeleteAccount />
     </div>
@@ -126,11 +123,7 @@ function DeleteAccount() {
           Delete all my data…
         </button>
       )}
-      {remove.isError && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {remove.error.message}
-        </p>
-      )}
+      {remove.isError && <ErrorNote className="mt-2">{remove.error.message}</ErrorNote>}
     </section>
   )
 }

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed } from '../../components/StatusPill'
 import { input } from './fields'
 import { AUDIENCE_KINDS, MAIN_GOALS } from '../../lib/profession'
 import { ProfessionInput } from './ProfessionInput'
@@ -88,12 +90,7 @@ const LANGUAGES: Array<[string, string]> = [
 export function AboutYou() {
   const profile = useProfile()
   if (profile.isPending) return <PanelSkeleton />
-  if (profile.isError)
-    return (
-      <p role="alert" className="mt-4 text-danger">
-        {profile.error.message}
-      </p>
-    )
+  if (profile.isError) return <ErrorNote className="mt-4">{profile.error.message}</ErrorNote>
   // Keyed by the saved time so the form starts from the server copy after each AI rewrite.
   return <AboutForm key={profile.data.summary_updated_at ?? 'new'} saved={profile.data} />
 }
@@ -394,13 +391,15 @@ function AboutForm({ saved }: { saved: Profile }) {
           {save.isPending ? 'Saving…' : 'Save profile'}
         </button>
         <span role="status" className="text-sm text-muted">
-          {changed ? 'You have unsaved changes' : save.isSuccess && !busy ? 'Saved' : ''}
+          {changed ? (
+            'You have unsaved changes'
+          ) : save.isSuccess && !busy ? (
+            <Confirmed>Saved</Confirmed>
+          ) : (
+            ''
+          )}
         </span>
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error.message}
-          </p>
-        )}
+        {error && <ErrorNote>{error.message}</ErrorNote>}
       </div>
     </form>
   )

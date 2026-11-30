@@ -6,6 +6,8 @@
  * system preference decides. Primary buttons and selected chips are near-black; focus is
  * neutral. Teal (--thread) is only the AI mark: the "AI draft" label and links. Warnings
  * (--signal) use the text colour, never amber (owner, 30 Nov 2026): an icon and words carry them.
+ * Colour by meaning (30 Nov 2026): green (--success) for sending and things that went well, red
+ * (--danger) for errors, each with a soft background; always with words and an icon.
  */
 :root,
 [data-theme='light'] {
@@ -24,6 +26,10 @@
   --thread: #2b6b5b;
   --signal: #171717;
   --danger: #b42318;
+  --danger-soft: #fee4e2;
+  --success: #166534;
+  --success-soft: #dcfce7;
+  --success-soft-hover: #c8f5d6;
   --scrim: rgb(0 0 0 / 0.5);
   --shadow-float: 0 8px 24px rgb(23 20 16 / 0.1), 0 1px 2px rgb(23 20 16 / 0.08);
   --shadow-composer: 0 4px 16px rgb(23 20 16 / 0.05), 0 0 1px rgb(23 20 16 / 0.12);
@@ -47,6 +53,14 @@
     --thread: #72c4ae;
     --signal: #edebe7;
     --danger: #f87171;
+    --danger-soft: #3a1d1b;
+    --success: #86efac;
+    --success-soft: #163b25;
+    --success-soft-hover: #1c4a2e;
+    --danger-soft: #3a1d1b;
+    --success: #86efac;
+    --success-soft: #163b25;
+    --success-soft-hover: #1c4a2e;
     --scrim: rgb(0 0 0 / 0.6);
     --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
     --shadow-composer: 0 0 0 1px rgb(255 255 255 / 0.04);
@@ -92,6 +106,10 @@
   --color-thread: var(--thread);
   --color-signal: var(--signal);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-hover: var(--success-soft-hover);
   /* The platforms' own brand colours (their logos and the calendar's card edges). The same in
      light and dark, as the brands use them; X has no colour of its own, so it uses --ink. */
   --color-linkedin: #0a66c2;

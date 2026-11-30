@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { useReviseDraft } from '../../api/drafts'
 import type { DraftDetail } from '../../api/types'
 
@@ -115,11 +116,7 @@ export function ChatPanel({ draft, selection, clearSelection, beforeRevise }: Pr
           </button>
         </div>
       </form>
-      {revise.isError && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {revise.error.message}
-        </p>
-      )}
+      {revise.isError && <ErrorNote className="mt-2">{revise.error.message}</ErrorNote>}
     </section>
   )
 }

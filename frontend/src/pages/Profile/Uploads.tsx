@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import {
@@ -100,11 +101,7 @@ export function Uploads() {
           ? 'Reading your resume…'
           : 'Emails, phone numbers and addresses are removed before anything is saved. The file isn’t kept.'}
       </p>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorNote>{error.message}</ErrorNote>}
 
       {takenOut && (
         <p role="status" className="text-sm text-muted">
@@ -193,9 +190,7 @@ function UploadCard({ upload, onTakenOut }: { upload: Upload; onTakenOut: () => 
           Delete
         </button>
         {(edit.error ?? remove.error) && (
-          <p role="alert" className="text-sm text-danger">
-            {(edit.error ?? remove.error)?.message}
-          </p>
+          <ErrorNote>{(edit.error ?? remove.error)?.message}</ErrorNote>
         )}
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ErrorNote } from './ErrorNote'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useZone } from '../api/me'
 import type { ThreadRow } from '../api/types'
@@ -199,11 +200,7 @@ export function ChatRow({ chat, page = false }: { chat: ThreadRow; page?: boolea
           })
         }
       />
-      {error && (
-        <p role="alert" className="px-2.5 pb-1 text-xs text-danger">
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorNote className="px-2.5 pb-1 text-xs">{error.message}</ErrorNote>}
     </li>
   )
 }

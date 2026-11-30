@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
 import { LegalLinks } from '../Legal/LegalLayout'
 import { useGuestRevise, useGuestWrite, type GuestDraft } from '../../api/guest'
@@ -150,9 +151,7 @@ export function GuestPage() {
               to keep going. Your text is still here.
             </p>
           ) : (
-            <p role="alert" className="mt-3 text-sm text-danger">
-              {write.error.message} Your text is still here.
-            </p>
+            <ErrorNote className="mt-3">{write.error.message} Your text is still here.</ErrorNote>
           ))}
         {write.data?.failures.map((f) => (
           <p key={f.platform} role="alert" className="mt-3 text-sm text-danger">
@@ -276,11 +275,7 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
         </button>
       </form>
       {question && <p className="mt-2 text-sm">{question}</p>}
-      {revise.error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {revise.error.message}
-        </p>
-      )}
+      {revise.error && <ErrorNote className="mt-2">{revise.error.message}</ErrorNote>}
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <button
           type="button"

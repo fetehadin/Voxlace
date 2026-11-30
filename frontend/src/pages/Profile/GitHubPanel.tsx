@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { primary } from '../../lib/ui'
 import { Link } from 'react-router'
 import { PanelSkeleton } from '../../components/Skeleton'
@@ -28,12 +29,7 @@ const day = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric
 export function GitHubPanel() {
   const gh = useGitHub()
   if (gh.isPending) return <PanelSkeleton />
-  if (gh.isError)
-    return (
-      <p role="alert" className="mt-4 text-sm text-danger">
-        {gh.error.message}
-      </p>
-    )
+  if (gh.isError) return <ErrorNote className="mt-4">{gh.error.message}</ErrorNote>
   if (!gh.data.enabled)
     return (
       <p className="mt-4 text-sm text-muted">
@@ -74,11 +70,7 @@ function GoTo({
       >
         {busy ? 'Opening GitHub…' : label}
       </button>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
+      {error && <ErrorNote className="mt-2">{error}</ErrorNote>}
     </span>
   )
 }
@@ -234,11 +226,7 @@ function Digests({ digests }: { digests: GitHubDigest[] }) {
           </li>
         ))}
       </ul>
-      {anyway.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {anyway.error.message}
-        </p>
-      )}
+      {anyway.isError && <ErrorNote>{anyway.error.message}</ErrorNote>}
     </section>
   )
 }

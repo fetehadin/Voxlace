@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { useMe, useSetTimezone } from '../../api/me'
 import { cityOf, zoneInWords } from '../../lib/zones'
 import { input, isZone, primaryButton, ZONE_LIST_ID } from './fields'
@@ -60,11 +61,7 @@ export function TimeZoneField() {
           : 'Start typing your city, then pick it from the list.'}
         {set.isSuccess && !zone && ' Saved.'}
       </p>
-      {set.isError && (
-        <p role="alert" className="w-full text-sm text-danger">
-          {set.error.message}
-        </p>
-      )}
+      {set.isError && <ErrorNote className="w-full">{set.error.message}</ErrorNote>}
     </form>
   )
 }

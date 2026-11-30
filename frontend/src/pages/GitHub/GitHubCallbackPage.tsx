@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useFinishConnect, useFinishInstall } from '../../api/github'
 
@@ -31,9 +32,9 @@ export function GitHubCallbackPage() {
     <main className="mx-auto max-w-[560px] px-4 py-16">
       {error || nothing ? (
         <>
-          <p role="alert" className="text-danger">
+          <ErrorNote>
             {error?.message ?? 'GitHub sent nothing to finish. Start again from Profile.'}
-          </p>
+          </ErrorNote>
           <Link to="/profile?tab=github" className="mt-4 inline-block text-thread underline">
             Back to Profile → GitHub
           </Link>

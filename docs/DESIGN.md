@@ -255,6 +255,9 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, links (never a border or focus ring) |
 | `--signal` | `#171717` | `#EDEBE7` | Near the limit, "still learning", due now. **The text colour, never amber or orange** (owner, 30 Nov 2026): the icon and the words carry the warning, as they always had to (WCAG 1.4.1) |
 | `--danger` | `#B42318` | `#F87171` | Over the limit, errors, missed, delete |
+| `--danger-soft` | `#FEE4E2` | `#3A1D1B` | The background of an error box (`ErrorNote`) and a failure pill |
+| `--success` | `#166534` | `#86EFAC` | **Things that go out or went well** (30 Nov 2026): Send now's text, Approved / Posted / Scheduled pills, confirmations ("Copied.", "Saved.") |
+| `--success-soft` | `#DCFCE7` | `#163B25` | The light green fill of Send buttons and success pills (`--success-soft-hover` one step darker on hover) |
 | `--color-linkedin` | `#0A66C2` | `#0A66C2` | LinkedIn's own blue: its logo and its calendar cards' edge |
 | `--color-telegram` | `#26A5E4` | `#26A5E4` | Telegram's own blue: its logo and its calendar cards' edge |
 
@@ -269,6 +272,8 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--on-primary` on `--primary` (primary button) | 17.9 | 16.2 |
 | `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.6 / 7.1 |
 | `--signal` on `--paper` / `--sunken` | 17.9 / 15.2 | 14.9 / 12.2 |
+| `--success` on `--success-soft` / `--paper` | 6.5 / 7.1 | 8.9 / 12.6 |
+| `--danger` on `--danger-soft` | 5.5 | 5.5 |
 | `--danger` on `--paper` / `--bubble` | 6.6 / 5.9 | 6.4 / 5.2 |
 | `--edge` on `--paper` / `--composer` (input outlines) | 3.5 / 3.5 | 5.2 / 4.9 |
 
@@ -352,6 +357,8 @@ Product components to build on top:
 ---
 
 ## 7. States: loading, empty, error
+
+**Colour by meaning (30 Nov 2026, product owner):** green means it goes out or it went well: every **Send now / Post to Telegram now / Retry** is a light green button (`send` in `lib/ui.ts`), Approved, Posted and Scheduled are green pills with a check (`StatusPill`), and confirmations are green with a check (`Confirmed`). Red means an error: every error message is a soft red box with a warning icon (`ErrorNote`), and a missed post's tag stays red. The main button on a screen (Approve, Write drafts) stays near-black, warnings stay neutral, and there's still no amber. Colour never works alone: each has its word and icon.
 
 | Situation | What the user sees |
 |---|---|

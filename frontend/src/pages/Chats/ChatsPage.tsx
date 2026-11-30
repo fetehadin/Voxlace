@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link, useSearchParams } from 'react-router'
 import { useThreads } from '../../api/threads'
 import { ChatRow } from '../../components/ChatList'
@@ -77,11 +78,7 @@ export function ChatsPage() {
         </TabsList>
       </Tabs>
 
-      {list.isError && (
-        <p role="alert" className="mt-4 text-danger">
-          {list.error.message}
-        </p>
-      )}
+      {list.isError && <ErrorNote className="mt-4">{list.error.message}</ErrorNote>}
 
       {list.isPending && (
         <ul aria-busy="true" aria-label="Loading chats" className="mt-2 flex flex-col">

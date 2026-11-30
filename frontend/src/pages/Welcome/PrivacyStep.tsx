@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { ErrorNote } from '../../components/ErrorNote'
 import { useAcceptPrivacy } from '../../api/me'
 
 /** FR-37: a short privacy notice before any upload. Plain words, no legalese. */
@@ -41,11 +42,7 @@ export function PrivacyStep() {
         </Link>{' '}
         have the details.
       </p>
-      {accept.isError && (
-        <p role="alert" className="mt-6 text-sm text-danger">
-          {accept.error.message}
-        </p>
-      )}
+      {accept.isError && <ErrorNote className="mt-6">{accept.error.message}</ErrorNote>}
       <button
         type="button"
         onClick={() => accept.mutate()}

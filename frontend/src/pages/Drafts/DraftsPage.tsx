@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { primary, secondary } from '../../lib/ui'
+import { ErrorNote } from '../../components/ErrorNote'
+import { StatusPill } from '../../components/StatusPill'
+import { primary, secondary, send } from '../../lib/ui'
 import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useDraftStats } from '../../api/account'
@@ -95,11 +97,7 @@ export function DraftsPage({ platform }: { platform: Platform }) {
             {t.status === status && (
               <>
                 {discarded && <UndoBar draft={discarded} onDone={() => setDiscarded(null)} />}
-                {drafts.isError && (
-                  <p role="alert" className="text-danger">
-                    {drafts.error.message}
-                  </p>
-                )}
+                {drafts.isError && <ErrorNote>{drafts.error.message}</ErrorNote>}
                 {/* A skeleton in the list's own shape, so nothing jumps when it lands. */}
                 {drafts.isPending && (
                   <ul aria-busy="true" aria-label="Loading drafts" className="flex flex-col gap-3">
@@ -215,11 +213,7 @@ function UndoBar({ draft, onDone }: { draft: DraftRow; onDone: () => void }) {
           Dismiss
         </button>
       </p>
-      {error && (
-        <p role="alert" className="mt-1 text-danger">
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorNote className="mt-1">{error.message}</ErrorNote>}
     </div>
   )
 }
@@ -248,9 +242,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
       )}
     >
       <p className="mb-2 flex items-center gap-2 text-xs">
-        <span className="rounded-full border border-line px-2 text-muted">
-          {STATUS_LABEL[draft.status]}
-        </span>
+        <StatusPill status={draft.status} />
         <span className="font-semibold text-thread">AI draft</span>
       </p>
       <p className="line-clamp-3 text-md leading-writing whitespace-pre-line">
@@ -305,11 +297,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
                   }
                   onCancel={() => setDayOpen(false)}
                 />
-                {schedule.error && (
-                  <p role="alert" className="mt-2 text-sm text-danger">
-                    {schedule.error.message}
-                  </p>
-                )}
+                {schedule.error && <ErrorNote className="mt-2">{schedule.error.message}</ErrorNote>}
               </PopoverContent>
             </Popover>
           )}
@@ -320,7 +308,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
               aria-describedby={over ? lengthId : undefined}
               onClick={() => void hand.post()}
               title={hand.detail}
-              className={primary}
+              className={send}
             >
               {hand.posting ? 'Posting…' : hand.label}
             </button>
@@ -370,9 +358,9 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
         </div>
       )}
       {((!hand.asked && hand.failed) || patch.error) && (
-        <p role="alert" className="mt-2 text-sm text-danger">
+        <ErrorNote className="mt-2">
           {(!hand.asked && hand.failed) || patch.error?.message}
-        </p>
+        </ErrorNote>
       )}
     </article>
   )

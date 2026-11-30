@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed, StatusPill } from '../../components/StatusPill'
 import { usePatchAnyDraft, useRestoreVersion } from '../../api/drafts'
 import { useMe, useZone } from '../../api/me'
 import { useTelegram } from '../../api/telegram'
@@ -18,11 +20,11 @@ import {
 } from '../../components/ui/dropdown-menu'
 import { Tooltip } from '../../components/ui/tooltip'
 import { isMissed } from '../../lib/calendar'
-import { LABEL, PLATFORMS, RULES, STATUS_LABEL } from '../../lib/platforms'
+import { LABEL, PLATFORMS, RULES } from '../../lib/platforms'
 import { formatShort, formatWhen } from '../../lib/time'
 import { copyText } from '../../lib/handoff'
 import { useHandOff } from '../../lib/useHandOff'
-import { chip, ghost, iconButton, primary, secondary } from '../../lib/ui'
+import { chip, ghost, iconButton, primary, secondary, send } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { Preview } from '../Editor/Preview'
 import { useReveal } from './AiStatus'
@@ -66,11 +68,7 @@ export function FoldedCard({ card, draft }: { card: ThreadCard; draft: DraftRow 
               Restore v{card.number}
             </button>
           )}
-          {restore.error && (
-            <p role="alert" className="mt-1 text-danger">
-              {restore.error.message}
-            </p>
-          )}
+          {restore.error && <ErrorNote className="mt-1">{restore.error.message}</ErrorNote>}
         </div>
       )}
     </div>
@@ -163,11 +161,7 @@ export function DraftCard({
         <PlatformMark platform={draft.platform} className="size-5" />
         <span className="sr-only">{LABEL[draft.platform]} draft</span>
         {card.number > 1 && <span className="text-muted">v{card.number}</span>}
-        {draft.status !== 'draft' && (
-          <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted max-sm:hidden">
-            {STATUS_LABEL[draft.status]}
-          </span>
-        )}
+        {draft.status !== 'draft' && <StatusPill status={draft.status} className="max-sm:hidden" />}
         <div className="ml-auto flex items-center gap-0.5">
           {/* Copy text on every live card, drafts too (product owner, 29 Nov 2026): copying
               isn't a hand-off. Send now (copy and open the platform) still waits for Approve
@@ -373,11 +367,7 @@ export function DraftCard({
         onPick={approveOn}
         onCancel={() => setMode('read')}
       />
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorNote className="mt-2">{error.message}</ErrorNote>}
     </article>
   )
 }
@@ -518,7 +508,7 @@ function Approved({
             disabled={over || hand.posting}
             onClick={() => void hand.post()}
             title={hand.detail}
-            className={primary}
+            className={send}
           >
             {hand.posting ? 'Posting…' : hand.label}
           </button>
@@ -534,14 +524,10 @@ function Approved({
       )}
       {!hand.asked && hand.note && (
         <p aria-live="polite" className="mt-2">
-          {hand.note}
+          <Confirmed>{hand.note}</Confirmed>
         </p>
       )}
-      {!hand.asked && hand.failed && (
-        <p role="alert" className="mt-2 text-danger">
-          {hand.failed}
-        </p>
-      )}
+      {!hand.asked && hand.failed && <ErrorNote className="mt-2">{hand.failed}</ErrorNote>}
       {mode === 'time' && (
         <WhenPicker
           id={draft.id}

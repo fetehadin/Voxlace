@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed } from '../../components/StatusPill'
 import {
   type PlatformInfo,
   useBestHours,
@@ -29,12 +31,7 @@ const hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric' })
 export function AudiencePanel({ platform, label }: { platform: Platform; label: string }) {
   const info = usePlatform(platform)
   if (info.isPending) return <PanelSkeleton />
-  if (info.isError)
-    return (
-      <p role="alert" className="mt-4 text-danger">
-        {info.error.message}
-      </p>
-    )
+  if (info.isError) return <ErrorNote className="mt-4">{info.error.message}</ErrorNote>
   return <AudienceForm key={platform} info={info.data} label={label} />
 }
 
@@ -202,16 +199,8 @@ function AudienceForm({ info, label }: { info: PlatformInfo; label: string }) {
         />
       </label>
 
-      {problem && (
-        <p role="alert" className="text-sm text-danger">
-          {problem}
-        </p>
-      )}
-      {save.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {save.error.message}
-        </p>
-      )}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
+      {save.isError && <ErrorNote>{save.error.message}</ErrorNote>}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
@@ -221,7 +210,7 @@ function AudienceForm({ info, label }: { info: PlatformInfo; label: string }) {
           {save.isPending ? 'Saving…' : `Save ${label} audience`}
         </button>
         <p role="status" className="text-sm text-muted">
-          {saved && 'Saved.'}
+          {saved && <Confirmed>Saved.</Confirmed>}
         </p>
       </div>
       <BestHoursPreview platform={info.platform} label={label} />

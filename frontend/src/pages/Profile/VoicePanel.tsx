@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed } from '../../components/StatusPill'
 import {
   type PlatformInfo,
   usePlatform,
@@ -18,12 +20,7 @@ const LIMIT = new Intl.NumberFormat()
 export function VoicePanel({ platform, label }: { platform: Platform; label: string }) {
   const info = usePlatform(platform)
   if (info.isPending) return <PanelSkeleton />
-  if (info.isError)
-    return (
-      <p role="alert" className="mt-4 text-danger">
-        {info.error.message}
-      </p>
-    )
+  if (info.isError) return <ErrorNote className="mt-4">{info.error.message}</ErrorNote>
   // Keyed by the saved time so the card text restarts from the server after each save.
   return (
     <VoiceBody key={info.data.voice_card_updated_at ?? 'none'} info={info.data} label={label} />
@@ -101,11 +98,7 @@ function VoiceBody({ info, label }: { info: PlatformInfo; label: string }) {
         {card !== info.voice_card && (
           <span className="text-sm text-muted">Save your edits first to rewrite it.</span>
         )}
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error.message}
-          </p>
-        )}
+        {error && <ErrorNote>{error.message}</ErrorNote>}
       </div>
 
       {info.platform === 'x' && <PremiumSetting info={info} />}
@@ -188,13 +181,11 @@ export function ChannelSetting({ info }: { info: PlatformInfo }) {
       </button>
       <p className="w-full text-muted">
         Copy now opens this channel, so you only paste and send.{' '}
-        <span aria-live="polite">{save.isSuccess && !changed ? 'Saved.' : ''}</span>
+        <span aria-live="polite">
+          {save.isSuccess && !changed ? <Confirmed>Saved.</Confirmed> : ''}
+        </span>
       </p>
-      {save.isError && (
-        <p role="alert" className="w-full text-danger">
-          {save.error.message}
-        </p>
-      )}
+      {save.isError && <ErrorNote className="w-full">{save.error.message}</ErrorNote>}
     </form>
   )
 }

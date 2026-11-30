@@ -37,6 +37,9 @@ AI's mark only. No gradients, no decoration without a job.
 | AI mark, links | `--thread` | #2B6B5B | #72C4AE |
 | Warning (text colour, never amber) | `--signal` | #171717 | #EDEBE7 |
 | Error | `--danger` | #B42318 | #F87171 |
+| Error box background | `--danger-soft` | #FEE4E2 | #3A1D1B |
+| Sending, success (text) | `--success` | #166534 | #86EFAC |
+| Sending, success (fill) | `--success-soft` | #DCFCE7 | #163B25 |
 
 All text pairs meet WCAG AA (measured in DESIGN.md §5).
 
@@ -56,6 +59,7 @@ Controls are 40px with a mouse and **44px on touch** (global rule in index.css).
 | Recipe | Use |
 |---|---|
 | `primary` | The one main action on a screen |
+| `send` | Send now / Post to Telegram now / Retry: light green |
 | `secondary` | Other actions (outlined pill) |
 | `ghost` | Low emphasis, text only |
 | `iconButton` | Icon-only; needs `aria-label` and a `Tooltip` |
