@@ -16,6 +16,25 @@ export function remember(key: string, on: boolean) {
   }
 }
 
+/** A number kept in this browser (the sidebar's width); `fallback` when unset or unreadable. */
+export function rememberedNumber(key: string, fallback: number): number {
+  try {
+    const v = localStorage.getItem(key)
+    const n = v === null ? NaN : Number(v)
+    return Number.isFinite(n) ? n : fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function rememberNumber(key: string, value: number) {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    // private mode: remembered for this page only
+  }
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** True while a "Maybe later" for `name` is still in force (it lasts `days` days). */

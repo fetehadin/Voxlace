@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { ErrorNote } from './ErrorNote'
+import { secondary } from '../lib/ui'
 import {
   Dialog,
   DialogClose,
@@ -8,9 +10,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from './ui/dialog'
-
-const button =
-  'inline-flex min-h-9 items-center rounded-full border border-edge px-3 text-sm hover:bg-sunken disabled:opacity-50'
 
 /**
  * Ask before something that can't be undone (DESIGN.md §8: say what happens). The trigger
@@ -44,17 +43,15 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogTrigger className={triggerClassName ?? button}>{trigger}</DialogTrigger>}
+      {trigger && (
+        <DialogTrigger className={triggerClassName ?? secondary}>{trigger}</DialogTrigger>
+      )}
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
-        {error && (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
         <DialogFooter>
-          <DialogClose className={button}>{keep}</DialogClose>
+          <DialogClose className={secondary}>{keep}</DialogClose>
           <button
             type="button"
             disabled={busy}

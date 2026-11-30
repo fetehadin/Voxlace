@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { activeKey, useAIKeys } from '../../api/aiKeys'
 import { useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
@@ -49,12 +50,12 @@ export function ThreadPage() {
   return thread.isPending ? (
     <ThreadSkeleton />
   ) : thread.isError ? (
-    <p role="alert" className="mx-auto max-w-column px-4 py-16 text-danger md:px-6">
+    <ErrorNote className="mx-auto max-w-column px-4 py-16 md:px-6">
       {thread.error.message}{' '}
       <Link to="/" className="text-thread underline underline-offset-4">
         Start a new chat
       </Link>
-    </p>
+    </ErrorNote>
   ) : (
     <ThreadView key={thread.data.id} thread={thread.data} />
   )
@@ -670,11 +671,7 @@ function CheckinMessage({ checkinId, text }: { checkinId: string; text: string }
           </p>
         </>
       )}
-      {error && (
-        <p role="alert" className="mt-1 text-right text-sm text-danger">
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorNote className="mt-1 text-right">{error.message}</ErrorNote>}
     </div>
   )
 }

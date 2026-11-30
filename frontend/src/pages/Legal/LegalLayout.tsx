@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BuiltBy } from '../../components/BuiltBy'
 import { Link } from 'react-router'
 import { Wordmark } from '../../components/Logo'
 
@@ -44,6 +45,9 @@ export function LegalLayout({ title, children }: { title: string; children: Reac
           </a>
           .
         </p>
+        <p className="mt-3 text-sm">
+          <BuiltBy />
+        </p>
       </main>
     </div>
   )
@@ -60,6 +64,8 @@ export function LegalLinks({ className = '' }: { className?: string }) {
       <Link to="/terms" className="underline underline-offset-4 hover:text-ink">
         Terms
       </Link>
+      {' · '}
+      <BuiltBy />
     </p>
   )
 }

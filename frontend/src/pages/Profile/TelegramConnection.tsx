@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { usePlatform } from '../../api/platforms'
 import { useDisconnectTelegram, useTelegram, useTelegramLink } from '../../api/telegram'
 import { Icon } from '../../components/Icon'
@@ -93,11 +94,7 @@ export function TelegramConnection() {
                 ? 'In Telegram: pick your channel and confirm. This page updates by itself.'
                 : 'In Telegram: tap Start, then the button the bot sends. This page updates by itself.')}
           </p>
-          {link.isError && (
-            <p role="alert" className="text-danger">
-              {link.error.message}
-            </p>
-          )}
+          {link.isError && <ErrorNote>{link.error.message}</ErrorNote>}
           {/* The manual way, only once they've tried the button. */}
           {waiting && (
             <p className="text-muted">
@@ -107,11 +104,7 @@ export function TelegramConnection() {
           )}
         </>
       )}
-      {disconnect.isError && (
-        <p role="alert" className="text-danger">
-          {disconnect.error.message}
-        </p>
-      )}
+      {disconnect.isError && <ErrorNote>{disconnect.error.message}</ErrorNote>}
       <details className="group">
         <summary className={cn(ghost, 'cursor-pointer list-none px-0')}>
           Or copy and paste yourself: your channel name

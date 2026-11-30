@@ -1,149 +1,286 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useMe, useNotifications } from '../api/me'
-import { useScheduleDraft } from '../api/threads'
+import { useDrafts } from '../api/drafts'
+import { useNotifications, useZone } from '../api/me'
 import type { DraftRow, Notifications } from '../api/types'
-import { LABEL } from '../lib/platforms'
-import { formatShort } from '../lib/time'
-import { useHandOff } from '../lib/useHandOff'
-import { HandOffPrompt } from './HandOffPrompt'
-import { WhenPicker } from './WhenPicker'
-import { PlatformMark } from './PlatformMark'
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+import { attentionKeys, groupNotices, type NoticeKind, UPCOMING_DAYS } from '../lib/notifications'
+import { markRead, noticeKey, reminderKey, useReadNotices } from '../lib/seenNotices'
+import { dateIn } from '../lib/time'
+import { ghost, primary } from '../lib/ui'
+import { cn } from '../lib/utils'
+import { Icon, type IconName } from './Icon'
+import { NotificationCard } from './NotificationCard'
+import { SheetClose } from './ui/sheet'
 
-/** How many things need action: the bell's number. */
+/** Everything that needs action: whether the bell shows at all. */
 export const needsAction = (n?: Notifications) =>
   n ? n.due.length + n.missed.length + (n.checkin_reminder ? 1 : 0) : 0
 
+/** The bell's number: what needs action and you haven't read yet (this browser). */
+export function useUnreadAttention(n?: Notifications) {
+  const read = useReadNotices()
+  const reminder = reminderKey(dateIn(new Date(), useZone()))
+  return attentionKeys(n, noticeKey, reminder).filter((k) => !read.has(k)).length
+}
+
+/** Upcoming shows this many, then "Show n more". */
+const FOLD = 5
+
+/** The current time, moved on every minute, so "12 min late" stays true while it's open. */
+function useNow() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  return now
+}
+
+type Item = { draft: DraftRow; kind: NoticeKind; key: string }
+
 /**
- * Notifications and Missed (DESIGN.md §2, FR-35, FR-42): posts due now, today's check-in
- * reminder, and approved posts whose time passed. Nothing is ever posted from here without a
- * click; each item copies the text and opens the platform, then asks whether it was posted.
+ * The notification center (DESIGN.md §2, FR-35, FR-36, FR-42; redesigned 30 Nov 2026 after
+ * the owner's reference): All or Unread, Mark all as read, then Today (the check-in
+ * reminder), Needs attention, Upcoming (the next week) and Completed (the last day), and
+ * Notification settings at the foot. Built from GET /me/notifications and GET /drafts;
+ * "read" is remembered in this browser only. Nothing is posted without a click (rule 4).
  */
 export function NotificationsPanel() {
-  const n = useNotifications().data
-  if (!n || needsAction(n) === 0)
-    return <p className="text-sm text-muted">Nothing needs you right now.</p>
+  const now = useNow()
+  const zone = useZone()
+  // The lists' window is fixed when the panel opens, so the queries don't restart each minute.
+  const [range] = useState(() => {
+    const from = new Date()
+    const to = new Date(from.getTime() + UPCOMING_DAYS * 86_400_000)
+    return { scheduled_from: from.toISOString(), scheduled_to: to.toISOString() }
+  })
+  const notifications = useNotifications()
+  const ahead = useDrafts({ status: 'approved', ...range })
+  const posted = useDrafts({ status: 'published' })
+  const read = useReadNotices()
+  const [view, setView] = useState<'all' | 'unread'>('all')
+  const [said, setSaid] = useState('')
+  const [showAll, setShowAll] = useState(false)
+
+  const n = notifications.data
+  const groups = groupNotices(n, ahead.data?.items ?? [], posted.data?.items ?? [], now)
+  const withKey = (draft: DraftRow, kind: NoticeKind): Item => ({
+    draft,
+    kind,
+    key: noticeKey(draft, kind),
+  })
+  const attention = groups.attention.map((a) => withKey(a.draft, a.kind))
+  const upcoming = groups.upcoming.map((d) => withKey(d, 'upcoming'))
+  const completed = groups.completed.map((d) => withKey(d, 'completed'))
+  const reminder = n?.checkin_reminder ? reminderKey(dateIn(now, zone)) : null
+  const allKeys = [
+    ...(reminder ? [reminder] : []),
+    ...[...attention, ...upcoming, ...completed].map((i) => i.key),
+  ]
+  const unreadKeys = allKeys.filter((k) => !read.has(k))
+  const show = (items: Item[]) =>
+    view === 'unread' ? items.filter((i) => !read.has(i.key)) : items
+  const showReminder = reminder && (view === 'all' || !read.has(reminder))
+  const shown = { attention: show(attention), upcoming: show(upcoming), completed: show(completed) }
+  const nothing =
+    !showReminder && !shown.attention.length && !shown.upcoming.length && !shown.completed.length
+
+  const card = (i: Item) => (
+    <NotificationCard
+      key={i.key}
+      draft={i.draft}
+      kind={i.kind}
+      now={now}
+      read={read.has(i.key)}
+      onDone={setSaid}
+    />
+  )
+
   return (
-    <div className="flex flex-col gap-6">
-      {(n.due.length > 0 || n.checkin_reminder) && (
-        <section aria-labelledby="notifications-title">
-          <h2 id="notifications-title" className="text-sm font-semibold">
-            Due now
-          </h2>
-          <ul className="mt-2 flex flex-col gap-2">
-            {n.checkin_reminder && (
-              <li className="rounded-panel border border-line p-3 text-sm">
-                <p>You haven't written today's check-in.</p>
-                <Link to="/" className="mt-1 inline-block text-thread underline underline-offset-4">
-                  Write today's check-in
-                </Link>
-              </li>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+        <div role="group" aria-label="Show" className="flex gap-0.5 rounded-full bg-sunken p-0.5">
+          {(
+            [
+              ['all', 'All', allKeys.length],
+              ['unread', 'Unread', unreadKeys.length],
+            ] as const
+          ).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+              data-compact
+              className={cn(
+                'inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-xs transition-colors duration-(--duration) ease-(--ease)',
+                view === id ? 'bg-surface text-ink shadow-composer' : 'text-muted hover:text-ink',
+              )}
+            >
+              {label} <span className="tabular-nums">({count})</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          disabled={!unreadKeys.length}
+          onClick={() => {
+            markRead(unreadKeys)
+            setSaid('Marked everything as read.')
+          }}
+          className={cn(ghost, 'ml-auto min-h-8 px-2 text-xs text-ink')}
+        >
+          <Icon name="check" className="size-3.5" />
+          Mark all as read
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <p aria-live="polite" className={cn('mb-3 text-xs text-muted', !said && 'sr-only')}>
+          {said}
+        </p>
+        {notifications.isPending ? (
+          <div aria-busy="true" aria-label="Loading notifications" className="flex flex-col gap-3">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex gap-2.5 rounded-panel border border-line p-3">
+                <span className="size-7 flex-none rounded-full bg-sunken" />
+                <span className="flex-1">
+                  <span className="block h-3 w-1/3 rounded-full bg-sunken" />
+                  <span className="mt-3 block h-3 w-11/12 rounded-full bg-sunken" />
+                  <span className="mt-2 block h-3 w-1/2 rounded-full bg-sunken" />
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : notifications.isError ? (
+          <div role="alert" className="text-sm">
+            <p className="text-danger">{notifications.error.message}</p>
+            <button
+              type="button"
+              onClick={() => void notifications.refetch()}
+              className={cn(ghost, 'mt-2 -ml-3')}
+            >
+              Try again
+            </button>
+          </div>
+        ) : nothing ? (
+          <div className="flex flex-col items-center px-4 py-12 text-center">
+            <span className="grid size-10 place-items-center rounded-full bg-sunken text-muted">
+              <Icon name="check" />
+            </span>
+            <p className="mt-3 text-sm">
+              {view === 'unread' && allKeys.length ? 'Nothing unread' : "You're all caught up"}
+            </p>
+            <p className="mt-1 max-w-64 text-sm text-balance text-muted">
+              Posts that need you show up here. Nothing goes out without your click.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {showReminder && (
+              <Group id="notice-today" icon="chat" title="Today">
+                <li className="flex items-center gap-2.5 rounded-panel border border-line p-3 text-xs">
+                  <p className="min-w-0 flex-1">You haven't written today's check-in.</p>
+                  <SheetClose asChild>
+                    <Link
+                      to="/"
+                      onClick={() => markRead([reminder])}
+                      className={cn(primary, 'min-h-8 px-3 text-xs font-normal')}
+                      data-button
+                    >
+                      Write it
+                    </Link>
+                  </SheetClose>
+                </li>
+              </Group>
             )}
-            {n.due.map((d) => (
-              <PostItem key={d.id} draft={d} kind="due" />
-            ))}
-          </ul>
-        </section>
-      )}
-      {n.missed.length > 0 && (
-        <section aria-labelledby="missed-title">
-          <h2 id="missed-title" className="text-sm font-semibold text-danger">
-            Missed
-          </h2>
-          <ul className="mt-2 flex flex-col gap-2">
-            {n.missed.map((d) => (
-              <PostItem key={d.id} draft={d} kind="missed" />
-            ))}
-          </ul>
-        </section>
-      )}
+            {shown.attention.length > 0 && (
+              <Group
+                id="notice-attention"
+                icon="alert"
+                title="Needs attention"
+                count={shown.attention.length}
+              >
+                {shown.attention.map(card)}
+              </Group>
+            )}
+            {shown.upcoming.length > 0 && (
+              <Group
+                id="notice-upcoming"
+                icon="clock"
+                title="Upcoming"
+                count={shown.upcoming.length}
+              >
+                {(showAll ? shown.upcoming : shown.upcoming.slice(0, FOLD)).map(card)}
+                {shown.upcoming.length > FOLD && (
+                  <li>
+                    <button
+                      type="button"
+                      aria-expanded={showAll}
+                      onClick={() => setShowAll(!showAll)}
+                      className={cn(ghost, '-ml-3')}
+                    >
+                      {showAll ? 'Show fewer' : `Show ${shown.upcoming.length - FOLD} more`}
+                    </button>
+                  </li>
+                )}
+              </Group>
+            )}
+            {shown.completed.length > 0 && (
+              <Group
+                id="notice-completed"
+                icon="check"
+                title="Completed"
+                count={shown.completed.length}
+                hint="Last 24 hours"
+              >
+                {shown.completed.map(card)}
+              </Group>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-line px-2 py-1.5">
+        <SheetClose asChild>
+          <Link
+            to="/profile?tab=audience&section=reminders"
+            className={cn(ghost, 'min-h-8 w-full justify-start text-xs text-ink')}
+            data-button
+          >
+            <Icon name="sliders" className="size-3.5" />
+            Notification settings
+          </Link>
+        </SheetClose>
+      </div>
     </div>
   )
 }
 
-function PostItem({ draft, kind }: { draft: DraftRow; kind: 'due' | 'missed' }) {
-  const zone = useMe().data?.timezone
-  const hand = useHandOff(draft)
-  const schedule = useScheduleDraft()
-  const [open, setOpen] = useState(false)
-  const name = LABEL[draft.platform]
-  const when = draft.scheduled_for ? formatShort(draft.scheduled_for, zone) : ''
-  const firstLine = draft.text.split('\n').find((l) => l.trim()) ?? ''
-
+function Group({
+  id,
+  icon,
+  title,
+  count,
+  hint,
+  children,
+}: {
+  id: string
+  icon: IconName
+  title: string
+  count?: number
+  hint?: string
+  children: ReactNode
+}) {
   return (
-    <li
-      className={`rounded-panel border p-3 text-sm ${kind === 'missed' ? 'border-danger' : 'border-line'}`}
-    >
-      <p className="flex items-center gap-2">
-        <PlatformMark platform={draft.platform} />
-        <span className="font-semibold">
-          {kind === 'due' ? `${name} post due now` : `${name} · ${when} passed`}
-        </span>
-      </p>
-      <p className="mt-1 truncate text-muted">{firstLine}</p>
-      {kind === 'missed' && (
-        <p className="mt-1 text-danger">
-          {draft.bot_error
-            ? `The bot couldn't post it: ${draft.bot_error}`
-            : 'Post now or reschedule.'}
-        </p>
-      )}
-      {!hand.asked && hand.failed && (
-        <p role="alert" className="mt-1 text-danger">
-          {hand.failed}
-        </p>
-      )}
-      {hand.asked ? (
-        <HandOffPrompt hand={hand} className="mt-2" />
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={hand.posting}
-            onClick={() => void hand.post()}
-            title={hand.detail}
-            className="min-h-9 rounded-full bg-primary px-3 font-semibold text-on-primary"
-          >
-            {hand.posting ? 'Posting…' : hand.label}
-          </button>
-          {kind === 'missed' && (
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger className="min-h-9 rounded-full border border-edge px-3 hover:bg-sunken">
-                Change time
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-80">
-                <WhenPicker
-                  id={draft.id}
-                  zone={zone}
-                  busy={schedule.isPending}
-                  submit="Save time"
-                  onPick={(day, at) =>
-                    schedule.mutate(
-                      { draftId: draft.id, day, at },
-                      { onSuccess: () => setOpen(false) },
-                    )
-                  }
-                  onCancel={() => setOpen(false)}
-                />
-                {schedule.error && (
-                  <p role="alert" className="mt-2 text-sm text-danger">
-                    {schedule.error.message}
-                  </p>
-                )}
-              </PopoverContent>
-            </Popover>
-          )}
-          {draft.thread_id && (
-            <Link
-              to={`/chat/${draft.thread_id}`}
-              className="inline-flex min-h-9 items-center px-1 text-thread underline underline-offset-4"
-            >
-              Open
-            </Link>
-          )}
-        </div>
-      )}
-    </li>
+    <section aria-labelledby={id}>
+      <h3 id={id} className="flex items-center gap-1.5 text-xs text-ink">
+        <Icon name={icon} className="size-3.5 text-muted" />
+        {title}
+        {count !== undefined && <span className="text-muted tabular-nums">({count})</span>}
+        {hint && <span className="ml-auto text-muted">{hint}</span>}
+      </h3>
+      <ul className="mt-2 flex flex-col gap-2">{children}</ul>
+    </section>
   )
 }

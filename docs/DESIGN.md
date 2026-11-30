@@ -45,24 +45,27 @@ Grounded in Microsoft's 18 Guidelines for Human-AI Interaction (G1–G18) and re
 
 **Decided by the product owner, 22 Oct 2026** (replaces the 21 Oct layout).
 
-**Left sidebar** (a floating rounded card on `--sidebar`, changed 27 Nov 2026), top to bottom:
+**Left sidebar** (flush with the page's left edge, square corners, a `--line` border on its right, on `--sidebar`; owner, 30 Nov 2026, was a floating rounded card), top to bottom:
 - the wordmark, the bell, search and the **theme toggle** (a moon in light mode, a sun in dark: the icon shows where a click takes you), with a line under them;
-- **Chat**: "New chat", then **Chats** (a refresh and a + beside the heading) with past threads, pinned first, then newest first (like ChatGPT's history). Each row shows a "⋯" on hover or focus that opens Rename (edit in place), Regenerate title, Pin/Unpin, Archive and Delete (asks first; approved and scheduled drafts stay). Archived chats fold under an **Archived** row at the end, each with Unarchive (FR-55, 27 Nov 2026);
-- **Drafts**: opens to the **X, LinkedIn and Telegram logos** in a row (the name in a tooltip and for screen readers), each a list of that platform's drafts;
-- **Calendar**;
+- **Workspace** (a small heading): **New chat** (an action, so it never shows as the current page); **Chats**, which opens like Drafts to your recent chats, pinned first, then newest first, so a chat you just started shows up at once (it scrolls on its own past about half the screen; a refresh button shows on hover; **All chats** → `/chats` and **Archived n** sit at its end); **Drafts**, which opens to the **X, LinkedIn and Telegram logos** in a row (the name in a tooltip and for screen readers), each a list of that platform's drafts; and **Calendar**. Both dropdowns remember open or closed per browser. The current page's row is tinted and semibold, never colour alone. Each chat row shows a "⋯" on hover or focus that opens Rename (edit in place), Regenerate title, Pin/Unpin, Archive and Delete (asks first; approved and scheduled drafts stay) (FR-55);
 - at the bottom: **your avatar and name in a rounded pill → Profile**, and the collapse button.
 
-Collapsed, it's a rounded **icon rail**: the logo mark on top, the icons centred, the avatar at the bottom. The collapse button itself is unchanged.
+Collapsed, it's a 64px **icon rail**: the logo mark on top, the Workspace icons centred (no chat history), the avatar at the bottom. The collapse button itself is unchanged. **Its width is yours:** drag the sidebar's right edge (or focus it and use ←/→, Shift for bigger steps, Home/End) between 208 and 420px; a double-click resets 260px; dragging far past the minimum collapses it to the rail. Remembered per browser.
 
-**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar blends into the page at the top and shows a `--line` hairline once something has scrolled under it; sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header.
+**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar never draws a line under itself (owner, 30 Nov 2026); sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header.
 
-**Notifications** (a post is due now, today's check-in reminder) and **Missed** (approved posts whose time passed without "Posted", each with Post now and Reschedule) open from a **bell** in the sidebar header, or the phone's top bar, at every width. *(Changed 21 Nov 2026: the right sidebar is gone, so the chat canvas keeps its room; the bell shows only when something needs you.)*
+**Notifications** (a post is due now, today's check-in reminder) and **Missed** (approved posts whose time passed without "Posted", each with Post now and Reschedule) open from a **bell** in the sidebar header, or the phone's top bar, at every width. *(Changed 21 Nov 2026: the right sidebar is gone, so the chat canvas keeps its room; the bell shows only when something needs you.)* The bell and its count are neutral (ink, and a `--primary` badge), never amber (30 Nov 2026).
+
+**Notification center (30 Nov 2026, redesigned after the owner's reference the same day):** the bell opens a side panel, 360px from 640px up and full width on a phone, compact (owner, 30 Nov 2026: 12–14px type, nothing bold, small logos and 32px buttons; only the "Notifications" title stays large; touch screens still get 44px buttons), sliding in over 200ms (none with reduced motion); focus goes to the panel, not its first button. Top: a bell and "Notifications"; **All (n)** and **Unread (n)** as a pill switch, and **Mark all as read**. Then, from real data only (`GET /me/notifications` and `GET /drafts`): **Today** (the check-in reminder, Write it); **Needs attention (n)**: posts the bot couldn't send ("Couldn't post", the only red: a faint red card and pill; Retry when the bot can post, otherwise Send now), then missed and due-now posts; **Upcoming (n)**: approved posts in the next 7 days, five then "Show n more"; **Completed (n)**: posted in the last 24 hours. Each card: the platform logo in a circle, "Telegram · Sat 13:11", a status pill (word and icon; neutral except failures, never amber or green), the post's first line in bold, one sentence from real data ("Not marked as posted yet · 2 days late", "Scheduled for tomorrow at 13:06.", "Scheduled for Wed at 16:49.", "The bot couldn't post it: …"), then actions on one row: **Send now**, **Reschedule** and **Open draft →** for posts that need you; **Edit** and **Change time** for upcoming ones; **View draft →** for completed ones. Its ⋯ menu has Mark as read / unread and, for upcoming posts, **Unschedule** (asks first; it stays approved with no time). **Read is remembered in this browser only** (the API has no read state): using a card's action, its menu or Mark all as read marks it read; read never hides anything from All. The bell's number counts unread items that need you; the bell itself stays while anything needs you. Send now and Retry show a turning ring and "Posting…" and can't be pressed twice; the result is said in place ("Copied.", "Posted to …", or the error), and moves are announced to screen readers. At the foot, **Notification settings** opens the reminders in Profile. With nothing: "You're all caught up" ("Nothing unread" on Unread).
+
+**Credit (owners, 30 Nov 2026):** "Built by Fetehadin.com and nezira.work" (`BuiltBy`, each name linking to its site in a new tab) appears only in the formal places: the homepage footer, the Privacy · Terms line under the log-in, sign-up and guest pages, the foot of the Privacy and Terms pages, and the foot of Profile → Account; the page's `<meta name="author">` names both. Never inside the working screens.
 
 On mobile, Chat · Drafts · Calendar · Profile become a bottom tab bar.
 
 | Place | Purpose | Requirements |
 |---|---|---|
 | **Chat board** (home, `/` and `/chat/:id`) | "What did you do today?" → Save or Generate → pick platforms → a draft card per platform in the thread → talk to it until it's right → Approve → pick a day → it's on the calendar | FR-6, FR-7, FR-8, FR-10, FR-40, FR-45, FR-46 |
+| **Chats** (`/chats`, 30 Nov 2026) | Every chat in one place: search by title (every typed word, any order), **All** and **Archived** tabs, each row with its platforms, "Edited" time and the same ⋯ menu as the sidebar. It lists the 50 most recent chats the API returns and says so at the cap | FR-46, FR-55 |
 | **Drafts** (`/drafts/:platform`) | One platform's drafts by status; each card has Reschedule, Discard and, once approved, Copy now; Edit opens its thread | FR-10, FR-11, FR-12 |
 | **Calendar** | Your plan: Today and Week; "Needs you" for due and missed posts; drag to reschedule; Edit opens the thread | FR-13, FR-35 |
 | **Homepage** (logged out, `/`) | What Voxlace is, then the guest box as a live demo; see §4.6 | FR-47, FR-50 |
@@ -116,6 +119,8 @@ flowchart LR
 Wireframes show layout and hierarchy, not final styling.
 
 ### 4.1 Chat board (home)
+
+**New chat, 30 Nov 2026 (product owner):** the heading is **"Every day has a story."** with "Let's turn yours into something worth sharing." under it; the box's label is "What happened today?" (for screen readers) and its placeholder "Tell Voxlace what happened today…". Picked platforms sit on a tinted circle with the dot (unpicked ones are faded logos). The main button says what Enter writes: "Write a Telegram draft", "Write 2 drafts" ("Write" on phones, with the full name for screen readers), and a turning ring while it saves. A quiet line inside the box names the platforms ("For Telegram and X") and the keys, or says "Pick at least one platform." Options adds **Your X / LinkedIn / Telegram voice**, which opens that platform's voice card in Profile. Under the starters, **Recent drafts**: the five you edited last (discarded left out), each with its platform, first line, status in words and edited time, opening its chat; phones also list recent chats (they have no sidebar), and Past check-ins sits at the end.
 
 **Changed 21 Nov 2026 (product owner): a canvas, not an endless thread.** The new chat is one question and one box: Enter writes drafts for the platforms picked as chips inside the box (remembered), Shift+Enter is a new line, Options holds "Save as a check-in" and "Past check-ins", and "/" lists commands (`/x`, `/linkedin`, `/telegram`, `/all`, `/save`). Starters under the box follow the user's profession. A chat then shows the check-in, the history (older versions folded, the user's notes) and the message box on the left, and the **draft panel** on the right from 1280px (stacked under the check-in below that): one tab per draft, the newest version open, with one-click changes under the text (Shorter, Punchier, More casual, Add a hook, Translate, Another version, Undo), Preview and Edit as icon buttons, and one primary action (Approve, then the hand-off). "+" writes for a platform the chat doesn't have yet. The wireframe below is the earlier thread, kept for its card contents.
 
@@ -226,8 +231,8 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 | Theme | What it is | When |
 |---|---|---|
-| Light | White page, `#F9F9F9` sidebar, near-black primary | Default when the system is light |
-| Dark | Soft charcoal `#171717` page, `#212121` sidebar card (changed 27 Nov 2026, after ScholarXIV: was `#0A0A0A` and pure black); primary flips to white | Default when the system is dark |
+| Light | White page, warm `#F8F8F7` sidebar, near-black primary (warm neutrals, 30 Nov 2026; an amber accent was tried and removed the same day) | Default when the system is light |
+| Dark | Warm charcoal `#191817` page, `#201F1D` sidebar card (warmed 30 Nov 2026; was `#171717` / `#212121`); primary flips to off-white | Default when the system is dark |
 
 - The toggle sits in the sidebar header and switches light ⇄ dark. It shows a **moon in light mode and a sun in dark mode**, and follows the system theme live until you choose one.
 - The choice is saved per browser; the system preference is the first default.
@@ -237,37 +242,42 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--paper` | `#FFFFFF` | `#171717` | App background |
-| `--surface` | `#FFFFFF` | `#171717` | Cards and panels (with a `--line` border) |
-| `--sidebar` | `#F9F9F9` | `#212121` | Sidebar and mobile tab bar |
-| `--bubble` | `#F4F4F4` | `#2A2A2A` | The user's message bubble |
-| `--composer` | `#FFFFFF` | `#1F1F1F` | The message box |
-| `--sunken` | `#ECECEC` | `#2A2A2A` | Hover and current nav item, chips, status badges |
-| `--line` | `#E5E5E5` | `#2E2E2E` | Dividers and card borders (decorative) |
-| `--edge` | `#8F8F8F` | `#8E8E8E` | Outlines of inputs and buttons (≥ 3:1) |
-| `--ink` | `#0D0D0D` | `#ECECEC` | Main text |
-| `--ink-2` | `#5D5D5D` | `#A3A3A3` | Secondary text, meta lines, placeholders |
-| `--primary` | `#0D0D0D` | `#FFFFFF` | **Primary buttons**, the send button, selected chips |
-| `--on-primary` | `#FFFFFF` | `#0D0D0D` | Text on primary buttons |
+| `--paper` | `#FFFFFF` | `#191817` | App background |
+| `--surface` | `#FFFFFF` | `#191817` | Cards and panels (with a `--line` border) |
+| `--sidebar` | `#F8F8F7` | `#201F1D` | Sidebar and mobile tab bar |
+| `--bubble` | `#F4F3F1` | `#2B2926` | The user's message bubble |
+| `--composer` | `#FFFFFF` | `#1F1E1C` | The message box |
+| `--sunken` | `#EDECE9` | `#2B2926` | Hover and current nav item, chips, status badges |
+| `--line` | `#EAE9E6` | `#302E2B` | Dividers and card borders (decorative) |
+| `--edge` | `#878580` | `#8E8A84` | Outlines of inputs and buttons (≥ 3:1) |
+| `--ink` | `#171717` | `#EDEBE7` | Main text |
+| `--ink-2` | `#5E5C58` | `#A9A59F` | Secondary text, meta lines, placeholders |
+| `--primary` | `#171717` | `#F5F3EF` | **Primary buttons**, the send button, selected chips |
+| `--on-primary` | `#FFFFFF` | `#171717` | Text on primary buttons |
 | `--thread` | `#2B6B5B` | `#72C4AE` | The AI mark only: "AI draft" label, links (never a border or focus ring) |
-| `--signal` | `#8F5508` | `#E3A64C` | Near the limit, "still learning", due now |
-| `--danger` | `#B42318` | `#F2806F` | Over the limit, errors, missed, delete |
+| `--signal` | `#171717` | `#EDEBE7` | Near the limit, "still learning", due now. **The text colour, never amber or orange** (owner, 30 Nov 2026): the icon and the words carry the warning, as they always had to (WCAG 1.4.1) |
+| `--danger` | `#B42318` | `#F87171` | Over the limit, errors, missed, delete |
+| `--danger-soft` | `#FEE4E2` | `#3A1D1B` | The background of an error box (`ErrorNote`) and a failure pill |
+| `--success` | `#166534` | `#86EFAC` | **Things that go out or went well** (30 Nov 2026): Send now's text, Approved / Posted / Scheduled pills, confirmations ("Copied.", "Saved.") |
+| `--success-soft` | `#DCFCE7` | `#163B25` | The light green fill of Send buttons and success pills (`--success-soft-hover` one step darker on hover) |
 | `--color-linkedin` | `#0A66C2` | `#0A66C2` | LinkedIn's own blue: its logo and its calendar cards' edge |
 | `--color-telegram` | `#26A5E4` | `#26A5E4` | Telegram's own blue: its logo and its calendar cards' edge |
 
 **Platform logos (27 Nov 2026):** X, LinkedIn and Telegram are shown with their own published logos in their own colours (`PlatformMark`), never redrawn line icons: X's mark follows the text colour (it has no colour of its own), LinkedIn is the blue "in" square, Telegram the blue circle with the white plane. **The logo is the name (changed 27 Nov 2026 by the product owner):** wherever a platform is labelled (the composer's platform picker, the sidebar's Drafts, draft tabs and cards, the calendar), the logo stands alone, with no chip background and no visible name. The name stays in a tooltip and for screen readers (`aria-label` or `sr-only`). In the composer, a picked platform is in full colour with a dot under it; an unpicked one is grey and faded, so "picked" never rests on colour alone. Sentences still name the platform ("Make a LinkedIn version", "Write a Telegram draft", page headings).
 
-**Contrast, all measured (WCAG 2.2 AA: 4.5:1 for text, 3:1 for UI parts):**
+**Contrast, all measured (WCAG 2.2 AA: 4.5:1 for text, 3:1 for UI parts), 30 Nov 2026:**
 
 | Pair | Light | Dark |
 |---|---|---|
-| `--ink` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 19.4 / 18.5 / 17.7 / 16.5 | 15.2 / 13.6 / 12.1 / 12.1 |
-| `--ink-2` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 6.6 / 6.3 / 6.0 / 5.6 | 7.1 / 6.4 / 5.7 / 5.7 |
-| `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.7 / 7.0 |
-| `--signal` on `--paper` / `--sunken` | 6.1 / 5.1 | 8.4 / 6.7 |
-| `--danger` on `--paper` / `--bubble` | 6.6 / 6.0 | 6.9 / 5.5 |
-| `--on-primary` on `--primary` (primary button) | 19.4 | 19.4 |
-| `--edge` on `--paper` / `--composer` (input outlines) | 3.2 / 3.2 | 5.5 / 5.0 |
+| `--ink` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 17.9 / 16.9 / 16.2 / 15.2 | 14.9 / 13.8 / 12.2 / 12.2 |
+| `--ink-2` on `--paper` / `--sidebar` / `--bubble` / `--sunken` | 6.7 / 6.3 / 6.0 / 5.7 | 7.2 / 6.7 / 5.9 / 5.9 |
+| `--on-primary` on `--primary` (primary button) | 17.9 | 16.2 |
+| `--thread` on `--paper` / `--sunken` | 6.3 / 5.3 | 8.6 / 7.1 |
+| `--signal` on `--paper` / `--sunken` | 17.9 / 15.2 | 14.9 / 12.2 |
+| `--success` on `--success-soft` / `--paper` | 6.5 / 7.1 | 8.9 / 12.6 |
+| `--danger` on `--danger-soft` | 5.5 | 5.5 |
+| `--danger` on `--paper` / `--bubble` | 6.6 / 5.9 | 6.4 / 5.2 |
+| `--edge` on `--paper` / `--composer` (input outlines) | 3.5 / 3.5 | 5.2 / 4.9 |
 
 ### Type
 
@@ -309,9 +319,9 @@ Rules: never set "voxlace" in a font; use the component. Keep space around it eq
 
 - 4px grid: `--space-1` to `--space-12` = 4, 8, 12, 16, 24, 32, 48.
 - Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `rounded-3xl` for the user's bubble, **pills for every button**, chips and badges.
-- **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused inputs and buttons get a 2px `--thread` ring.
+- **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs and toasts use `--shadow-float`. Focused buttons get a 2px neutral `--ink-2` ring; focused fields turn their border `--ink`.
 - **Bars never hide focus** (WCAG 2.4.11): pages with a sticky composer or action bar set `scroll-padding-bottom` to the bars' height.
-- Layout: a floating sidebar card 260px wide on `--sidebar` (inside a 284px column with a 12px margin) → a 64px rounded icon rail when collapsed → bottom tab bar below 768px. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat question and its composer sit centered, about a fifth of the way down.
+- Layout: a flush sidebar on `--sidebar`, 260px by default and 208–420px by dragging its edge → a 64px icon rail when collapsed → bottom tab bar below 768px. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat heading and its composer sit centered, a little under a fifth of the way down (18vh).
 
 ### Motion
 
@@ -349,6 +359,8 @@ Product components to build on top:
 ---
 
 ## 7. States: loading, empty, error
+
+**Colour by meaning (30 Nov 2026, product owner):** green means it goes out or it went well: every **Send now / Post to Telegram now / Retry** is a light green button (`send` in `lib/ui.ts`), Approved, Posted and Scheduled are green pills with a check (`StatusPill`), and confirmations are green with a check (`Confirmed`). Red means an error: every error message is a soft red box with a warning icon (`ErrorNote`), and a missed post's tag stays red. The main button on a screen (Approve, Write drafts) stays near-black, warnings stay neutral, and there's still no amber. Colour never works alone: each has its word and icon.
 
 | Situation | What the user sees |
 |---|---|

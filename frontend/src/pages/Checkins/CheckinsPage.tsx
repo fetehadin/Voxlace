@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { PageBar } from '../../components/TopBar'
 import { useCheckins, useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import type { Checkin } from '../../api/types'
@@ -25,11 +26,7 @@ export function CheckinsPage() {
       <p className="mt-2 text-sm text-muted">
         What you told Voxlace each day. Drafts made from a check-in stay if you change or delete it.
       </p>
-      {checkins.isError && (
-        <p role="alert" className="mt-6 text-danger">
-          {checkins.error.message}
-        </p>
-      )}
+      {checkins.isError && <ErrorNote className="mt-6">{checkins.error.message}</ErrorNote>}
       {checkins.data &&
         (checkins.data.items.length ? (
           <ul className="mt-6 flex flex-col">
@@ -111,11 +108,7 @@ function CheckinRow({ checkin }: { checkin: Checkin }) {
           />
         </div>
       )}
-      {patch.error && (
-        <p role="alert" className="mt-1 text-sm text-danger">
-          {patch.error.message}
-        </p>
-      )}
+      {patch.error && <ErrorNote className="mt-1">{patch.error.message}</ErrorNote>}
     </li>
   )
 }

@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, vi } from 'vitest'
 import { ApiError } from '../../api/client'
+import type { DraftRow } from '../../api/types'
+import { row } from '../../test/drafts'
 import { routeApi, sent } from '../../test/fakeApi'
 import { NewChatPage } from './NewChatPage'
 
@@ -14,15 +16,18 @@ vi.mock('../../api/client', async (importOriginal) => ({
 
 let fail = false
 let profession = ''
+let drafts: DraftRow[] = []
 beforeEach(() => {
   fail = false
   profession = ''
+  drafts = []
   localStorage.clear()
   localStorage.setItem('voxlace-welcomed:u1', '1') // the first-run welcome has its own tests
   routeApi({
     'GET /me': () => ({ id: 'u1', email: 'a@b.c', timezone: 'UTC' }),
     'GET /profile': () => ({ role: 'x', discipline: profession }),
     'GET /threads': () => ({ items: [] }),
+    'GET /drafts': () => ({ items: drafts }),
     'POST /threads': () => {
       if (fail) throw new ApiError(429, 'rate_limited', 'The AI is busy right now.')
       return { id: 't9' }
@@ -46,6 +51,7 @@ const renderPage = () =>
         <Routes>
           <Route path="/" element={<NewChatPage />} />
           <Route path="/chat/:id" element={<Where />} />
+          <Route path="/profile" element={<Where />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -53,7 +59,7 @@ const renderPage = () =>
 
 test('Enter saves the check-in and opens the chat writing the picked platforms', async () => {
   renderPage()
-  const box = screen.getByLabelText('What did you do today?')
+  const box = screen.getByLabelText('What happened today?')
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   await userEvent.type(box, 'Fixed the counter{Enter}')
   expect(await screen.findByText('at /chat/t9 {"write":["telegram","x"]}')).toBeInTheDocument()
@@ -62,7 +68,7 @@ test('Enter saves the check-in and opens the chat writing the picked platforms',
 
 test('Shift+Enter is a new line; an empty box sends nothing', async () => {
   renderPage()
-  const box = screen.getByLabelText('What did you do today?')
+  const box = screen.getByLabelText('What happened today?')
   await userEvent.type(box, '{Enter}')
   expect(sent('POST /threads')).toEqual([])
   await userEvent.type(box, 'One{Shift>}{Enter}{/Shift}Two')
@@ -79,7 +85,7 @@ test('Options → Save as a check-in opens the chat without writing', async () =
 
 test('"/" lists commands: /linkedin writes for LinkedIn only', async () => {
   renderPage()
-  const box = screen.getByLabelText('What did you do today?')
+  const box = screen.getByLabelText('What happened today?')
   await userEvent.type(box, '/link')
   expect(screen.getByRole('option', { name: /linkedin/ })).toBeInTheDocument()
   await userEvent.keyboard('{Enter}')
@@ -100,7 +106,7 @@ test('starters follow the profession, so a teacher never sees developer ideas', 
 test('a failure keeps the text where it was (NFR-4)', async () => {
   fail = true
   renderPage()
-  const box = screen.getByLabelText('What did you do today?')
+  const box = screen.getByLabelText('What happened today?')
   await userEvent.type(box, 'Wrote the docs{Enter}')
   expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now.')
   expect(box).toHaveValue('Wrote the docs')
@@ -109,8 +115,49 @@ test('a failure keeps the text where it was (NFR-4)', async () => {
 test('a new account goes straight to the box: no setup first (§4.5)', async () => {
   localStorage.clear()
   renderPage()
-  expect(await screen.findByLabelText('What did you do today?')).toBeInTheDocument()
+  expect(await screen.findByLabelText('What happened today?')).toBeInTheDocument()
   expect(
     await screen.findByText("One line is enough. You'll get a draft to edit in seconds."),
   ).toBeInTheDocument()
+})
+
+test('the button says what Enter writes, and the line under the box names the platforms', async () => {
+  renderPage()
+  // Telegram is the remembered default here.
+  expect(screen.getByRole('button', { name: 'Write a Telegram draft' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'X' }))
+  expect(screen.getByRole('button', { name: 'Write 2 drafts' })).toBeInTheDocument()
+  expect(screen.getByText(/For Telegram and X/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'X' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Telegram' }))
+  expect(screen.getByText('Pick at least one platform.')).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('What happened today?'), 'Hi{Enter}')
+  expect(sent('POST /threads')).toEqual([])
+})
+
+test('Options links to each platform’s voice in Profile', async () => {
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: 'Options' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Your LinkedIn voice' }))
+  expect(await screen.findByText(/at \/profile/)).toBeInTheDocument()
+})
+
+test('recent drafts: newest edit first, discarded left out, status in words', async () => {
+  drafts = [
+    row({ id: 'd1', text: 'Older post', status: 'approved', updated_at: '2026-11-20T10:00:00Z' }),
+    row({ id: 'd2', text: 'Newest post\nsecond line', updated_at: '2026-11-29T10:00:00Z' }),
+    row({ id: 'd3', text: 'Thrown away', status: 'discarded', updated_at: '2026-11-30T10:00:00Z' }),
+  ]
+  renderPage()
+  const list = within(
+    (await screen.findByRole('heading', { name: 'Recent drafts' })).closest('section')!,
+  )
+  const links = list
+    .getAllByRole('link')
+    .filter((l) => l.getAttribute('href')?.startsWith('/drafts/d'))
+  expect(links.map((l) => l.getAttribute('href'))).toEqual(['/drafts/d2', '/drafts/d1'])
+  expect(links[0]).toHaveTextContent('Newest post')
+  expect(links[0]).not.toHaveTextContent('second line')
+  expect(links[1]).toHaveTextContent('Approved')
+  expect(list.queryByText('Thrown away')).not.toBeInTheDocument()
 })

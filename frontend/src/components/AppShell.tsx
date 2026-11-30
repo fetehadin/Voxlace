@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-router'
 import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
-import { remember, remembered } from '../lib/storage'
+import { useThreads } from '../api/threads'
+import type { Notifications } from '../api/types'
+import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
+import { iconButtonSm, navItem, navItemOn } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { LABEL, PLATFORMS } from '../lib/platforms'
 import { applyTheme, nextTheme, savedTheme, type Theme } from '../lib/theme'
 import { StrengthRing } from './StrengthRing'
 import { ChatList } from './ChatList'
 import { Icon, type IconName } from './Icon'
-import { needsAction, NotificationsPanel } from './NotificationsPanel'
+import { needsAction, NotificationsPanel, useUnreadAttention } from './NotificationsPanel'
 import { PlatformMark } from './PlatformMark'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from './ui/sheet'
 import { LogoMark, Wordmark } from './Logo'
@@ -25,6 +28,10 @@ const THEME_ICON: Record<Theme, IconName> = { light: 'moon', dark: 'sun' }
 const NEXT: Record<Theme, Theme> = { light: 'dark', dark: 'light' }
 const COLLAPSED_KEY = 'voxlace-sidebar-collapsed'
 const DRAFTS_OPEN_KEY = 'voxlace-drafts-open'
+const CHATS_OPEN_KEY = 'voxlace-chats-open'
+const WIDTH_KEY = 'voxlace-sidebar-width'
+/** The sidebar's width range when you drag its edge; dragging past MIN collapses it. */
+export const SIDEBAR = { min: 208, max: 420, initial: 260, rail: 64, collapseBelow: 160 }
 const TZ_SENT_KEY = 'voxlace-timezone-sent'
 
 /**
@@ -37,6 +44,7 @@ const TZ_SENT_KEY = 'voxlace-timezone-sent'
 export function AppShell() {
   const [theme, setTheme] = useState<Theme | null>(savedTheme)
   const [collapsed, setCollapsed] = useState(() => remembered(COLLAPSED_KEY, false))
+  const [width, setWidth] = useState(() => clampWidth(rememberedNumber(WIDTH_KEY, SIDEBAR.initial)))
   const me = useMe()
   const notifications = useNotifications().data
   const count = needsAction(notifications)
@@ -73,7 +81,7 @@ export function AppShell() {
         onClick={() => setGoOpen(true)}
         aria-label="Go to anything"
         aria-keyshortcuts="Control+K Meta+K"
-        className="grid size-9 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
+        className={iconButtonSm}
       >
         <Icon name="search" />
       </button>
@@ -89,12 +97,7 @@ export function AppShell() {
 
   const themeButton = (
     <Tooltip content={themeLabel}>
-      <button
-        type="button"
-        onClick={switchTheme}
-        aria-label={themeLabel}
-        className="grid size-9 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
-      >
+      <button type="button" onClick={switchTheme} aria-label={themeLabel} className={iconButtonSm}>
         <Icon name={THEME_ICON[current]} />
       </button>
     </Tooltip>
@@ -102,10 +105,9 @@ export function AppShell() {
 
   return (
     <div
-      className={cn(
-        'min-h-screen md:grid',
-        collapsed ? 'md:grid-cols-[88px_minmax(0,1fr)]' : 'md:grid-cols-[284px_minmax(0,1fr)]',
-      )}
+      className="min-h-screen md:grid"
+      // The width is yours (drag the sidebar's edge), so it can't be a fixed class.
+      style={{ gridTemplateColumns: `${collapsed ? SIDEBAR.rail : width}px minmax(0, 1fr)` }}
     >
       {/* Keyboard users jump past the sidebar (WCAG 2.4.1). */}
       <a
@@ -114,9 +116,20 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      {/* A floating panel with rounded corners on the page, open or as an icon rail. */}
-      <aside className="sticky top-0 hidden h-screen bg-paper p-3 md:block">
-        <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-sidebar shadow-composer">
+      {/* Flush with the page's edge, square corners (owner, 30 Nov 2026); drag its right edge
+          to make it wider or narrower. */}
+      <aside className="sticky top-0 hidden h-screen border-r border-line bg-sidebar md:block">
+        {!collapsed && (
+          <Resizer
+            width={width}
+            onWidth={setWidth}
+            onCollapse={() => {
+              remember(COLLAPSED_KEY, true)
+              setCollapsed(true)
+            }}
+          />
+        )}
+        <div className="flex h-full flex-col overflow-hidden">
           <div
             className={cn(
               'flex items-center border-b border-line px-3 py-3',
@@ -127,23 +140,38 @@ export function AppShell() {
               {collapsed ? <LogoMark className="size-6" /> : <Wordmark className="h-6 w-auto" />}
             </span>
             <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
-              {count > 0 && <Bell count={count} />}
+              {count > 0 && <Bell notifications={notifications} />}
               {goButton}
               {themeButton}
             </div>
           </div>
 
+          {/* Workspace on top, fixed, so the places never move; the chat history fills the
+              rest and scrolls on its own (DESIGN.md §2, 30 Nov 2026). */}
           <nav
             aria-label="Main"
             className={cn(
-              'flex min-h-0 flex-1 flex-col gap-1 px-2 py-3',
+              'flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-3',
               collapsed && 'items-center',
             )}
           >
-            <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} end />
-            {!collapsed && <ChatList />}
-            <DraftsGroup collapsed={collapsed} />
-            <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
+            {!collapsed && (
+              <h2 className="px-2.5 pb-1 text-xs font-semibold text-muted">Workspace</h2>
+            )}
+            <ul className={cn('flex flex-none flex-col gap-0.5', collapsed && 'items-center')}>
+              <li>
+                <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
+              </li>
+              <li>
+                <ChatsGroup collapsed={collapsed} />
+              </li>
+              <li>
+                <DraftsGroup collapsed={collapsed} />
+              </li>
+              <li>
+                <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
+              </li>
+            </ul>
           </nav>
 
           <div
@@ -180,7 +208,7 @@ export function AppShell() {
                 onClick={toggleCollapsed}
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="grid size-9 flex-none place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
+                className={iconButtonSm}
               >
                 <Icon name={collapsed ? 'expand' : 'collapse'} />
               </button>
@@ -193,7 +221,7 @@ export function AppShell() {
       <header className="sticky top-0 z-10 flex items-center justify-between bg-paper px-4 py-2 md:hidden">
         <Wordmark className="h-5 w-auto text-ink" />
         <div className="flex items-center gap-1">
-          {count > 0 && <Bell count={count} />}
+          {count > 0 && <Bell notifications={notifications} />}
           {goButton}
           {themeButton}
         </div>
@@ -239,34 +267,34 @@ function useSendTimezoneOnce(userId: string | undefined, saved: string | undefin
   }, [userId, saved])
 }
 
+/**
+ * A sidebar place. `action` (New chat) is something you do, not where you are, so it never
+ * shows as the current page.
+ */
 function NavItem({
   to,
   icon,
   label,
   collapsed,
-  end = false,
+  action = false,
 }: {
   to: string
   icon: IconName
   label: string
   collapsed: boolean
-  end?: boolean
+  action?: boolean
 }) {
   return (
     <Tip content={label} show={collapsed}>
       <NavLink
         to={to}
-        end={end}
+        end={action}
         className={({ isActive }) =>
-          cn(
-            'flex min-h-10 flex-none items-center gap-3 rounded-control text-md text-ink transition-colors duration-(--duration) ease-(--ease)',
-            collapsed ? 'size-10 justify-center' : 'px-3',
-            isActive ? 'bg-sunken' : 'hover:bg-sunken',
-          )
+          cn(navItem, collapsed && 'size-10 justify-center px-0', isActive && !action && navItemOn)
         }
       >
-        <Icon name={icon} />
-        <span className={collapsed ? 'sr-only' : ''}>{label}</span>
+        <Icon name={icon} className="size-[18px] flex-none" />
+        <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
       </NavLink>
     </Tip>
   )
@@ -281,12 +309,9 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
       <Tooltip content="Drafts" side="right">
         <NavLink
           to="/drafts/x"
-          className={cn(
-            'flex size-10 flex-none items-center justify-center rounded-control',
-            onDrafts ? 'bg-sunken' : 'hover:bg-sunken',
-          )}
+          className={cn(navItem, 'size-10 justify-center px-0', onDrafts && navItemOn)}
         >
-          <Icon name="drafts" />
+          <Icon name="drafts" className="size-[18px] flex-none" />
           <span className="sr-only">Drafts</span>
         </NavLink>
       </Tooltip>
@@ -301,16 +326,17 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
           remember(DRAFTS_OPEN_KEY, !open)
           setOpen(!open)
         }}
-        className={cn(
-          'flex min-h-10 w-full items-center gap-3 rounded-control px-3 text-md hover:bg-sunken',
-        )}
+        className={cn(navItem, onDrafts && !open && navItemOn)}
       >
-        <Icon name="drafts" />
+        <Icon name="drafts" className="size-[18px] flex-none" />
         Drafts
         <Icon name={open ? 'chevron-down' : 'chevron-right'} className="ml-auto size-4" />
       </button>
       {open && (
-        <ul id="drafts-platforms" className="mt-1 ml-5 flex gap-1 border-l border-line pl-3">
+        <ul
+          id="drafts-platforms"
+          className="mt-0.5 mb-1 ml-[19px] flex gap-1 border-l border-line pl-2"
+        >
           {PLATFORMS.map((p) => (
             <li key={p}>
               <Tooltip content={LABEL[p]}>
@@ -318,7 +344,7 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
                   to={`/drafts/${p}`}
                   className={({ isActive }) =>
                     cn(
-                      'grid size-10 place-items-center rounded-control transition-colors duration-(--duration) ease-(--ease)',
+                      'grid size-9 place-items-center rounded-control transition-colors duration-(--duration) ease-(--ease)',
                       isActive ? 'bg-sunken' : 'hover:bg-sunken',
                     )
                   }
@@ -336,29 +362,191 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
   )
 }
 
+const clampWidth = (w: number) =>
+  Math.min(SIDEBAR.max, Math.max(SIDEBAR.min, Number.isFinite(w) ? w : SIDEBAR.initial))
+
+/**
+ * The sidebar's right edge, a separator you drag (or move with the arrow keys) to set its
+ * width between SIDEBAR.min and .max. Dragging well past the minimum collapses it to the rail;
+ * a double-click puts it back to the usual width. The width is remembered per browser.
+ */
+function Resizer({
+  width,
+  onWidth,
+  onCollapse,
+}: {
+  width: number
+  onWidth: (w: number) => void
+  onCollapse: () => void
+}) {
+  const [dragging, setDragging] = useState(false)
+  const last = useRef(width)
+  last.current = width
+  const set = (w: number) => {
+    const next = clampWidth(w)
+    onWidth(next)
+    rememberNumber(WIDTH_KEY, next)
+  }
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      aria-valuenow={width}
+      aria-valuemin={SIDEBAR.min}
+      aria-valuemax={SIDEBAR.max}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+        setDragging(true)
+      }}
+      onPointerMove={(e) => {
+        if (!dragging) return
+        // The sidebar starts at the window's left edge, so the pointer's x is its width.
+        if (e.clientX >= SIDEBAR.collapseBelow) onWidth(clampWidth(e.clientX))
+      }}
+      onPointerUp={(e) => {
+        if (!dragging) return
+        setDragging(false)
+        if (e.clientX < SIDEBAR.collapseBelow) onCollapse()
+        else set(e.clientX)
+      }}
+      onDoubleClick={() => set(SIDEBAR.initial)}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 48 : 16
+        const to: Record<string, number> = {
+          ArrowLeft: last.current - step,
+          ArrowRight: last.current + step,
+          Home: SIDEBAR.min,
+          End: SIDEBAR.max,
+        }
+        if (!(e.key in to)) return
+        e.preventDefault()
+        set(to[e.key])
+      }}
+      className={cn(
+        'group absolute inset-y-0 -right-1.5 z-30 w-3 cursor-col-resize touch-none outline-none',
+        dragging && 'select-none',
+      )}
+    >
+      {/* A hairline that thickens on hover, drag and keyboard focus. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 transition-colors duration-(--duration) ease-(--ease) group-hover:bg-edge group-focus-visible:bg-ink',
+          dragging && 'bg-ink',
+        )}
+      />
+    </div>
+  )
+}
+
+/**
+ * Chats opens to your recent chats (owner, 30 Nov 2026): a chat you just started shows up at
+ * once. The row refreshes the list on hover; All chats and Archived are at its end.
+ */
+function ChatsGroup({ collapsed }: { collapsed: boolean }) {
+  const path = useLocation().pathname
+  const onChats = path === '/chats' || path.startsWith('/chat/')
+  const [open, setOpen] = useState(() => remembered(CHATS_OPEN_KEY, true))
+  const list = useThreads()
+  if (collapsed)
+    return (
+      <Tooltip content="Chats" side="right">
+        <NavLink
+          to="/chats"
+          className={cn(navItem, 'size-10 justify-center px-0', onChats && navItemOn)}
+        >
+          <Icon name="chat" className="size-[18px] flex-none" />
+          <span className="sr-only">Chats</span>
+        </NavLink>
+      </Tooltip>
+    )
+  return (
+    <div className="flex-none">
+      <div className="group/chats relative">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="chats-recent"
+          onClick={() => {
+            remember(CHATS_OPEN_KEY, !open)
+            setOpen(!open)
+          }}
+          className={cn(navItem, 'pr-16', path === '/chats' && navItemOn)}
+        >
+          <Icon name="chat" className="size-[18px] flex-none" />
+          Chats
+          <Icon
+            name={open ? 'chevron-down' : 'chevron-right'}
+            className="absolute right-2.5 size-4"
+          />
+        </button>
+        <Tooltip content="Refresh chats">
+          <button
+            type="button"
+            aria-label="Refresh chats"
+            onClick={() => void list.refetch()}
+            className={cn(
+              iconButtonSm,
+              'absolute top-0.5 right-8 size-8 opacity-0 group-hover/chats:opacity-100 focus-visible:opacity-100',
+              list.isFetching && 'animate-spin',
+            )}
+          >
+            <Icon name="refresh" className="size-4" />
+          </button>
+        </Tooltip>
+      </div>
+      {open && <ChatList id="chats-recent" />}
+    </div>
+  )
+}
+
 /** Notifications and missed posts live behind a bell (DESIGN.md §2). */
-function Bell({ count, className }: { count: number; className?: string }) {
-  const label = count === 1 ? '1 thing needs you' : `${count} things need you`
+function Bell({ notifications, className }: { notifications?: Notifications; className?: string }) {
+  // The number is what needs you and you haven't read (this browser); the bell itself stays
+  // while anything needs you, so a read item is never out of reach (DESIGN.md §2).
+  const unread = useUnreadAttention(notifications)
+  const label = !unread
+    ? 'Notifications'
+    : unread === 1
+      ? '1 thing needs you'
+      : `${unread} things need you`
   return (
     <Sheet>
       <SheetTrigger
         aria-label={label}
         className={cn(
-          'relative grid size-9 place-items-center rounded-control text-signal hover:bg-sunken',
+          'relative grid size-9 place-items-center rounded-control text-ink hover:bg-sunken',
           className,
         )}
       >
         <Icon name="bell" />
-        {/* The signal fill with --on-primary text: 5.8:1 light, 8.3:1 dark (DESIGN.md §5). */}
-        <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-signal px-1 text-xs leading-4 font-semibold text-on-primary">
-          {count}
-        </span>
+        {/* Neutral, never amber (owner, 30 Nov 2026): white on black in light, black on white in dark. */}
+        {unread > 0 && (
+          <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-xs leading-4 font-semibold text-on-primary">
+            {unread}
+          </span>
+        )}
       </SheetTrigger>
-      <SheetContent className="w-[min(100%,340px)] overflow-y-auto p-4">
-        <SheetTitle className="text-xl tracking-tight">Notifications</SheetTitle>
-        <SheetDescription className="sr-only">
-          Posts due now, missed posts and today's check-in.
-        </SheetDescription>
+      {/* Full width on a phone, 360px from 640px up (DESIGN.md §2, 30 Nov 2026). */}
+      <SheetContent
+        className="w-full gap-0 p-0 outline-none sm:w-[360px] sm:max-w-none"
+        // Focus the panel, not its first button: a tooltip on Send now would cover the
+        // first card's time. Tab then goes into the cards.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+      >
+        <div className="flex items-center gap-2.5 px-4 pt-4 pb-2.5 pr-12">
+          <Icon name="bell" className="size-5" />
+          <SheetTitle className="text-xl tracking-tight">Notifications</SheetTitle>
+          <SheetDescription className="sr-only">
+            Posts that need you, what's coming up and what went out.
+          </SheetDescription>
+        </div>
         <NotificationsPanel />
       </SheetContent>
     </Sheet>
@@ -375,7 +563,9 @@ function MobileTabs() {
   const path = useLocation().pathname
   // Drafts covers every platform's page; Chat covers New chat and every thread.
   const active = (label: string) =>
-    label === 'Drafts' ? path.startsWith('/drafts') : label === 'Chat' && path.startsWith('/chat/')
+    label === 'Drafts'
+      ? path.startsWith('/drafts')
+      : label === 'Chat' && (path.startsWith('/chat/') || path === '/chats')
   return (
     <nav
       aria-label="Main"

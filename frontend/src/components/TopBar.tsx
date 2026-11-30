@@ -1,7 +1,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useState,
   type Dispatch,
   type ReactNode,
@@ -53,28 +52,16 @@ function useChatTitle(path?: string): string {
 /**
  * The fixed 64px bar at the top of the content column on wide screens, like claude.ai's.
  * Each page puts its bold heading and controls into it with <PageBar>; a chat shows its
- * title (`path`: the page behind Profile while it is open). It blends into the page at the top and shows a hairline once something has
- * scrolled under it. Phones have their own header in AppShell.
+ * title (`path`: the page behind Profile while it is open). It never draws a line under
+ * itself (owner, 30 Nov 2026): the page scrolls under it. Phones have their own header in AppShell.
  */
 export function TopBar({ path }: { path?: string }) {
   const setSlot = useContext(SlotContext)?.[1]
   const chatTitle = useChatTitle(path)
-  const [scrolled, setScrolled] = useState(false)
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
   return (
     <div
       data-testid="top-bar"
-      className={cn(
-        'sticky top-0 z-20 hidden h-16 items-center border-b bg-paper transition-colors duration-(--duration) ease-(--ease) md:flex',
-        scrolled ? 'border-line' : 'border-transparent',
-      )}
+      className={cn('sticky top-0 z-20 hidden h-16 items-center bg-paper md:flex')}
     >
       {chatTitle && <p className="min-w-0 truncate px-8 text-sm text-ink">{chatTitle}</p>}
       <div ref={setSlot} className="flex min-w-0 flex-1 items-center" />

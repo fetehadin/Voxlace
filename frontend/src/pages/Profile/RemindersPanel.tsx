@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed } from '../../components/StatusPill'
 import { useReminders, useSaveReminders } from '../../api/me'
 import type { Reminders } from '../../api/types'
 import { Chip } from './Chip'
@@ -14,12 +16,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] // 0 = Monday (do
 export function RemindersPanel() {
   const reminders = useReminders()
   if (reminders.isPending) return <PanelSkeleton />
-  if (reminders.isError)
-    return (
-      <p role="alert" className="mt-4 text-danger">
-        {reminders.error.message}
-      </p>
-    )
+  if (reminders.isError) return <ErrorNote className="mt-4">{reminders.error.message}</ErrorNote>
   return <RemindersForm initial={reminders.data} />
 }
 
@@ -90,11 +87,7 @@ function RemindersForm({ initial }: { initial: Reminders }) {
       {r.enabled && !r.days.length && (
         <p className="text-sm text-muted">Pick at least one day, or turn reminders off.</p>
       )}
-      {save.isError && (
-        <p role="alert" className="text-sm text-danger">
-          {save.error.message}
-        </p>
-      )}
+      {save.isError && <ErrorNote>{save.error.message}</ErrorNote>}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
@@ -104,7 +97,7 @@ function RemindersForm({ initial }: { initial: Reminders }) {
           {save.isPending ? 'Saving…' : 'Save reminders'}
         </button>
         <p role="status" className="text-sm text-muted">
-          {saved && 'Saved.'}
+          {saved && <Confirmed>Saved.</Confirmed>}
         </p>
       </div>
     </form>

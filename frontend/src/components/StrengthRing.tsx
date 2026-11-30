@@ -13,7 +13,7 @@ export function StrengthRing({ children }: { children: React.ReactNode }) {
   return (
     <span className="relative grid size-10 flex-none place-items-center">
       <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="2.5" className="stroke-line" />
+        <circle cx="20" cy="20" r={r} fill="none" strokeWidth="2.5" className="stroke-edge/35" />
         <circle
           cx="20"
           cy="20"

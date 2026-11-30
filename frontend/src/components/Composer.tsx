@@ -5,6 +5,7 @@ import { iconButton } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { Icon } from './Icon'
 import { PlatformMark } from './PlatformMark'
+import { Spinner } from './Spinner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Kbd, Tooltip } from './ui/tooltip'
 
@@ -34,6 +35,9 @@ export function Composer({
   id,
   menu = 'above',
   maxLength,
+  showSendLabel = false,
+  shortSendLabel,
+  footer,
 }: {
   /** The box's accessible name; render a visible label elsewhere with htmlFor={id}. */
   label?: string
@@ -56,6 +60,12 @@ export function Composer({
   menu?: 'above' | 'below'
   /** The longest text the API accepts, so a long paste stops here instead of failing later. */
   maxLength?: number
+  /** Show the send label on the button (the new chat's "Write 2 drafts"), not only an arrow. */
+  showSendLabel?: boolean
+  /** The button's text on phones, where the full label doesn't fit; must be part of it. */
+  shortSendLabel?: string
+  /** A quiet line under the box, inside its frame: what Enter will do. */
+  footer?: ReactNode
 }) {
   const ownId = useId()
   const boxId = id ?? ownId
@@ -192,6 +202,42 @@ export function Composer({
                   <Icon name="stop" className="size-4 fill-current" />
                 </button>
               </Tooltip>
+            ) : showSendLabel ? (
+              // The new chat's main action says what it writes; aria-disabled (not disabled)
+              // keeps it focusable, so its tooltip still explains Enter.
+              <Tooltip
+                content={
+                  <>
+                    {sendLabel}
+                    <Kbd>Enter</Kbd>
+                  </>
+                }
+              >
+                <button
+                  type="submit"
+                  aria-label={shortSendLabel ? sendLabel : undefined}
+                  aria-disabled={!canSubmit || busy}
+                  aria-busy={busy}
+                  className={cn(
+                    'inline-flex min-h-10 flex-none items-center gap-2 rounded-full bg-primary pr-3 pl-4 text-sm font-semibold text-on-primary transition-opacity duration-(--duration) ease-(--ease) hover:opacity-90',
+                    (!canSubmit || busy) && 'cursor-not-allowed opacity-40 hover:opacity-40',
+                  )}
+                >
+                  {shortSendLabel ? (
+                    <>
+                      <span aria-hidden="true" className="sm:hidden">
+                        {shortSendLabel}
+                      </span>
+                      <span aria-hidden="true" className="hidden sm:inline">
+                        {sendLabel}
+                      </span>
+                    </>
+                  ) : (
+                    sendLabel
+                  )}
+                  {busy ? <Spinner /> : <Icon name="arrow-up" className="size-4" />}
+                </button>
+              </Tooltip>
             ) : (
               <Tooltip
                 content={
@@ -216,6 +262,7 @@ export function Composer({
             )}
           </div>
         </div>
+        {footer && <div className="px-2 pt-1 pb-0.5 text-xs text-muted">{footer}</div>}
       </form>
     </div>
   )
@@ -242,12 +289,20 @@ export function PlatformChips({
               aria-pressed={on}
               aria-label={LABEL[p]}
               onClick={() => onChange(on ? value.filter((x) => x !== p) : [...value, p])}
+              // The fade sits on the logo, not the button: a filter on the button would fade
+              // its focus ring too.
               className={cn(
-                'relative grid size-9 place-items-center rounded-full transition-[opacity,filter] duration-(--duration) ease-(--ease) hover:bg-sunken',
-                on ? 'opacity-100' : 'opacity-40 grayscale hover:opacity-80',
+                'group relative grid size-9 place-items-center rounded-full transition-colors duration-(--duration) ease-(--ease)',
+                on ? 'bg-sunken' : 'hover:bg-sunken',
               )}
             >
-              <PlatformMark platform={p} className="size-5" />
+              <PlatformMark
+                platform={p}
+                className={cn(
+                  'size-5 transition-[opacity,filter] duration-(--duration) ease-(--ease)',
+                  on ? 'opacity-100' : 'opacity-40 grayscale group-hover:opacity-80',
+                )}
+              />
               <span
                 aria-hidden="true"
                 className={cn(

@@ -23,20 +23,23 @@ AI's mark only. No gradients, no decoration without a job.
 
 | Role | Token | Light | Dark |
 |---|---|---|---|
-| Page | `--paper` | #FFFFFF | #0A0A0A |
-| Cards | `--surface` | #FFFFFF | #0A0A0A |
-| Sidebar, tab bar | `--sidebar` | #F9F9F9 | #000000 |
-| User's bubble | `--bubble` | #F4F4F4 | #1F1F1F |
-| Composer | `--composer` | #FFFFFF | #171717 |
-| Hover, chips, current item | `--sunken` | #ECECEC | #1C1C1C |
-| Dividers | `--line` | #E5E5E5 | #262626 |
-| Input and button outlines (≥3:1) | `--edge` | #8F8F8F | #8E8E8E |
-| Text | `--ink` | #0D0D0D | #ECECEC |
-| Secondary text | `--ink-2` (`text-muted`) | #5D5D5D | #A3A3A3 |
-| Primary button | `--primary` / `--on-primary` | #0D0D0D / #FFF | #FFF / #0D0D0D |
-| AI mark, links, focus | `--thread` | #2B6B5B | #72C4AE |
-| Warning | `--signal` | #8F5508 | #E3A64C |
-| Error | `--danger` | #B42318 | #F2806F |
+| Page | `--paper` | #FFFFFF | #191817 |
+| Cards | `--surface` | #FFFFFF | #191817 |
+| Sidebar, tab bar | `--sidebar` | #F8F8F7 | #201F1D |
+| User's bubble | `--bubble` | #F4F3F1 | #2B2926 |
+| Composer | `--composer` | #FFFFFF | #1F1E1C |
+| Hover, chips, current item | `--sunken` | #EDECE9 | #2B2926 |
+| Dividers | `--line` | #EAE9E6 | #302E2B |
+| Input and button outlines (≥3:1) | `--edge` | #878580 | #8E8A84 |
+| Text | `--ink` | #171717 | #EDEBE7 |
+| Secondary text | `--ink-2` (`text-muted`) | #5E5C58 | #A9A59F |
+| Primary button | `--primary` / `--on-primary` | #171717 / #FFF | #F5F3EF / #171717 |
+| AI mark, links | `--thread` | #2B6B5B | #72C4AE |
+| Warning (text colour, never amber) | `--signal` | #171717 | #EDEBE7 |
+| Error | `--danger` | #B42318 | #F87171 |
+| Error box background | `--danger-soft` | #FEE4E2 | #3A1D1B |
+| Sending, success (text) | `--success` | #166534 | #86EFAC |
+| Sending, success (fill) | `--success-soft` | #DCFCE7 | #163B25 |
 
 All text pairs meet WCAG AA (measured in DESIGN.md §5).
 
@@ -56,6 +59,7 @@ Controls are 40px with a mouse and **44px on touch** (global rule in index.css).
 | Recipe | Use |
 |---|---|
 | `primary` | The one main action on a screen |
+| `send` | Send now / Post to Telegram now / Retry: light green |
 | `secondary` | Other actions (outlined pill) |
 | `ghost` | Low emphasis, text only |
 | `iconButton` | Icon-only; needs `aria-label` and a `Tooltip` |

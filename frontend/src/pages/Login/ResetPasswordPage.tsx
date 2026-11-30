@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { authMessage, supabase } from '../../lib/auth'
 import { Splash } from '../../components/Splash'
@@ -44,9 +45,9 @@ export function ResetPasswordPage() {
     >
       {!ready ? (
         <>
-          <p role="alert" className="text-center text-danger">
+          <ErrorNote className="text-center">
             This reset link has expired or was already used.
-          </p>
+          </ErrorNote>
           <Link to="/login" className={`${authPrimary} mt-8`}>
             Ask for a new link
           </Link>
@@ -76,11 +77,7 @@ export function ResetPasswordPage() {
           <p id="new-password-help" className="mt-2 text-xs text-muted">
             At least 8 characters.
           </p>
-          {error && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
           <button type="submit" disabled={busy} className={`${authPrimary} mt-6`}>
             {busy ? 'One moment…' : 'Save password and continue'}
           </button>

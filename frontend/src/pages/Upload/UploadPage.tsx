@@ -1,4 +1,5 @@
 import { useState, type DragEvent } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
 import { useCreateImport, useImport } from '../../api/imports'
 import type { ImportJob, Platform, SkipReason } from '../../api/types'
@@ -138,15 +139,11 @@ export function UploadPage() {
         />
 
         {tooBig && (
-          <p role="alert" className="mt-3 text-sm text-danger">
+          <ErrorNote className="mt-3">
             This file is larger than 64 MB. Export without photos and videos, or one channel only.
-          </p>
+          </ErrorNote>
         )}
-        {create.isError && (
-          <p role="alert" className="mt-3 text-sm text-danger">
-            {create.error.message}
-          </p>
-        )}
+        {create.isError && <ErrorNote className="mt-3">{create.error.message}</ErrorNote>}
 
         <button
           type="submit"

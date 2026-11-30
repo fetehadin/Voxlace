@@ -121,3 +121,23 @@ export function localToUtc(day: string, time: string, timeZone?: string): string
   at = naive - offsetMinutes(new Date(at), timeZone) * 60_000
   return new Date(at).toISOString()
 }
+
+/**
+ * When a chat or draft was last touched, as short as it can be on the user's clock: "14:32"
+ * today, "Yesterday", "Mon" within the week, "12 Nov" this year, "12 Nov 2025" before. An
+ * unknown or bad time gives "".
+ */
+export function formatEdited(iso: string, timeZone?: string, now = new Date()): string {
+  const when = new Date(iso)
+  if (!iso || Number.isNaN(when.getTime())) return ''
+  const day = dateIn(when, timeZone)
+  const today = dateIn(now, timeZone)
+  const fmt = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-GB', { ...o, timeZone }).format(when)
+  if (day === today) return fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const days = Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000)
+  if (days === 1) return 'Yesterday'
+  if (days > 1 && days < 7) return fmt({ weekday: 'short' })
+  if (day.slice(0, 4) === today.slice(0, 4)) return fmt({ day: 'numeric', month: 'short' })
+  return fmt({ day: 'numeric', month: 'short', year: 'numeric' })
+}

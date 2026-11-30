@@ -38,6 +38,7 @@ export function CommandBar({
     const go = (path: string) => () => navigate(path)
     return [
       { id: 'new', label: 'New chat', group: 'Go to', icon: 'plus', run: go('/') },
+      { id: 'chats', label: 'All chats', group: 'Go to', icon: 'chat', run: go('/chats') },
       { id: 'dx', label: 'X drafts', group: 'Go to', icon: 'drafts', run: go('/drafts/x') },
       {
         id: 'dl',

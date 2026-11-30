@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { primary, secondary } from '../../lib/ui'
 import { useNavigate } from 'react-router'
 import { useMe } from '../../api/me'
 import { api, json } from '../../api/client'
@@ -29,9 +31,6 @@ const STEPS = ['Platforms', 'About you', 'Audience', 'Your posts'] as const
 
 const input =
   'mt-1 block min-h-10 w-full rounded-control border border-edge bg-surface px-3 text-sm'
-const primary =
-  'inline-flex min-h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted'
-const secondary = 'inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm'
 
 /**
  * First run (DESIGN.md §4.5, FR-33), after the invite and the privacy notice: pick platforms
@@ -236,11 +235,7 @@ export function WelcomePage() {
               onChange={(e) => setFocus(e.target.value)}
             />
           </label>
-          {profile.isError && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {profile.error.message}
-            </p>
-          )}
+          {profile.isError && <ErrorNote className="mt-4">{profile.error.message}</ErrorNote>}
           <div className="mt-8 flex gap-3">
             <button
               type="submit"
@@ -298,11 +293,7 @@ export function WelcomePage() {
               ? 'Yours, to start with. Like Africa/Addis_Ababa.'
               : "That isn't a time zone. Write it like Africa/Addis_Ababa or Europe/Berlin."}
           </p>
-          {error && (
-            <p role="alert" className="mt-4 text-sm text-danger">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
           <div className="mt-8 flex gap-3">
             <button type="submit" className={primary} disabled={!zoneOk || saving}>
               {saving ? 'Saving…' : 'Continue'}

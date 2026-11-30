@@ -1,4 +1,7 @@
 import { useState, type PointerEvent } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
+import { Confirmed } from '../../components/StatusPill'
+import { send } from '../../lib/ui'
 import { Link } from 'react-router'
 import type { usePatchAnyDraft } from '../../api/drafts'
 import { useTelegram } from '../../api/telegram'
@@ -59,7 +62,7 @@ export function StatusTag({
       : state === 'missed'
         ? (['alert', 'Missed', 'text-danger'] as const)
         : state === 'posted'
-          ? (['check', 'Posted', 'text-muted'] as const)
+          ? (['check', 'Posted', 'text-success'] as const)
           : (['refresh', 'Bot sends', 'text-muted'] as const)
   return (
     <span
@@ -299,12 +302,12 @@ export function ItemDetails({
         <HandOffPrompt hand={hand} />
       ) : (
         <>
-          {hand.failed && (
-            <p role="alert" className="text-danger">
-              {hand.failed}
+          {hand.failed && <ErrorNote>{hand.failed}</ErrorNote>}
+          {hand.note && (
+            <p>
+              <Confirmed>{hand.note}</Confirmed>
             </p>
           )}
-          {hand.note && <p className="text-muted">{hand.note}</p>}
           <div className="flex flex-wrap gap-2">
             {(state === 'due' || state === 'missed') && (
               <button
@@ -312,7 +315,7 @@ export function ItemDetails({
                 disabled={hand.posting}
                 onClick={() => void hand.post()}
                 title={hand.detail}
-                className="min-h-9 rounded-full bg-primary px-3 font-semibold text-on-primary"
+                className={cn(send, 'min-h-9 px-3')}
               >
                 {hand.posting ? 'Posting…' : hand.label}
               </button>
@@ -350,11 +353,7 @@ export function ItemDetails({
           </div>
         </>
       )}
-      {error && (
-        <p role="alert" className="text-danger">
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorNote>{error.message}</ErrorNote>}
     </div>
   )
 }

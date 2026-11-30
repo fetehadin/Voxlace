@@ -64,15 +64,14 @@ test('a chat shows its own title in the bar', async () => {
   expect(await screen.findByText('Finished the importer')).toBeInTheDocument()
 })
 
-test('a hairline shows only once the page has scrolled under the bar', () => {
+test('the bar never draws a line under itself, even once the page has scrolled (owner, 30 Nov 2026)', () => {
   renderAt('/profile')
   const bar = screen.getByTestId('top-bar')
-  expect(bar).toHaveClass('border-transparent')
   act(() => {
     window.scrollY = 120
     window.dispatchEvent(new Event('scroll'))
   })
-  expect(bar).toHaveClass('border-line')
+  expect(bar.className).not.toMatch(/border/)
   act(() => {
     window.scrollY = 0
     window.dispatchEvent(new Event('scroll'))

@@ -52,7 +52,7 @@ function renderAt(path: string) {
 
 test('a new account (no role yet) is not sent to a setup: it writes first (§4.5, 21 Nov 2026)', async () => {
   renderAt('/')
-  expect(await screen.findByText('What did you do today?')).toBeTruthy()
+  expect(await screen.findByText('Every day has a story.')).toBeTruthy()
   expect(screen.queryByText('Where do you post?')).toBeNull()
 })
 
@@ -69,7 +69,7 @@ test('an account that already has chats never sees the welcome', async () => {
     'GET /threads': () => ({ items: [{ id: 't1', title: 'Old chat' }] }),
   })
   renderAt('/')
-  expect(await screen.findByText('What did you do today?')).toBeTruthy()
+  expect(await screen.findByText('Every day has a story.')).toBeTruthy()
   expect(screen.queryByText('Where do you post?')).toBeNull()
 })
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { authMessage, supabase } from '../../lib/auth'
 import { AuthShell, authField, authPrimary, textLink } from './AuthShell'
@@ -196,11 +197,7 @@ export function LoginPage() {
             )}
           </>
         )}
-        {error && (
-          <p role="alert" className="mt-4 text-sm text-danger">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
         {unconfirmed && (
           <button
             type="button"

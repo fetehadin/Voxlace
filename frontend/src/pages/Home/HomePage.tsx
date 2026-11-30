@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { BuiltBy } from '../../components/BuiltBy'
 import { Link } from 'react-router'
 import { Wordmark } from '../../components/Logo'
 import { PlatformMark } from '../../components/PlatformMark'
@@ -195,6 +196,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
         <div className="mx-auto flex max-w-wide flex-wrap items-center gap-x-8 gap-y-3 px-5 py-8 text-sm text-muted md:px-8">
           <Wordmark className="h-5 w-auto text-ink" />
           <span>Drafts in your voice. You approve every post.</span>
+          <BuiltBy />
           <span className="flex gap-5 md:ml-auto">
             <Link to="/privacy" className="hover:text-ink">
               Privacy

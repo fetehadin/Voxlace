@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorNote } from '../../components/ErrorNote'
 import { useRedeemInvite } from '../../api/me'
 import { supabase } from '../../lib/auth'
 
@@ -30,11 +31,7 @@ export function InviteStep({ email }: { email: string }) {
           placeholder="VX-XXXXXX-XXXXXX"
           className="min-h-10 rounded-control border border-edge bg-surface px-3 uppercase"
         />
-        {redeem.isError && (
-          <p role="alert" className="text-sm text-danger">
-            {redeem.error.message}
-          </p>
-        )}
+        {redeem.isError && <ErrorNote>{redeem.error.message}</ErrorNote>}
         <button
           type="submit"
           disabled={!code.trim() || redeem.isPending}
