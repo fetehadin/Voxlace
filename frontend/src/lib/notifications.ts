@@ -71,7 +71,7 @@ export function lateness(scheduledFor: string | null, now: Date): string {
 
 /**
  * A planned time in words on the user's clock: "today at 15:00", "tomorrow at 09:00",
- * "on Wed at 16:49" within the week, "on 12 Dec at 10:00" after that.
+ * "Wed at 16:49" within the week, "12 Dec at 10:00" after that.
  */
 export function dayPhrase(iso: string, timeZone: string | undefined, now: Date): string {
   const when = new Date(iso)
@@ -84,8 +84,8 @@ export function dayPhrase(iso: string, timeZone: string | undefined, now: Date):
   )
   if (days === 0) return `today at ${time}`
   if (days === 1) return `tomorrow at ${time}`
-  if (days > 1 && days < 7) return `on ${fmt({ weekday: 'short' })} at ${time}`
-  return `on ${fmt({ day: 'numeric', month: 'short' })} at ${time}`
+  if (days > 1 && days < 7) return `${fmt({ weekday: 'short' })} at ${time}`
+  return `${fmt({ day: 'numeric', month: 'short' })} at ${time}`
 }
 
 /** The keys of everything that needs action: what the bell counts (reminder, missed, due). */

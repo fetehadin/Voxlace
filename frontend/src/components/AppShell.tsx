@@ -530,9 +530,9 @@ function Bell({ notifications, className }: { notifications?: Notifications; cla
           </span>
         )}
       </SheetTrigger>
-      {/* Full width on a phone, 420px from 640px up (DESIGN.md §2, 30 Nov 2026). */}
+      {/* Full width on a phone, 360px from 640px up (DESIGN.md §2, 30 Nov 2026). */}
       <SheetContent
-        className="w-full gap-0 p-0 outline-none sm:w-[420px] sm:max-w-none"
+        className="w-full gap-0 p-0 outline-none sm:w-[360px] sm:max-w-none"
         // Focus the panel, not its first button: a tooltip on Send now would cover the
         // first card's time. Tab then goes into the cards.
         onOpenAutoFocus={(e) => {
@@ -540,7 +540,7 @@ function Bell({ notifications, className }: { notifications?: Notifications; cla
           ;(e.currentTarget as HTMLElement).focus()
         }}
       >
-        <div className="flex items-center gap-3 px-5 pt-5 pb-3 pr-14">
+        <div className="flex items-center gap-2.5 px-4 pt-4 pb-2.5 pr-12">
           <Icon name="bell" className="size-5" />
           <SheetTitle className="text-xl tracking-tight">Notifications</SheetTitle>
           <SheetDescription className="sr-only">

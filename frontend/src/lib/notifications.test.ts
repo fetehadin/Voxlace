@@ -57,6 +57,6 @@ test('dayPhrase says when, in words, on the user’s clock', () => {
   expect(dayPhrase('2026-11-30T14:00:00Z', zone, now)).toBe('today at 17:00')
   // 22:30 UTC on the 30th is already 01:30 on 1 Dec in Addis.
   expect(dayPhrase('2026-11-30T22:30:00Z', zone, now)).toBe('tomorrow at 01:30')
-  expect(dayPhrase('2026-12-02T13:49:00Z', zone, now)).toBe('on Wed at 16:49')
-  expect(dayPhrase('2026-12-12T07:00:00Z', zone, now)).toBe('on 12 Dec at 10:00')
+  expect(dayPhrase('2026-12-02T13:49:00Z', zone, now)).toBe('Wed at 16:49')
+  expect(dayPhrase('2026-12-12T07:00:00Z', zone, now)).toBe('12 Dec at 10:00')
 })

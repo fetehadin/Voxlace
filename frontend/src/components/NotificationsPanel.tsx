@@ -98,8 +98,8 @@ export function NotificationsPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-5 py-3">
-        <div role="group" aria-label="Show" className="flex gap-1 rounded-full bg-sunken p-1">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+        <div role="group" aria-label="Show" className="flex gap-0.5 rounded-full bg-sunken p-0.5">
           {(
             [
               ['all', 'All', allKeys.length],
@@ -113,10 +113,8 @@ export function NotificationsPanel() {
               onClick={() => setView(id)}
               data-compact
               className={cn(
-                'inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-sm transition-colors duration-(--duration) ease-(--ease)',
-                view === id
-                  ? 'bg-surface font-semibold text-ink shadow-composer'
-                  : 'text-muted hover:text-ink',
+                'inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-xs transition-colors duration-(--duration) ease-(--ease)',
+                view === id ? 'bg-surface text-ink shadow-composer' : 'text-muted hover:text-ink',
               )}
             >
               {label} <span className="tabular-nums">({count})</span>
@@ -130,22 +128,22 @@ export function NotificationsPanel() {
             markRead(unreadKeys)
             setSaid('Marked everything as read.')
           }}
-          className={cn(ghost, 'ml-auto min-h-9 px-2.5 text-ink')}
+          className={cn(ghost, 'ml-auto min-h-8 px-2 text-xs text-ink')}
         >
-          <Icon name="check" className="size-4" />
+          <Icon name="check" className="size-3.5" />
           Mark all as read
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">
-        <p aria-live="polite" className={cn('mb-4 text-sm text-muted', !said && 'sr-only')}>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <p aria-live="polite" className={cn('mb-3 text-xs text-muted', !said && 'sr-only')}>
           {said}
         </p>
         {notifications.isPending ? (
           <div aria-busy="true" aria-label="Loading notifications" className="flex flex-col gap-3">
             {[0, 1].map((i) => (
-              <div key={i} className="flex gap-3 rounded-panel border border-line p-4">
-                <span className="size-9 flex-none rounded-full bg-sunken" />
+              <div key={i} className="flex gap-2.5 rounded-panel border border-line p-3">
+                <span className="size-7 flex-none rounded-full bg-sunken" />
                 <span className="flex-1">
                   <span className="block h-3 w-1/3 rounded-full bg-sunken" />
                   <span className="mt-3 block h-3 w-11/12 rounded-full bg-sunken" />
@@ -170,7 +168,7 @@ export function NotificationsPanel() {
             <span className="grid size-10 place-items-center rounded-full bg-sunken text-muted">
               <Icon name="check" />
             </span>
-            <p className="mt-4 font-semibold">
+            <p className="mt-3 text-sm">
               {view === 'unread' && allKeys.length ? 'Nothing unread' : "You're all caught up"}
             </p>
             <p className="mt-1 max-w-64 text-sm text-balance text-muted">
@@ -178,16 +176,16 @@ export function NotificationsPanel() {
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-7">
+          <div className="flex flex-col gap-5">
             {showReminder && (
               <Group id="notice-today" icon="chat" title="Today">
-                <li className="flex items-center gap-3 rounded-panel border border-line p-4 text-sm">
+                <li className="flex items-center gap-2.5 rounded-panel border border-line p-3 text-xs">
                   <p className="min-w-0 flex-1">You haven't written today's check-in.</p>
                   <SheetClose asChild>
                     <Link
                       to="/"
                       onClick={() => markRead([reminder])}
-                      className={cn(primary, 'min-h-9 px-3.5')}
+                      className={cn(primary, 'min-h-8 px-3 text-xs font-normal')}
                       data-button
                     >
                       Write it
@@ -243,14 +241,14 @@ export function NotificationsPanel() {
         )}
       </div>
 
-      <div className="border-t border-line px-3 py-2">
+      <div className="border-t border-line px-2 py-1.5">
         <SheetClose asChild>
           <Link
             to="/profile?tab=audience&section=reminders"
-            className={cn(ghost, 'w-full justify-start text-ink')}
+            className={cn(ghost, 'min-h-8 w-full justify-start text-xs text-ink')}
             data-button
           >
-            <Icon name="sliders" className="size-4" />
+            <Icon name="sliders" className="size-3.5" />
             Notification settings
           </Link>
         </SheetClose>
@@ -276,15 +274,13 @@ function Group({
 }) {
   return (
     <section aria-labelledby={id}>
-      <h3 id={id} className="flex items-center gap-2 text-sm font-semibold">
-        <Icon name={icon} className="size-4 text-muted" />
+      <h3 id={id} className="flex items-center gap-1.5 text-xs text-ink">
+        <Icon name={icon} className="size-3.5 text-muted" />
         {title}
-        {count !== undefined && (
-          <span className="font-normal text-muted tabular-nums">({count})</span>
-        )}
-        {hint && <span className="ml-auto text-xs font-normal text-muted">{hint}</span>}
+        {count !== undefined && <span className="text-muted tabular-nums">({count})</span>}
+        {hint && <span className="ml-auto text-muted">{hint}</span>}
       </h3>
-      <ul className="mt-3 flex flex-col gap-2.5">{children}</ul>
+      <ul className="mt-2 flex flex-col gap-2">{children}</ul>
     </section>
   )
 }

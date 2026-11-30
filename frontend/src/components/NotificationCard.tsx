@@ -38,7 +38,8 @@ const STATUS: Record<NoticeKind, { label: string; icon: IconName; className: str
   completed: { label: 'Posted', icon: 'check', className: 'bg-success-soft text-success' },
 }
 
-const button = 'min-h-9 px-3.5'
+// Compact (owner, 30 Nov 2026): small, never bold. Touch screens still get 44px (index.css).
+const button = 'min-h-8 px-3 text-xs font-normal'
 
 /**
  * One notification (DESIGN.md §2, FR-35, FR-36, FR-42; redesigned 30 Nov 2026 after the
@@ -78,30 +79,30 @@ export function NotificationCard({
   return (
     <li
       className={cn(
-        'relative rounded-panel border p-4 transition-colors duration-(--duration) ease-(--ease)',
+        'relative rounded-panel border p-3 transition-colors duration-(--duration) ease-(--ease)',
         kind === 'failed' ? 'border-danger/30 bg-danger/[0.04]' : 'border-line bg-surface',
       )}
     >
       {!read && (
         <span
           aria-hidden="true"
-          className="absolute top-[22px] left-1.5 size-1.5 rounded-full bg-primary"
+          className="absolute top-[18px] left-1 size-1.5 rounded-full bg-primary"
         />
       )}
-      <div className="flex gap-3">
-        <span className="grid size-9 flex-none place-items-center rounded-full bg-sunken">
-          <PlatformMark platform={draft.platform} className="size-[18px]" />
+      <div className="flex gap-2.5">
+        <span className="grid size-7 flex-none place-items-center rounded-full bg-sunken">
+          <PlatformMark platform={draft.platform} className="size-3.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex min-h-9 items-center gap-2 text-sm">
+          <div className="flex min-h-7 items-center gap-1.5 text-xs">
             <span className="min-w-0 truncate">
-              <span className="font-semibold">{LABEL[draft.platform]}</span>
+              <span className="text-ink">{LABEL[draft.platform]}</span>
               {when && <span className="text-muted tabular-nums"> · {when}</span>}
             </span>
             {!read && <span className="sr-only">Unread.</span>}
             <span
               className={cn(
-                'ml-auto inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs',
+                'ml-auto inline-flex flex-none items-center gap-1 rounded-full px-1.5 py-px text-[0.6875rem]',
                 status.className,
               )}
             >
@@ -110,8 +111,8 @@ export function NotificationCard({
             </span>
             <CardMenu draft={draft} kind={kind} read={read} noticeKey={key} onDone={onDone} />
           </div>
-          <p className="mt-1 line-clamp-2 font-semibold text-ink">{title}</p>
-          <p className="mt-1 text-sm text-muted">{sentence(draft, kind, now, zone)}</p>
+          <p className="mt-0.5 line-clamp-2 text-sm text-ink">{title}</p>
+          <p className="mt-0.5 text-xs text-muted">{sentence(draft, kind, now, zone)}</p>
         </div>
       </div>
       {/* The actions use the card's full width, so they fit one row on a phone. */}
@@ -120,7 +121,7 @@ export function NotificationCard({
           <OpenDraft draft={draft} label="View draft" onOpen={touch} />
         </div>
       ) : kind === 'upcoming' ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <SheetClose asChild>
             <Link
               to={draftLink(draft)}
@@ -177,7 +178,7 @@ function PostActions({
   if (hand.asked) return <HandOffPrompt hand={hand} className="mt-3" />
   return (
     <>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <Tooltip content={hand.detail}>
           <button
             type="button"
@@ -233,7 +234,7 @@ function CardMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`More for this ${LABEL[draft.platform]} notification`}
-          className="-mr-2 grid size-8 flex-none place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
+          className="-mr-1.5 grid size-7 flex-none place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
         >
           <Icon name="more" className="size-4" />
         </DropdownMenuTrigger>
@@ -345,11 +346,11 @@ function OpenDraft({
       <Link
         to={draftLink(draft)}
         onClick={onOpen}
-        className="inline-flex min-h-9 items-center gap-1 rounded-control text-sm text-ink underline-offset-4 hover:underline"
+        className="inline-flex min-h-8 items-center gap-1 rounded-control text-xs text-ink underline-offset-4 hover:underline"
         data-button
       >
         {label}
-        <Icon name="arrow-right" className="size-3.5" />
+        <Icon name="arrow-right" className="size-3" />
       </Link>
     </SheetClose>
   )
