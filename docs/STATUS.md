@@ -6,6 +6,36 @@ A running log so either of us can catch up: what was done, where, the result, an
 
 ---
 
+## 2026-11-27 to 11-30: chats, Amharic, pictures, Profile as settings, the new homepage (#103–#118)
+
+**Result: all merged and live.** Every PR here is merged to `main`. Pictures on the server (#109) were later replaced on 3 Dec by attachments that stay in the browser (#123, ADR 0003).
+
+| PR | What | Requirement |
+|---|---|---|
+| #103 | The logged-out homepage is prerendered into `dist/index.html` for Google's branding check | FR-37, FR-50 |
+| #104 | Rename, regenerate the title, pin, archive and delete a chat from the sidebar | FR-55 |
+| #105 | SRS: Amharic quality, "Write it in Amharic", and the blind test that picks the model | FR-56 |
+| #106 | Blind-test kit that picks the Amharic model and prompt | FR-56 |
+| #107 | ADR 0002 and FR-58: pictures on a draft until it is posted | FR-58 |
+| #108 | Hand edits save on approved posts, copy in the card bar, one-border focus, a ready alert when drafts finish | FR-10, FR-46 |
+| #109 | Pictures on a draft: backend and the bot's album | FR-58 |
+| #111 | Profile as a settings sidebar, a centred opening screen, a calm can't-open screen, neutral focus, copy on drafts | FR-53, FR-10 |
+| #112 | The calendar week fits the screen, the whole day at once, one-line cards | FR-13 |
+| #113 | A fixed top bar that names the page, a hairline once scrolled, no overscroll bounce | FR-50 |
+| #114 | One settings panel, a compact grouped list, placeholder bars while loading | FR-53 |
+| #115 | Each page's heading and controls live in the top bar, said once | FR-50 |
+| #116 | Profile floats as a settings window over the page you were on | FR-53 |
+| #117 | A product-tour homepage led by the motto; the guest box moves to `/try` | FR-50, FR-47 |
+| #118 | Workspace, sidebar and notification center redesign; colour by meaning; `/chats` page (Nezira) | FR-50 |
+
+**Tests at the end of the run** (#118): frontend 51 files, 327 tests, plus lint and build.
+
+**Still open:**
+- #109 noted two flaky checks in `test_guest.py` (an order check that sometimes flips, and a login check that needs `APP_ENV=test`).
+- Notification read/unread is kept in the browser only (#118).
+
+---
+
 ## 2026-11-24: UI/UX polish pass from the refinement brief (#84–#92)
 
 **Result: 9 PRs open, none merged yet.** All eight branches merge cleanly together; on the combined code the frontend has 39 test files, 252 tests passing, plus typecheck, lint and build. Merge in this order (later ones contain earlier ones): **#84**, **#85 → #89 → #90**, **#86 → #87 → #88**, **#91**, **#92**.
