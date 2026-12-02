@@ -290,7 +290,8 @@ Each is small. They're listed here instead of being fixed, to keep every PR to i
   - Backfilled thread titles are cut at 80 characters, but the app cuts at 60.
 
 **Docs**
-- NFR-14 kept its id but changed meaning. FR-41 still mentions "the editor". FR-45 doesn't state its gap numbers.
+- NFR-14 kept its id but changed meaning.
+- Done on 2 Dec: FR-45 now states its gap numbers (2 h X, 3 h Telegram, 4 h LinkedIn, matching `GAP` in `scheduling.py`). FR-41 no longer mentions "the editor" since its 19 Nov rewrite.
 
 **Local setup**
 - Done on 2 Nov (#53): backend tests now always use `<your database>_test` on the same server, created on the first run. Your dev database and its real posts are never touched.
