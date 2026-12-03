@@ -203,6 +203,7 @@ Everything the user told Voxlace (FR-17, FR-18, FR-24, FR-33, FR-44). Created wi
   "focus": "", "goal": "", "topics": "Python, AI", "audience": "Ethiopian devs on Telegram",
   "avoid_list": "", "voice_words": "", "links": "", "discipline": "", "usual_hours": "",
   "language": "auto",
+  "audiences": ["developers", "Founders"],
   "excluded_hashtags": ["#family", "#me"],
   "summary_card": "I build Voxlace…",
   "summary_updated_at": "2026-10-21T16:00:00Z",
@@ -216,6 +217,7 @@ Everything the user told Voxlace (FR-17, FR-18, FR-24, FR-33, FR-44). Created wi
 
 - `facts`: things the user is happy for drafts to state (numbers, results, dates). They go into the summary card like every other answer (FR-19).
 - `projects`: up to 20, each `{name, line, link, status}` (`status`: `idea`, `building`, `live` or `paused`; only `name` is required). A list, so the chat can ask which project (FR-40).
+- `audiences` (FR-16, FR-33; 3 Dec 2026): who reads them, asked once for every platform. Chips (`developers`, `designers`, `founders`, `marketers`, `students`, `teachers`, `health_workers`) or their own words; up to 10, each 1–40 characters. `PUT` trims them and keeps each once (case aside). Each answer picks the audience curve that shapes the best hours (a chip, else a keyword such as "engineer", else general); several are averaged.
 - `language`: `"auto"` writes in the same language mix as the user's posts; any other value adds "Write the post in <language>." to the prompt.
 - `excluded_hashtags`: the user's list (lower-case, with `#`), used by every import. The default list until the user edits it.
 - `summary_card`: allowed facts for every draft, next to the day's topic (FR-19). Empty means the prompt is exactly as before.
@@ -272,6 +274,9 @@ One Profile tab per platform (FR-22): its rules, the user's voice card and stats
   "voice_card_updated_at": "2026-10-22T09:00:00Z",
   "x_premium": true,
   "premium_source": "export",
+  "timing": "international",
+  "timing_auto": true,
+  "regions": [],
   "audience_places": [{ "timezone": "Africa/Addis_Ababa", "share": 70 }, { "timezone": "Europe/Berlin", "share": 30 }],
   "audience_profession": "developers",
   "goal": "grow my channel",
@@ -282,6 +287,9 @@ One Profile tab per platform (FR-22): its rules, the user's voice card and stats
 
 - `stats` are measured from the user's own, not-excluded posts on this platform each time. Shares are 0–1. `thin` is true under 20 posts (FR-5): show a warning.
 - `effective_limit` is what drafts are checked against: 25,000 for X with Premium, otherwise `rules.char_limit` (Q31). Prompts still ask for the short limit.
+- `timing` (FR-16): `international` (the platform's readers worldwide) or `local` (the user's own time zone). `timing_auto` is true while the app decides: `local` when at least half of the user's posts on this platform are in a local script such as Amharic (imports, else the last 20 drafts, at least 5), else `international`. It turns false once the user picks one.
+- `regions`: the region chips that narrow international timing, in this order: `americas`, `europe_west_africa`, `east_africa_middle_east`, `south_asia`, `east_asia_oceania`. `[]` = worldwide.
+- `audience_places`, `audience_profession`: **deprecated** (3 Dec 2026). Still returned and saved so the old form works, but timing no longer reads them. They go when the new Timing tab ships.
 - `x_premium` / `premium_source`: X only. `null` = unknown. An X import with a recent post over 280 sets it to `true` with source `export`, unless the user already answered.
 
 ### `PUT /platforms/{platform}/voice-card`
@@ -301,7 +309,9 @@ Send only what changes; returns `GET`'s shape.
 | Field | Rule |
 |---|---|
 | `x_premium` | X only (`400 not_supported` otherwise). The user's answer always wins over the export's guess (Q31). |
-| `audience_places` | Up to 3 `{"timezone", "share"}` (IANA name, share 1–100 in percent; shares are weighed against each other). Unknown zone → `400 invalid_timezone`; the same zone twice → `400 duplicate_place`. `[]` (or `null`) = the audience lives where the user does (FR-33). |
+| `timing_mode` | `international` or `local`: the user's choice, kept for good. `auto` (or `null`) hands it back to the app. |
+| `regions` | Up to 5 region chips (see above); each kept once, in the chips' order. Anything else → `422`. `[]` or `null` = worldwide. Only used while timing is international. |
+| `audience_places` | Deprecated, not used for timing. | Up to 3 `{"timezone", "share"}` (IANA name, share 1–100 in percent; shares are weighed against each other). Unknown zone → `400 invalid_timezone`; the same zone twice → `400 duplicate_place`. `[]` (or `null`) = the audience lives where the user does (FR-33). |
 | `audience_profession` | `general`, `developers`, `business`, `students` or `creatives`; `null` → `general`. |
 | `goal` | Free text, up to 500 characters. |
 | `posts_per_week` | 0–50. |
@@ -314,11 +324,13 @@ Each day's hours scored for this platform's audience (FR-16, FR-34). `days` 1–
 ```json
 {
   "platform": "telegram", "timezone": "Africa/Addis_Ababa", "source": "studies",
+  "timing": "local", "timing_auto": true,
   "days": [ { "date": "2026-10-26", "scores": [0.21, 0.12, "… 24 values, the user's local hours"], "best": [19, 9, 20] } ]
 }
 ```
 
-- A score is how active the audience is at that hour of the user's day, 1.0 = the day's best. Each audience place is looked up on its own clock (study curves per platform and weekday, reshaped by the audience's profession), then weighed by share.
+- A score is how active the audience is at that hour of the user's day, 1.0 = the day's best. With `local` timing that is the user's own clock. With `international`, each of the platform's regions (or only the picked chips' regions) is looked up on its own clock, then weighed by its real share. The study curves per platform and weekday are reshaped by who reads the user (`audiences` in the profile).
+- `timing`, `timing_auto`: as in `GET /platforms/{platform}`.
 - `best`: the top three hours inside the user's posting window (`post_window_start`/`end` in `GET /profile`), best first. Hours that have passed (or start within 15 minutes) are left out, so a day in the past has `[]`. They're ranked the way approving with a day ranks them, but posts already scheduled aren't counted here: approving a second post that day can pick a later hour to keep the gap. `scores` always cover all 24 hours.
 - `source` is `your_posts` once the user has 50+ posts with reactions on this platform: their own results are blended in per hour, weighted by how many posts back each hour.
 
@@ -385,7 +397,6 @@ Approve and put on the calendar in one step (FR-45). `{"day": "2026-10-26", "at"
   "draft": { "…": "a GET /drafts row, now approved with scheduled_for" },
   "scheduled_for": "2026-10-26T16:00:00Z",
   "rank": 1,
-  "reason": "70% of your audience is in Addis Ababa (19:00 there) · Telegram's evening peak",
   "warning": null
 }
 ```
@@ -393,7 +404,8 @@ Approve and put on the calendar in one step (FR-45). `{"day": "2026-10-26", "at"
 - Without `at`, the app picks the best hour of that day (the user's own day) inside their posting window and at least 15 minutes from now, skipping an hour the clock jumps over (daylight saving). The first post on that platform that day gets the best hour; later ones the best hour at least 2 h (X), 3 h (Telegram) or 4 h (LinkedIn) from the others.
 - `rank`: the post's place in that day's order on this platform (1 = earliest).
 - `warning`: the day is full so the gap couldn't be kept, a second LinkedIn post that day, or a picked `at` outside the posting window.
-- With `at`, that time is used (`reason`: "You picked this time."). It must fall on `day` in the user's time zone → else `400 wrong_day`.
+- No reason line (removed 3 Dec 2026, FR-16).
+- With `at`, that time is used. It must fall on `day` in the user's time zone → else `400 wrong_day`.
 - Approval rules still apply: `409 over_limit`, `409 already_published`. A discarded draft → `409 discarded` (restore it first). Another user's draft → `404 not_found`. No hour left that day → `400 no_time_left`.
 
 ### `POST /drafts/{id}/versions/{version_id}/restore`

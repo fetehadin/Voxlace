@@ -22,6 +22,7 @@ def _out(p: Profile) -> ProfileOut:
     return ProfileOut(
         **{name: getattr(p, name) for name in service.FIELDS},
         language=p.language,
+        audiences=list(p.audiences or []),
         excluded_hashtags=list(tags),
         summary_card=p.summary_card,
         summary_updated_at=p.summary_updated_at,
@@ -60,6 +61,11 @@ def edit_profile(body: ProfileIn, user_id: uuid.UUID = Depends(current_user)) ->
         changes["projects"] = [
             {**p, "link": normalize_url(p.get("link") or "")} for p in changes["projects"]
         ]
+    if "audiences" in changes:  # trimmed, each once (case aside), in the order given
+        seen: dict[str, str] = {}
+        for a in changes["audiences"]:
+            seen.setdefault(a.strip().lower(), a.strip())
+        changes["audiences"] = [a for a in seen.values() if a]
     if "excluded_hashtags" in changes:
         changes["excluded_hashtags"] = sorted(normalize_hashtags(changes["excluded_hashtags"]))
     return _out(service.update_profile(user_id, changes))
