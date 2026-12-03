@@ -48,6 +48,20 @@ class TelegramAPI:
             raise TelegramError(code, str(body.get("description") or "refused"))
         return body.get("result") or {}
 
+    @property
+    def bot_id(self) -> int:
+        """The bot's own Telegram id: the number before the colon in its token (no call)."""
+        return int(str(self.settings.telegram_bot_token).split(":", 1)[0])
+
+    def get_chat(self, chat: str | int) -> dict:
+        """A chat by id or public @username: id, title, username, type."""
+        return self._call("getChat", {"chat_id": chat})
+
+    def get_chat_member(self, chat_id: int, user_id: int) -> dict:
+        """One member's status there ("creator", "administrator", "member", "left"…) and, for
+        an admin, its rights (`can_post_messages`)."""
+        return self._call("getChatMember", {"chat_id": chat_id, "user_id": user_id})
+
     def send_message(self, chat_id: int, text: str, buttons: list[tuple[str, str]] = ()) -> int:
         """Send plain text (no Markdown, so a post's * and _ stay as written). `buttons`:
         (label, url) pairs under the message. Returns the message id."""

@@ -21,6 +21,9 @@ const NO_CHANNEL =
  *   `post()` is "Post to Telegram now": the bot sends it on this click and the API marks it
  *   Posted, so nothing is copied and nobody is asked. Without the bot (or without the right
  *   to post), it stays "Copy and open Telegram".
+ * - `post({ approve: true })` is a draft's "Post now" (3 Dec 2026): this click is the approval
+ *   (rule 4), saved as Approved with no time, then the same hand-off. The tab opens inside the
+ *   click (before any wait), or the browser would block it; the bot posts once it's approved.
  * - `copy()` copies the text only, without asking.
  * - `note` is plain news ("Copied."); `failed` is an error; `error` is the Posted request's.
  */
@@ -35,12 +38,16 @@ export function useHandOff(draft: DraftRow) {
   const [note, setNote] = useState('')
   const [failed, setFailed] = useState('')
 
-  async function post() {
+  async function post({ approve = false }: { approve?: boolean } = {}) {
     setNote('')
     setFailed('')
+    const approving = approve
+      ? patch.mutateAsync({ id: draft.id, status: 'approved', scheduled_for: null })
+      : null
     if (viaBot) {
       if (publish.isPending) return
       try {
+        await approving
         await publish.mutateAsync(draft.id)
         setNote(`Posted to ${bot?.title}.`)
       } catch (e) {
@@ -50,7 +57,9 @@ export function useHandOff(draft: DraftRow) {
     }
     let copied: boolean | null
     try {
-      ;({ copied } = await handOff(draft, channel))
+      const ready = approve ? { ...draft, status: 'approved' as const } : draft
+      ;({ copied } = await handOff(ready, channel))
+      await approving
     } catch (e) {
       setFailed((e as Error).message)
       return

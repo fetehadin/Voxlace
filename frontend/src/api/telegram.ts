@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from './client'
+import { api, json } from './client'
 import type { DraftDetail } from './types'
 
 /** docs/API.md, Telegram bot (FR-36). */
@@ -30,6 +30,19 @@ export function useTelegram(waiting = false, enabled = true) {
 /** POST /telegram/link: a one-time link that pairs this account with the user's Telegram. */
 export const useTelegramLink = () =>
   useMutation({ mutationFn: () => api<{ url: string }>('/telegram/link', { method: 'POST' }) })
+
+/**
+ * POST /telegram/channel/check: connect by asking Telegram whether the bot is an admin of
+ * this channel (and the user too), for when the "bot added" update never came.
+ */
+export function useCheckTelegramChannel() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (channel: string) =>
+      api<TelegramStatus>('/telegram/channel/check', json('POST', { channel })),
+    onSuccess: (status) => client.setQueryData(KEY, status),
+  })
+}
 
 export function useDisconnectTelegram() {
   const client = useQueryClient()

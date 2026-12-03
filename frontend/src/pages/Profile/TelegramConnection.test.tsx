@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { ApiError } from '../../api/client'
 import type { TelegramStatus } from '../../api/telegram'
 import { calls, routeApi } from '../../test/fakeApi'
 import { TelegramConnection } from './TelegramConnection'
@@ -97,4 +98,37 @@ test('without the post right it says exactly what to turn on', async () => {
   }
   renderIt()
   expect(await screen.findByText(/turn on “Post messages”/)).toBeInTheDocument()
+})
+
+test('a bot added before linking is found by checking the saved channel, by itself', async () => {
+  status = { ...on, linked: true }
+  routeApi({
+    'GET /telegram': () => status,
+    'GET /platforms/telegram': () => ({ platform: 'telegram', channel: 'fetescript' }),
+    'POST /telegram/channel/check': () => {
+      status = {
+        ...status,
+        channel: { title: 'FeteScript', username: 'fetescript', can_post: true },
+      }
+      return status
+    },
+  })
+  renderIt()
+  expect(await screen.findByText('Connected to FeteScript')).toBeInTheDocument()
+  expect(calls()).toContain('POST /telegram/channel/check')
+})
+
+test('Check connection says what is missing when the bot is not an admin yet', async () => {
+  status = { ...on, linked: true }
+  routeApi({
+    'GET /telegram': () => status,
+    'GET /platforms/telegram': () => ({ platform: 'telegram', channel: null }),
+    'POST /telegram/channel/check': () => {
+      throw new ApiError(409, 'bot_not_admin', "@VoxlaceBot isn't an admin of FeteScript yet.")
+    },
+  })
+  renderIt()
+  await userEvent.type(await screen.findByLabelText(/Your channel's @name/), '@fetescript')
+  await userEvent.click(screen.getByRole('button', { name: 'Check connection' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent("isn't an admin of FeteScript yet")
 })
