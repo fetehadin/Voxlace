@@ -35,10 +35,6 @@ const info = (over: Partial<PlatformInfo> = {}): PlatformInfo => ({
   timing: 'international',
   timing_auto: true,
   regions: [],
-  audience_places: [],
-  audience_profession: 'general',
-  goal: '',
-  posts_per_week: null,
   channel: null,
   ...over,
 })

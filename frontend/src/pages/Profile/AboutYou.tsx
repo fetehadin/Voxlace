@@ -1,3 +1,4 @@
+import { AudienceChips } from './AudienceChips'
 import { useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
@@ -55,7 +56,7 @@ const GROUPS: Array<{
     fields: [
       ['goal', 'Why you post', 'Find work, grow a community, share what you learn…'],
       ['topics', 'Topics', 'What you usually write about'],
-      ['audience', 'Audience', 'Who reads you, and where'],
+      ['audience', 'Your readers in your words', 'Ethiopian developers on Telegram'],
       ['usual_hours', 'When you usually post', 'Weekday evenings'],
       ['facts', 'Facts drafts may use', 'Numbers, results, dates you are happy to share'],
     ],
@@ -103,6 +104,7 @@ function answersOf(form: Profile, tags: string): ProfileChange {
   change.projects = form.projects
     .map((p) => ({ ...p, name: p.name.trim(), line: p.line.trim(), link: p.link.trim() }))
     .filter((p) => p.name)
+  change.audiences = form.audiences
   change.audience_kind = form.audience_kind
   change.main_goal = form.main_goal
   change.language = form.language
@@ -192,6 +194,16 @@ function AboutForm({ saved }: { saved: Profile }) {
                     />
                   </label>
                 ),
+              )}
+              {g.title === 'The basics' && (
+                <div className="text-sm sm:col-span-2">
+                  <p id="audiences-label">Who reads you</p>
+                  <AudienceChips
+                    id="audiences"
+                    value={form.audiences}
+                    onChange={(audiences) => setForm({ ...form, audiences })}
+                  />
+                </div>
               )}
               {g.title === 'Your posts' && (
                 <>

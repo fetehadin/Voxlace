@@ -3,10 +3,8 @@ import { ErrorNote } from '../../components/ErrorNote'
 import { primary, secondary } from '../../lib/ui'
 import { useNavigate } from 'react-router'
 import { useMe } from '../../api/me'
-import { api, json } from '../../api/client'
-import { useQueryClient } from '@tanstack/react-query'
 import { useSaveProfile } from '../../api/profile'
-import type { AudienceProfession, Platform } from '../../api/types'
+import type { Platform } from '../../api/types'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { cn } from '../../lib/utils'
 import {
@@ -18,15 +16,8 @@ import {
   PROFESSION_SUGGESTIONS,
 } from '../../lib/profession'
 import { markWelcomed } from '../../lib/welcome'
-import { isZone } from '../../lib/zones'
+import { AudienceChips } from '../Profile/AudienceChips'
 
-const PROFESSIONS: Array<[AudienceProfession, string]> = [
-  ['developers', 'Developers'],
-  ['general', 'Everyone'],
-  ['business', 'Business people'],
-  ['students', 'Students'],
-  ['creatives', 'Designers and creatives'],
-]
 const STEPS = ['Platforms', 'About you', 'Audience', 'Your posts'] as const
 
 const input =
@@ -34,8 +25,9 @@ const input =
 
 /**
  * First run (DESIGN.md §4.5, FR-33), after the invite and the privacy notice: pick platforms
- * → role and focus → who reads you and where (pre-filled from your time zone) → import an
- * export or write a first draft. Four short steps; everything else waits in Profile.
+ * → role and focus → who reads you (chips; no time zones: Voxlace works out where from your
+ * posts, FR-16) → import an export or write a first draft. Four short steps; everything else
+ * waits in Profile.
  */
 export function WelcomePage() {
   const me = useMe().data
@@ -47,47 +39,12 @@ export function WelcomePage() {
   const [audienceKind, setAudienceKind] = useState<AudienceKind>('')
   const [mainGoal, setMainGoal] = useState<MainGoal>('')
   const [focus, setFocus] = useState('')
-  const [profession, setProfession] = useState<AudienceProfession>('developers')
-  // The account's zone (sent on first use), else this device's. Read at render, not
-  // copied once, so it's right even if /me arrives after this page mounts.
-  const ownZone =
-    me?.timezone && me.timezone !== 'UTC'
-      ? me.timezone
-      : Intl.DateTimeFormat().resolvedOptions().timeZone
-  const [typedZone, setZone] = useState<string | null>(null)
-  const zone = typedZone ?? ownZone
-  const zoneOk = isZone(zone)
+  const [audiences, setAudiences] = useState<string[]>([])
   const profile = useSaveProfile()
-  const client = useQueryClient()
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
 
   function finish(to: string, state?: unknown) {
     if (me) markWelcomed(me.id)
     navigate(to, { state })
-  }
-
-  async function saveAudience() {
-    setSaving(true)
-    setError('')
-    try {
-      // The user's own zone is sent as [] ("where I live"), so it follows them if they
-      // change their zone later (docs/API.md). PUT is idempotent: a retry resends all.
-      const settings = {
-        audience_profession: profession,
-        audience_places: zone === ownZone ? [] : [{ timezone: zone, share: 100 }],
-      }
-      await Promise.all(
-        platforms.map((p) => api(`/platforms/${p}/settings`, json('PUT', settings))),
-      )
-      void client.invalidateQueries({ queryKey: ['platform'] })
-      void client.invalidateQueries({ queryKey: ['best-hours'] })
-      setStep(3)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setSaving(false)
-    }
   }
 
   return (
@@ -256,47 +213,19 @@ export function WelcomePage() {
           className="mt-8"
           onSubmit={(e) => {
             e.preventDefault()
-            void saveAudience()
+            profile.mutate({ audiences }, { onSuccess: () => setStep(3) })
           }}
         >
           <h1 className="text-2xl font-semibold tracking-tight">Who reads you?</h1>
           <p className="mt-2 text-muted">
-            Voxlace picks the hour to post from this. You can set each platform apart in Profile.
+            Pick any. Voxlace times your posts for when they're around, and works out where they
+            live from your posts. Skip it if it's everyone.
           </p>
-          <label className="mt-6 block text-sm">
-            Mostly
-            <select
-              className={input}
-              value={profession}
-              onChange={(e) => setProfession(e.target.value as AudienceProfession)}
-            >
-              {PROFESSIONS.map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="mt-4 block text-sm">
-            Mostly living in the time zone
-            <input
-              className={input}
-              value={zone}
-              required
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setZone(e.target.value)}
-            />
-          </label>
-          <p className="mt-1 text-sm text-muted">
-            {zoneOk
-              ? 'Yours, to start with. Like Africa/Addis_Ababa.'
-              : "That isn't a time zone. Write it like Africa/Addis_Ababa or Europe/Berlin."}
-          </p>
-          {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
+          <AudienceChips id="welcome-audiences" value={audiences} onChange={setAudiences} />
+          {profile.isError && <ErrorNote className="mt-4">{profile.error.message}</ErrorNote>}
           <div className="mt-8 flex gap-3">
-            <button type="submit" className={primary} disabled={!zoneOk || saving}>
-              {saving ? 'Saving…' : 'Continue'}
+            <button type="submit" className={primary} disabled={profile.isPending}>
+              {profile.isPending ? 'Saving…' : audiences.length ? 'Continue' : 'Skip'}
             </button>
             <button type="button" className={secondary} onClick={() => setStep(1)}>
               Back

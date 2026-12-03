@@ -277,10 +277,6 @@ One Profile tab per platform (FR-22): its rules, the user's voice card and stats
   "timing": "international",
   "timing_auto": true,
   "regions": [],
-  "audience_places": [{ "timezone": "Africa/Addis_Ababa", "share": 70 }, { "timezone": "Europe/Berlin", "share": 30 }],
-  "audience_profession": "developers",
-  "goal": "grow my channel",
-  "posts_per_week": 4,
   "channel": null
 }
 ```
@@ -289,7 +285,7 @@ One Profile tab per platform (FR-22): its rules, the user's voice card and stats
 - `effective_limit` is what drafts are checked against: 25,000 for X with Premium, otherwise `rules.char_limit` (Q31). Prompts still ask for the short limit.
 - `timing` (FR-16): `international` (the platform's readers worldwide) or `local` (the user's own time zone). `timing_auto` is true while the app decides: `local` when at least half of the user's posts on this platform are in a local script such as Amharic (imports, else the last 20 drafts, at least 5), else `international`. It turns false once the user picks one.
 - `regions`: the region chips that narrow international timing, in this order: `americas`, `europe_west_africa`, `east_africa_middle_east`, `south_asia`, `east_asia_oceania`. `[]` = worldwide.
-- `audience_places`, `audience_profession`: **deprecated** (3 Dec 2026). Still returned and saved so the old form works, but timing no longer reads them. They go when the new Timing tab ships.
+- `audience_places`, `audience_profession`, `goal` and `posts_per_week` were removed on 3 Dec 2026 with the Timing tab (FR-16). Who reads you is now `audiences` on the profile, asked once. The columns stay in the database and in the account export; a request that still sends them is not refused, the fields are ignored.
 - `x_premium` / `premium_source`: X only. `null` = unknown. An X import with a recent post over 280 sets it to `true` with source `export`, unless the user already answered.
 
 ### `PUT /platforms/{platform}/voice-card`
@@ -311,10 +307,6 @@ Send only what changes; returns `GET`'s shape.
 | `x_premium` | X only (`400 not_supported` otherwise). The user's answer always wins over the export's guess (Q31). |
 | `timing_mode` | `international` or `local`: the user's choice, kept for good. `auto` (or `null`) hands it back to the app. |
 | `regions` | Up to 5 region chips (see above); each kept once, in the chips' order. Anything else → `422`. `[]` or `null` = worldwide. Only used while timing is international. |
-| `audience_places` | Deprecated, not used for timing. | Up to 3 `{"timezone", "share"}` (IANA name, share 1–100 in percent; shares are weighed against each other). Unknown zone → `400 invalid_timezone`; the same zone twice → `400 duplicate_place`. `[]` (or `null`) = the audience lives where the user does (FR-33). |
-| `audience_profession` | `general`, `developers`, `business`, `students` or `creatives`; `null` → `general`. |
-| `goal` | Free text, up to 500 characters. |
-| `posts_per_week` | 0–50. |
 | `channel` | Telegram only: the channel's public name (`@fetescript`, `fetescript`, `t.me/fetescript`, `https://t.me/fetescript`, also `http://`, `telegram.me/`, the `t.me/s/` preview and a `?start=…` tail → saved as `fetescript`; 5–32 characters, a letter first, then letters, digits or `_`, not ending in `_`); used for the hand-off (FR-12). Bad name → `400 invalid_channel`; `""` clears it. |
 
 ### `GET /platforms/{platform}/best-hours?start=2026-10-26&days=7`

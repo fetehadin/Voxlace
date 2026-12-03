@@ -303,16 +303,10 @@ class VoiceStatsOut(BaseModel):
     top_hashtags: list[str]
 
 
-Profession = Literal["general", "developers", "business", "students", "creatives"]
 Timing = Literal["international", "local"]
 RegionGroup = Literal[
     "americas", "europe_west_africa", "east_africa_middle_east", "south_asia", "east_asia_oceania"
 ]
-
-
-class AudiencePlace(BaseModel):
-    timezone: str = Field(description='IANA time zone, e.g. "Africa/Addis_Ababa"')
-    share: int = Field(ge=1, le=100, description="Rough share of this audience, in percent")
 
 
 class PlatformOut(BaseModel):
@@ -329,10 +323,6 @@ class PlatformOut(BaseModel):
     timing: Timing = Field(description="FR-16: where the hours are timed for")
     timing_auto: bool = Field(description="True while the app decides; false once the user chose")
     regions: list[RegionGroup] = Field(description="International only; [] = worldwide")
-    audience_places: list[AudiencePlace] = Field(description="Deprecated: not used for timing")
-    audience_profession: Profession = Field(description="Deprecated: not used for timing")
-    goal: str
-    posts_per_week: int | None
     channel: str | None = Field(description="Telegram only")
 
 
@@ -348,10 +338,6 @@ class PlatformSettingsIn(BaseModel):
         None, description='"auto" hands the choice back to the app'
     )
     regions: list[RegionGroup] | None = Field(None, max_length=5)
-    audience_places: list[AudiencePlace] | None = Field(None, max_length=3)
-    audience_profession: Profession | None = None
-    goal: str | None = Field(None, max_length=500)
-    posts_per_week: int | None = Field(None, ge=0, le=50)
     channel: str | None = Field(
         None, max_length=64, description="Telegram only: the channel's public name, e.g. fetescript"
     )

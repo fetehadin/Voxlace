@@ -1,13 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, json } from './client'
-import type {
-  AudiencePlace,
-  AudienceProfession,
-  BestHours,
-  Platform,
-  RegionGroup,
-  Timing,
-} from './types'
+import type { BestHours, Platform, RegionGroup, Timing } from './types'
 
 /** GET /platforms/{platform} (docs/API.md, Phase 3): one Profile tab's rules, voice and settings. */
 export type PlatformInfo = {
@@ -35,11 +28,7 @@ export type PlatformInfo = {
   timing_auto: boolean
   /** Region chips that narrow international timing; [] = worldwide. */
   regions: RegionGroup[]
-  /** Deprecated (3 Dec 2026): no longer used for timing. FR-12: the Telegram channel name. */
-  audience_places: AudiencePlace[]
-  audience_profession: AudienceProfession
-  goal: string
-  posts_per_week: number | null
+  /** FR-12: the Telegram channel name. */
   channel: string | null
 }
 
@@ -48,10 +37,6 @@ export type PlatformSettings = Partial<{
   x_premium: boolean | null
   timing_mode: 'auto' | Timing | null
   regions: RegionGroup[] | null
-  audience_places: AudiencePlace[] | null
-  audience_profession: AudienceProfession | null
-  goal: string | null
-  posts_per_week: number | null
   channel: string | null
 }>
 
@@ -96,7 +81,7 @@ export const useSetPremium = () =>
     api<PlatformInfo>('/platforms/x/settings', json('PUT', { x_premium })),
   )
 
-/** The audience decides the best hours, so they're worked out again after a save. */
+/** Timing and regions decide the best hours, so they're worked out again after a save. */
 export const useSavePlatformSettings = (platform: Platform) =>
   usePlatformMutation(
     platform,

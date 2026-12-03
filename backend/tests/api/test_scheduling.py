@@ -26,46 +26,24 @@ def setup_user(api):
     upload(api)
 
 
-def test_audience_places_profession_and_channel_are_saved(api):
+def test_channel_is_saved_and_old_audience_fields_are_gone(api):
     r = api.put(
         f"{API}/platforms/telegram/settings",
-        json={
-            "audience_places": [
-                {"timezone": "Africa/Addis_Ababa", "share": 70},
-                {"timezone": "Europe/Berlin", "share": 30},
-            ],
-            "audience_profession": "developers",
-            "goal": " grow my channel ",
-            "posts_per_week": 4,
-            "channel": "https://t.me/fetescript",
-        },
+        json={"channel": "https://t.me/fetescript", "audience_places": [], "goal": "x"},
     )
-    assert r.status_code == 200, r.text
+    assert r.status_code == 200, r.text  # unknown fields from an old page are ignored
     body = api.get(f"{API}/platforms/telegram").json()
-    assert body["audience_places"][1] == {"timezone": "Europe/Berlin", "share": 30}
-    assert (body["audience_profession"], body["goal"], body["posts_per_week"]) == (
-        "developers",
-        "grow my channel",
-        4,
-    )
     assert body["channel"] == "fetescript"
+    assert not {"audience_places", "audience_profession", "goal", "posts_per_week"} & body.keys()
 
 
 def test_bad_settings_are_refused_with_a_reason(api):
     url = f"{API}/platforms/telegram/settings"
-    place = {"timezone": "Mars/Base", "share": 50}
-    assert api.put(url, json={"audience_places": [place]}).json()["error"]["code"] == (
-        "invalid_timezone"
-    )
-    twice = [{"timezone": "Europe/Berlin", "share": 50}] * 2
-    assert api.put(url, json={"audience_places": twice}).status_code == 400
     assert api.put(url, json={"channel": "no spaces!"}).json()["error"]["code"] == "invalid_channel"
     assert api.put(f"{API}/platforms/x/settings", json={"channel": "abcde"}).status_code == 400
     assert api.put(url, json={"x_premium": True}).status_code == 400
-    four = [
-        {"timezone": z, "share": 25} for z in ("UTC", "Europe/Berlin", "Asia/Tokyo", "Asia/Dubai")
-    ]
-    assert api.put(url, json={"audience_places": four}).status_code == 422
+    assert api.put(url, json={"regions": ["atlantis"]}).status_code == 422
+    assert api.put(url, json={"timing_mode": "sometimes"}).status_code == 422
 
 
 def test_channel_links_and_names_are_read_the_way_telegram_allows(api):
@@ -250,23 +228,6 @@ def test_another_users_draft_cant_be_scheduled(api, make_user):
     api.state["user"] = make_user()
     r = api.post(f"{API}/drafts/{d}/schedule", json={"day": in_three_days().isoformat()})
     assert r.status_code == 404
-
-
-def test_null_audience_settings_go_back_to_their_defaults(api):
-    api.put(
-        f"{API}/platforms/telegram/settings",
-        json={
-            "audience_places": [{"timezone": "Europe/Berlin", "share": 100}],
-            "audience_profession": "developers",
-        },
-    )
-    r = api.put(
-        f"{API}/platforms/telegram/settings",
-        json={"audience_places": None, "audience_profession": None},
-    )
-    assert r.status_code == 200, r.text
-    body = api.get(f"{API}/platforms/telegram").json()
-    assert (body["audience_places"], body["audience_profession"]) == ([], "general")
 
 
 def test_timing_starts_automatic_and_the_users_choice_sticks_until_auto(api):
