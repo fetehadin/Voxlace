@@ -149,9 +149,14 @@ test('recent drafts: newest edit first, discarded left out, status in words', as
     row({ id: 'd3', text: 'Thrown away', status: 'discarded', updated_at: '2026-11-30T10:00:00Z' }),
   ]
   renderPage()
-  const list = within(
-    (await screen.findByRole('heading', { name: 'Recent drafts' })).closest('section')!,
-  )
+  const heading = await screen.findByRole('heading', { name: /Recent drafts/ })
+  // Closed at first (3 Dec 2026): one row that says what's inside.
+  const fold = within(heading).getByRole('button')
+  expect(fold).toHaveAttribute('aria-expanded', 'false')
+  expect(fold).toHaveTextContent('1 draft · 1 approved')
+  await userEvent.click(fold)
+  expect(fold).toHaveAttribute('aria-expanded', 'true')
+  const list = within(heading.closest('section')!)
   const links = list
     .getAllByRole('link')
     .filter((l) => l.getAttribute('href')?.startsWith('/drafts/d'))
@@ -160,4 +165,18 @@ test('recent drafts: newest edit first, discarded left out, status in words', as
   expect(links[0]).not.toHaveTextContent('second line')
   expect(links[1]).toHaveTextContent('Approved')
   expect(list.queryByText('Thrown away')).not.toBeInTheDocument()
+})
+
+test('recent drafts remember being opened', async () => {
+  drafts = [row({ id: 'd2', text: 'Newest post', updated_at: '2026-11-29T10:00:00Z' })]
+  const { unmount } = renderPage()
+  await userEvent.click(
+    within(await screen.findByRole('heading', { name: /Recent drafts/ })).getByRole('button'),
+  )
+  unmount()
+  renderPage()
+  expect(
+    within(await screen.findByRole('heading', { name: /Recent drafts/ })).getByRole('button'),
+  ).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('link', { name: /Newest post/ })).toHaveAttribute('href', '/drafts/d2')
 })
