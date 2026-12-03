@@ -720,5 +720,11 @@ class TelegramOut(BaseModel):
     connect_url: str | None
 
 
+class TelegramChannelCheckIn(BaseModel):
+    """POST /telegram/channel/check: the channel's @name, its t.me link, or the bare name."""
+
+    channel: str = Field(min_length=1, max_length=200)
+
+
 class TelegramLinkOut(BaseModel):
     url: str

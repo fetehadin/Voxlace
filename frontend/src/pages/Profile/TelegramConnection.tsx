@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { usePlatform } from '../../api/platforms'
-import { useDisconnectTelegram, useTelegram, useTelegramLink } from '../../api/telegram'
+import {
+  useCheckTelegramChannel,
+  useDisconnectTelegram,
+  useTelegram,
+  useTelegramLink,
+} from '../../api/telegram'
 import { Icon } from '../../components/Icon'
-import { ghost, primary, secondary } from '../../lib/ui'
+import { field, ghost, primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ChannelSetting } from './VoicePanel'
 
@@ -19,9 +24,23 @@ export function TelegramConnection() {
   const link = useTelegramLink()
   const disconnect = useDisconnectTelegram()
   const manual = usePlatform('telegram')
+  const check = useCheckTelegramChannel()
   const t = status.data
   const channel = t?.channel
   if (waiting && channel) setWaiting(false)
+  const saved = manual.data?.channel ?? ''
+  const [handle, setHandle] = useState('')
+  const name = handle || saved
+
+  // Linked, a channel name saved, nothing connected: ask Telegram once, by itself. Telegram
+  // only reports "bot added" at that moment, so a bot added earlier is found this way.
+  const asked = useRef(false)
+  const linked = Boolean(t?.enabled && t.linked)
+  useEffect(() => {
+    if (asked.current || !linked || channel || !saved) return
+    asked.current = true
+    check.mutate(saved)
+  }, [linked, channel, saved]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handOff = manual.data && <ChannelSetting info={manual.data} />
   if (!t?.enabled) return handOff ?? null
@@ -95,6 +114,39 @@ export function TelegramConnection() {
                 : 'In Telegram: tap Start, then the button the bot sends. This page updates by itself.')}
           </p>
           {link.isError && <ErrorNote>{link.error.message}</ErrorNote>}
+          {/* Already an admin? Check it now instead of waiting (3 Dec 2026). */}
+          {t.linked && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (name.trim()) check.mutate(name.trim())
+              }}
+              className="flex flex-col gap-1.5"
+            >
+              <label htmlFor="tg-channel-check" className="font-semibold">
+                Already added {bot}? Your channel's @name
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id="tg-channel-check"
+                  value={name}
+                  onChange={(e) => setHandle(e.target.value)}
+                  placeholder="@yourchannel or t.me/yourchannel"
+                  spellCheck={false}
+                  autoComplete="off"
+                  className={cn(field, 'max-w-xs flex-1')}
+                />
+                <button
+                  type="submit"
+                  disabled={check.isPending || !name.trim()}
+                  className={cn(secondary, 'flex-none whitespace-nowrap')}
+                >
+                  {check.isPending ? 'Checking…' : 'Check connection'}
+                </button>
+              </div>
+              {check.isError && <ErrorNote>{check.error.message}</ErrorNote>}
+            </form>
+          )}
           {/* The manual way, only once they've tried the button. */}
           {waiting && (
             <p className="text-muted">

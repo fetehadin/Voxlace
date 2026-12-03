@@ -342,3 +342,16 @@ test('an approved post has Copy text: it puts the text on the clipboard and says
   expect(await navigator.clipboard.readText()).toBe('Shorter one')
   expect(within(open).getByRole('button', { name: 'Copied' })).toBeInTheDocument()
 })
+
+test('Post now approves the draft with no time and hands it off in the same click', async () => {
+  renderThread()
+  const open = await screen.findByRole('article', { name: 'X draft, version 2' })
+  const tab = vi.spyOn(window, 'open').mockReturnValue(null)
+  await userEvent.click(within(open).getByRole('button', { name: 'Post now' }))
+  expect(tab).toHaveBeenCalledOnce() // inside the click, so no pop-up blocker
+  expect(String(tab.mock.calls[0][0])).toContain('x.com/intent')
+  tab.mockRestore()
+  await vi.waitFor(() =>
+    expect(sent('PATCH /drafts/d1')[0]).toEqual({ status: 'approved', scheduled_for: null }),
+  )
+})

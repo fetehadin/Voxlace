@@ -15,9 +15,24 @@ HEADERS = {"X-Telegram-Bot-Api-Secret-Token": SECRET}
 
 
 class FakeTelegram:
+    bot_id = 123  # the number before the colon in the test token
+
     def __init__(self) -> None:
         self.sent: list[tuple[int, str, list]] = []
         self.fail: TelegramError | None = None
+        # Public channels by @name, and each member's status there (for the connection check).
+        self.chats: dict[str, dict] = {}
+        self.members: dict[tuple[int, int], dict] = {}
+
+    def get_chat(self, chat):
+        if chat not in self.chats:
+            raise TelegramError(400, "Bad Request: chat not found")
+        return self.chats[chat]
+
+    def get_chat_member(self, chat_id: int, user_id: int) -> dict:
+        if (chat_id, self.bot_id) not in self.members:  # only an admin bot may look
+            raise TelegramError(400, "Bad Request: member list is inaccessible")
+        return self.members.get((chat_id, user_id), {"status": "left"})
 
     def send_message(self, chat_id: int, text: str, buttons=()) -> int:
         if self.fail and chat_id < 0:  # channels have negative ids; DMs to users still work
@@ -326,3 +341,77 @@ def test_linking_from_another_voxlace_account_moves_the_channel_there(api, bot, 
     api.state["user"] = first
     status = api.get(f"{API}/telegram").json()
     assert status["linked"] is False and status["channel"] is None
+
+
+# Connecting by checking (the "bot added" update never came)
+
+
+def _channel(bot, *, bot_admin=True, you="creator", can_post=True, chat_id=-100777):
+    bot.chats["@fetescript"] = {
+        "id": chat_id,
+        "type": "channel",
+        "title": "FeteScript",
+        "username": "fetescript",
+    }
+    if bot_admin:
+        bot.members[(chat_id, bot.bot_id)] = {
+            "status": "administrator",
+            "can_post_messages": can_post,
+        }
+        bot.members[(chat_id, 501)] = {"status": you}
+
+
+def test_a_channel_whose_update_never_came_connects_by_checking(api, bot):
+    _start(api, _link(api))  # linked, but the bot was already an admin: no update ever came
+    _channel(bot)
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "https://t.me/fetescript"})
+    assert r.status_code == 200, r.text
+    assert r.json()["channel"] == {
+        "title": "FeteScript",
+        "username": "fetescript",
+        "can_post": True,
+    }
+    assert api.get(f"{API}/telegram").json()["channel"]["title"] == "FeteScript"
+
+
+def test_checking_says_when_the_bot_is_not_an_admin_yet(api, bot):
+    _start(api, _link(api))
+    _channel(bot, bot_admin=False)
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "@fetescript"})
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "bot_not_admin")
+    assert "@VoxlaceBot" in r.json()["error"]["message"]
+
+
+def test_nobody_connects_a_channel_they_do_not_run(api, bot):
+    _start(api, _link(api))
+    _channel(bot, you="member")
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "fetescript"})
+    assert (r.status_code, r.json()["error"]["code"]) == (403, "not_your_channel")
+    assert api.get(f"{API}/telegram").json()["channel"] is None
+
+
+def test_checking_needs_a_linked_account_and_a_real_channel_name(api, bot):
+    _channel(bot)
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "fetescript"})
+    assert r.json()["error"]["code"] == "not_linked"
+    _start(api, _link(api))
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "no such channel!"})
+    assert r.json()["error"]["code"] == "bad_channel"
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "@someoneelse"})
+    assert (r.status_code, r.json()["error"]["code"]) == (404, "channel_not_found")
+
+
+def test_a_channel_connected_to_another_account_is_not_taken_by_checking(api, bot, make_user):
+    first = api.state["user"]
+    _start(api, _link(api))
+    _channel(bot)
+    assert (
+        api.post(f"{API}/telegram/channel/check", json={"channel": "fetescript"}).status_code == 200
+    )
+    api.state["user"] = make_user()
+    _start(api, _link(api), tg_id=502)
+    bot.members[(-100777, 502)] = {"status": "administrator"}
+    r = api.post(f"{API}/telegram/channel/check", json={"channel": "fetescript"})
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "channel_taken")
+    api.state["user"] = first
+    assert api.get(f"{API}/telegram").json()["channel"]["title"] == "FeteScript"

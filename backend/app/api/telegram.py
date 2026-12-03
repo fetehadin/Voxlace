@@ -12,7 +12,12 @@ from fastapi.responses import JSONResponse
 from app.core.auth import current_user
 from app.core.config import get_settings
 from app.core.errors import AppError, error_body
-from app.schemas import TelegramChannelOut, TelegramLinkOut, TelegramOut
+from app.schemas import (
+    TelegramChannelCheckIn,
+    TelegramChannelOut,
+    TelegramLinkOut,
+    TelegramOut,
+)
 from app.services import telegram
 from app.services.telegram_api import TelegramAPI
 
@@ -32,6 +37,26 @@ def require_enabled() -> None:
 
 @router.get("", response_model=TelegramOut)
 def get_telegram_status(user_id: uuid.UUID = Depends(current_user)) -> TelegramOut:
+    return _status_out(user_id)
+
+
+@router.post("/channel/check", response_model=TelegramOut)
+def check_channel(
+    body: TelegramChannelCheckIn,
+    user_id: uuid.UUID = Depends(current_user),
+    api: TelegramAPI = Depends(get_telegram),
+) -> TelegramOut:
+    """Connect the channel by asking Telegram now (the bot is its admin, and so is the user),
+    for when the "bot added" update never came."""
+    require_enabled()
+    try:
+        telegram.check_channel(user_id, body.channel, api)
+    except telegram.ChannelCheckError as e:
+        raise AppError(e.code, e.message, e.status) from None
+    return _status_out(user_id)
+
+
+def _status_out(user_id: uuid.UUID) -> TelegramOut:
     cfg = get_settings()
     if not cfg.telegram_enabled:
         return TelegramOut(

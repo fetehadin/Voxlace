@@ -23,7 +23,7 @@ import { isMissed } from '../../lib/calendar'
 import { LABEL, PLATFORMS, RULES } from '../../lib/platforms'
 import { formatShort, formatWhen } from '../../lib/time'
 import { copyText } from '../../lib/handoff'
-import { useHandOff } from '../../lib/useHandOff'
+import { useHandOff, type HandOff } from '../../lib/useHandOff'
 import { chip, ghost, iconButton, primary, secondary, send } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { Preview } from '../Editor/Preview'
@@ -137,6 +137,9 @@ export function DraftCard({
     return () => document.removeEventListener('selectionchange', changed)
   }, [card.text, onSelectText])
   const over = card.length.over
+  // "Post now" (3 Dec 2026): kept here, not in the draft's own view, so its "Did you post it?"
+  // survives the card switching to Approved once the click has approved it.
+  const quick = useHandOff(draft)
   const error = patch.error ?? schedule.error ?? convert.error ?? restore.error
 
   function approveOn(day: string, at?: string) {
@@ -356,6 +359,7 @@ export function DraftCard({
       )}
 
       <Status
+        quick={quick}
         draft={draft}
         zone={zone}
         picked={picked}
@@ -373,6 +377,7 @@ export function DraftCard({
 }
 
 function Status({
+  quick,
   draft,
   zone,
   picked,
@@ -384,6 +389,7 @@ function Status({
   onPick,
   onCancel,
 }: {
+  quick: HandOff
   draft: DraftRow
   zone?: string
   picked: ScheduleResult | null
@@ -407,16 +413,30 @@ function Status({
   if (draft.status === 'draft')
     return (
       <div className="mt-4 border-t border-line pt-4">
-        <button
-          type="button"
-          disabled={over}
-          aria-expanded={mode === 'approve'}
-          onClick={onApprove}
-          className={primary}
-        >
-          Approve
-        </button>
-        {over && <span className="ml-3 text-sm text-danger">Cut it to fit before approving.</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={over}
+            aria-expanded={mode === 'approve'}
+            onClick={onApprove}
+            className={primary}
+          >
+            Approve
+          </button>
+          {mode !== 'approve' && (
+            <Tooltip content={`Approve, then ${quick.detail.toLowerCase()}`}>
+              <button
+                type="button"
+                disabled={over || quick.posting}
+                onClick={() => void quick.post({ approve: true })}
+                className={secondary}
+              >
+                {quick.posting ? 'Posting…' : 'Post now'}
+              </button>
+            </Tooltip>
+          )}
+          {over && <span className="text-sm text-danger">Cut it to fit before approving.</span>}
+        </div>
         {mode === 'approve' && (
           <WhenPicker
             id={draft.id}
@@ -428,12 +448,14 @@ function Status({
           />
         )}
         {mode === 'approve' && <BotWillPost draft={draft} />}
+        {quick.failed && <ErrorNote className="mt-2">{quick.failed}</ErrorNote>}
       </div>
     )
 
   // Approved: on the calendar at the picked hour, with why, and the hand-off.
   return (
     <Approved
+      quick={quick}
       draft={draft}
       zone={zone}
       picked={picked}
@@ -453,6 +475,7 @@ function Status({
  * the hand-off copies the text and opens the platform (FR-12).
  */
 function Approved({
+  quick,
   draft,
   zone,
   picked,
@@ -463,6 +486,7 @@ function Approved({
   onPick,
   onCancel,
 }: {
+  quick: HandOff
   draft: DraftRow
   zone?: string
   picked: ScheduleResult | null
@@ -498,7 +522,14 @@ function Approved({
         ))
       )}
       {picked?.warning && <p className="mt-1 text-signal">{picked.warning}</p>}
-      {hand.asked ? (
+      {quick.asked || quick.note ? (
+        // Just sent with Post now: its question ("Did you post it?") or its note ("Posted to…").
+        quick.asked ? (
+          <HandOffPrompt hand={quick} className="mt-3" />
+        ) : (
+          <p className="mt-3 text-muted">{quick.note}</p>
+        )
+      ) : hand.asked ? (
         // After a hand-off, the same question as every other screen (GLOSSARY: Posted).
         <HandOffPrompt hand={hand} className="mt-3" />
       ) : (
