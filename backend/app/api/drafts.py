@@ -5,7 +5,7 @@ behind a draft (NFR-15)."""
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from app.ai.client import AIClient, AIUnavailable, EmbeddingUnavailable
 from app.api.deps import get_ai
@@ -33,9 +33,13 @@ from app.schemas import (
     VersionOut,
 )
 from app.services import library, scheduling, telegram, threads
+from app.services.attachments import MAX_BYTES as ATTACHMENT_BYTES
+from app.services.attachments import MAX_PICTURES
 from app.services.drafting import DraftError, generate_draft, prompt_for
 from app.services.revising import revise
 from app.services.telegram_api import TelegramAPI
+
+MAX_FILE_BYTES = max(ATTACHMENT_BYTES.values())  # Telegram's bot upload cap (FR-58)
 
 router = APIRouter(prefix="/drafts", tags=["drafts"])
 
@@ -230,12 +234,21 @@ def get_prompt(draft_id: uuid.UUID, user_id: uuid.UUID = Depends(current_user)) 
 @router.post("/{draft_id}/publish", response_model=DraftDetailOut)
 def publish_draft(
     draft_id: uuid.UUID,
+    file: list[UploadFile] | None = File(None),
     user_id: uuid.UUID = Depends(current_user),
     api: TelegramAPI = Depends(get_telegram),
 ) -> DraftDetailOut:
-    """Post to Telegram now (FR-36, rule 4): only an approved draft, only on this click."""
+    """Post to Telegram now (FR-36, rule 4): only an approved draft, only on this click. A
+    draft with attachments brings its files in this request (FR-58, ADR 0003); they are read
+    into memory, sent, and dropped: never written to disk or logged."""
     require_enabled()
+    file = file or []
+    if len(file) > MAX_PICTURES:
+        raise AppError("attachment_missing", "Send each of this post's files once.", 409)
+    data = [f.file.read(MAX_FILE_BYTES + 1) for f in file]
+    if any(len(d) > MAX_FILE_BYTES for d in data):
+        raise AppError("attachment_missing", "One of the files is too big to post.", 409)
     try:
-        return _detail(telegram.post_draft(user_id, draft_id, api))
+        return _detail(telegram.post_draft(user_id, draft_id, api, data))
     except DraftError as e:
         raise _fail(e) from e

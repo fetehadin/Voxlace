@@ -3,6 +3,9 @@
  * with the text filled in; LinkedIn can't be pre-filled, so we copy the text and open it.
  */
 
+import type { Attachment } from '../api/types'
+import { copyPicture } from './attachments'
+
 export function xIntentUrl(text: string): string {
   return `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`
 }
@@ -21,7 +24,11 @@ export async function copyText(text: string): Promise<boolean> {
 /** Telegram has no pre-fill: the text is copied and the user's channel opens (SRS 1.3). */
 export const telegramChannelUrl = (channel: string) => `https://t.me/${channel}`
 
-export type HandOffResult = { copied: boolean | null }
+export type HandOffResult = {
+  copied: boolean | null
+  /** X: the first picture was put on the clipboard to paste into X's box (FR-58). */
+  picture?: boolean
+}
 
 /** Where the hand-off opens, or null when nothing can (Telegram with no channel saved). */
 export function opensTo(platform: 'x' | 'linkedin' | 'telegram', channel?: string | null) {
@@ -43,13 +50,22 @@ export function handOffLabel(platform: 'x' | 'linkedin' | 'telegram', channel?: 
  * LinkedIn and Telegram get the text copied and the composer or the channel opened.
  */
 export async function handOff(
-  draft: { platform: 'x' | 'linkedin' | 'telegram'; status: string; text: string },
+  draft: {
+    platform: 'x' | 'linkedin' | 'telegram'
+    status: string
+    text: string
+    attachments?: Attachment[]
+  },
   channel?: string | null,
 ): Promise<HandOffResult> {
   if (draft.status !== 'approved') throw new Error('Approve this draft before you post it.')
   if (draft.platform === 'x') {
+    // X's box takes the text from the link; its first picture goes on the clipboard, started
+    // inside the click (before the new tab takes focus), for the user to paste.
+    const first = draft.attachments?.find((a) => a.kind === 'picture')
+    const copying = first ? copyPicture(first.id) : null
     window.open(xIntentUrl(draft.text), '_blank', 'noopener')
-    return { copied: null }
+    return { copied: null, picture: copying ? await copying : undefined }
   }
   // Start the copy while this page still has focus (a new tab takes it, and the clipboard
   // then refuses), and open the tab before any await so it still counts as the click.

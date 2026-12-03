@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDraftAttachments } from '../api/attachments'
 import type { Attachment, DraftRow } from '../api/types'
-import { files } from '../lib/attachments'
+import { copyPicture, downloadFile, files } from '../lib/attachments'
 import { cn } from '../lib/utils'
 import { Icon } from './Icon'
 
@@ -41,6 +41,7 @@ export function DraftFiles({ draft }: { draft: DraftRow }) {
   const list = draft.attachments ?? []
   const urls = useLocalUrls(list)
   const change = useDraftAttachments()
+  const [note, setNote] = useState('')
   const editable = draft.status === 'draft' || draft.status === 'approved'
   if (!list.length) return null
 
@@ -70,6 +71,8 @@ export function DraftFiles({ draft }: { draft: DraftRow }) {
               key={a.id}
               file={a}
               onRemove={remove(a)}
+              here={Boolean(urls.get(a.id))}
+              onNote={setNote}
               className={cn(pictures.length === 3 && i === 0 && 'row-span-2')}
             >
               <Shown file={a} url={urls.get(a.id)} />
@@ -83,6 +86,8 @@ export function DraftFiles({ draft }: { draft: DraftRow }) {
               key={a.id}
               file={a}
               onRemove={remove(a)}
+              here={Boolean(urls.get(a.id))}
+              onNote={setNote}
               className={cn(
                 a.kind === 'video' && 'overflow-hidden rounded-panel border border-line',
               )}
@@ -93,30 +98,78 @@ export function DraftFiles({ draft }: { draft: DraftRow }) {
         </ul>
       )}
       {change.error && <p className="mt-1 text-xs text-danger">{change.error.message}</p>}
+      {note && (
+        <p role="status" className="mt-1 text-xs text-muted">
+          {note}
+        </p>
+      )}
     </div>
   )
 }
 
+const overlay =
+  'grid size-8 place-items-center rounded-full bg-ink/70 text-paper hover:bg-ink focus-visible:bg-ink'
+
 function Tile({
   file,
+  here,
   onRemove,
+  onNote,
   className,
   children,
 }: {
   file: Attachment
+  /** The file is in this browser, so it can be copied and downloaded. */
+  here: boolean
   onRemove?: () => void
+  onNote: (note: string) => void
   className?: string
   children: React.ReactNode
 }) {
   return (
     <li className={cn('relative min-h-0', className)}>
       {children}
+      {here && (
+        <span
+          className={cn(
+            'absolute top-2 flex gap-1',
+            file.kind === 'pdf' ? (onRemove ? 'right-12' : 'right-2') : 'left-2',
+          )}
+        >
+          {file.kind === 'picture' && (
+            <button
+              type="button"
+              aria-label={`Copy ${file.file_name}`}
+              className={overlay}
+              onClick={async () =>
+                onNote(
+                  (await copyPicture(file.id))
+                    ? 'Picture copied. Paste it into your post.'
+                    : 'Couldn’t copy the picture. Download it instead.',
+                )
+              }
+            >
+              <Icon name="copy" className="size-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`Download ${file.file_name}`}
+            className={overlay}
+            onClick={async () => {
+              if (!(await downloadFile(file))) onNote('This file isn’t on this device.')
+            }}
+          >
+            <Icon name="download" className="size-4" />
+          </button>
+        </span>
+      )}
       {onRemove && (
         <button
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${file.file_name}`}
-          className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-ink/70 text-paper hover:bg-ink"
+          className={cn('absolute top-2 right-2', overlay)}
         >
           <Icon name="x" className="size-4" />
         </button>
