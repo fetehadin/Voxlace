@@ -7,12 +7,16 @@ from zoneinfo import ZoneInfo
 from app.services.scheduling import (
     Curves,
     Place,
+    audience_curve,
     audience_scores,
     blend,
-    explain,
+    curve_kind,
+    detect_timing,
     in_window,
+    mostly_local_script,
     own_hourly,
     pick_hour,
+    places_for,
 )
 
 ADDIS = ZoneInfo("Africa/Addis_Ababa")
@@ -111,16 +115,70 @@ def test_nothing_left_today_returns_none():
     assert pick(peak_at(9), now=late) is None
 
 
-def test_the_reason_names_the_place_its_local_time_and_the_peak():
-    places = [Place("Africa/Addis_Ababa", 70), Place("Europe/Berlin", 30)]
-    at = datetime.combine(WED, time(9), ADDIS)
-    line = explain(at, "telegram", places, curves(9), own=False)
-    assert line == "70% of your audience is in Addis Ababa (09:00 there) · Telegram's morning peak"
-    quiet = explain(datetime.combine(WED, time(15), ADDIS), "x", places[:1], curves(9), own=True)
-    assert quiet == (
-        "your audience is in Addis Ababa (15:00 there) · a good afternoon slot on X"
-        " · your own posts do well around then"
-    )
+AMHARIC = "ዛሬ የቴሌግራም ቦቴን ጨረስኩ፤ አሁን ራሱ ይለጥፋል።"
+ENGLISH = "Shipped the Telegram bot today; it posts by itself now."
+REGIONS = [
+    ("America/Chicago", 24.0, "americas"),
+    ("Europe/Paris", 14.4, "europe_west_africa"),
+    ("Asia/Kolkata", 6.6, "south_asia"),
+]
+
+
+def test_amharic_and_other_non_latin_posts_count_as_a_local_script():
+    assert mostly_local_script(AMHARIC)
+    assert mostly_local_script("Сегодня закончил бота")  # Cyrillic
+    assert not mostly_local_script(ENGLISH)
+    assert not mostly_local_script("Café résumé naïve")  # Latin with accents is still Latin
+    assert not mostly_local_script("ዛሬ shipped the new dark mode and fixed colors")  # mostly Latin
+    assert not mostly_local_script("🚀 2026")
+
+
+def test_mostly_amharic_posts_are_timed_locally_and_english_ones_internationally():
+    assert detect_timing([AMHARIC] * 3 + [ENGLISH] * 2, []) == "local"  # 60%
+    assert detect_timing([AMHARIC] * 2 + [ENGLISH] * 3, []) == "international"
+
+
+def test_with_too_few_imports_recent_drafts_decide_and_with_neither_it_is_international():
+    assert detect_timing([ENGLISH], [AMHARIC] * 5) == "local"
+    assert detect_timing([AMHARIC] * 4, [AMHARIC] * 4) == "international"
+    assert detect_timing([], []) == "international"
+
+
+def test_local_timing_uses_the_users_own_zone():
+    assert places_for("local", REGIONS, [], "Africa/Addis_Ababa") == [
+        Place("Africa/Addis_Ababa", 1.0)
+    ]
+
+
+def test_international_uses_every_region_or_only_the_chosen_chips_at_their_real_shares():
+    every = places_for("international", REGIONS, [], "Africa/Addis_Ababa")
+    assert [p.timezone for p in every] == ["America/Chicago", "Europe/Paris", "Asia/Kolkata"]
+    chosen = places_for("international", REGIONS, ["americas", "south_asia"], "Africa/Addis_Ababa")
+    assert chosen == [Place("America/Chicago", 24.0), Place("Asia/Kolkata", 6.6)]  # not 50/50
+
+
+def test_a_chip_with_no_region_on_this_platform_falls_back_to_the_users_zone():
+    assert places_for("international", REGIONS, ["east_asia_oceania"], "Africa/Addis_Ababa") == [
+        Place("Africa/Addis_Ababa", 1.0)
+    ]
+
+
+def test_audience_chips_and_their_own_words_map_to_a_curve():
+    assert curve_kind("developers") == "developers"
+    assert curve_kind("Founders") == "business"
+    assert curve_kind("designers") == "creatives"
+    assert curve_kind("Backend engineers") == "developers"  # their own words, by keyword
+    assert curve_kind("nurses") == "general"
+
+
+def test_several_audiences_are_averaged_and_a_general_one_softens_the_curve():
+    curves = {"developers": [0.5] * 24, "students": [1.0] * 12 + [0.5] * 12}
+    assert audience_curve([], curves) is None
+    assert audience_curve(["teachers"], curves) is None  # general: no reshaping
+    assert audience_curve(["developers", "Software engineers"], curves) == [0.5] * 24  # once
+    mixed = audience_curve(["developers", "students"], curves)
+    assert mixed[0] == 0.75 and mixed[23] == 0.5
+    assert audience_curve(["developers", "teachers"], curves) == [0.75] * 24
 
 
 def test_an_hour_the_clock_skips_is_never_picked():

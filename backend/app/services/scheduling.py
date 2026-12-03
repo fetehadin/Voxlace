@@ -1,10 +1,18 @@
 """Best hours to post, and picking the hour when a draft is approved (FR-16, FR-34, FR-45).
 
+Where the audience is (FR-16, 3 Dec 2026), per platform:
+- **Local:** where the user lives. The app picks it when most of their posts on that platform
+  are in a local script such as Amharic (their imports, else their last 20 drafts).
+- **International:** the platform's readers worldwide (`platform_regions`, from studies), or
+  only the region chips the user picked, still weighted by the platform's real shares.
+The user's own choice of International or Local wins over the app's guess.
+
 How an hour is scored, for one platform and one of the user's days:
 1. Each audience place (a time zone with a share) has its own clock. The user's 18:00 is
    21:00 in Dubai and 15:00 in Berlin; we look up how active that platform's readers are at
-   that LOCAL hour and weekday (study-based curves, `posting_curves`), reshaped by when that
-   kind of audience is free (developers, business, students, creatives).
+   that LOCAL hour and weekday (study-based curves, `posting_curves`), reshaped by when the
+   user's kind of audience is around (developers, business, students, creatives; several
+   kinds are averaged).
 2. The places are added up, weighted by share, and scaled so the day's best hour is 1.0.
 3. With 50+ of the user's own posts with reactions, their results are blended in per hour,
    shrunk toward the studies where they have few posts (FR-34).
@@ -15,6 +23,7 @@ far enough from the posts already there. The user can always change it.
 """
 
 import math
+import unicodedata
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -24,7 +33,15 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from app.core.db import user_session
-from app.models import Draft, PlatformSettings, PostingCurve, Profile, SourcePost
+from app.models import (
+    Draft,
+    DraftVersion,
+    PlatformRegion,
+    PlatformSettings,
+    PostingCurve,
+    Profile,
+    SourcePost,
+)
 from app.services import library
 from app.services.clock import user_zone, zone
 from app.services.drafting import PLATFORM_NAMES, DraftError
@@ -33,7 +50,36 @@ OWN_DATA_MIN = 50  # FR-34: the user's own results count once they have this man
 SHRINK = 4  # posts in an hour's bucket before the user's data and the studies count equally
 GAP = {"x": timedelta(hours=2), "telegram": timedelta(hours=3), "linkedin": timedelta(hours=4)}
 LEAD = timedelta(minutes=15)  # never suggest a time less than this from now
-PEAK = 0.85  # a platform-curve value at least this high is called a peak
+TIMINGS = ("international", "local")
+# The five region chips, by clock rather than continent: Addis and Dubai post at the same
+# hours, Addis and Lagos don't. Each platform_regions row belongs to one.
+REGION_GROUPS = (
+    "americas",
+    "europe_west_africa",
+    "east_africa_middle_east",
+    "south_asia",
+    "east_asia_oceania",
+)
+LOCAL_MIN_POSTS = 5  # fewer posts or drafts than this say nothing about the language
+LOCAL_SHARE = 0.5  # at least this share in a local script → local timing
+RECENT_DRAFTS = 20
+# Who reads them (About you) → the audience curve that shapes the hours. Their own words are
+# matched by keyword; anything else is the general audience.
+AUDIENCE_CURVES = {
+    "developers": "developers",
+    "designers": "creatives",
+    "founders": "business",
+    "marketers": "business",
+    "students": "students",
+    "teachers": "general",
+    "health_workers": "general",
+}
+KEYWORDS = (
+    ("developers", ("dev", "engineer", "program", "coder", "software", "tech", "data")),
+    ("students", ("student", "learner", "universit", "school")),
+    ("creatives", ("design", "artist", "creat", "writer", "photograph", "music", "film")),
+    ("business", ("founder", "business", "market", "sales", "financ", "manager", "invest")),
+)
 
 
 @dataclass(frozen=True)
@@ -53,6 +99,15 @@ class Curves:
 
 
 @dataclass(frozen=True)
+class BestHours:
+    days: list["DayScores"]
+    source: str  # "studies" or "your_posts" (FR-34)
+    timezone: str  # the user's own
+    timing: str  # "international" or "local"
+    timing_auto: bool  # True while the app decides; False once the user picked one
+
+
+@dataclass(frozen=True)
 class DayScores:
     day: date
     scores: list[float]  # the user's local hours 0–23, best = 1.0
@@ -63,15 +118,10 @@ class DayScores:
 class Pick:
     at: datetime  # UTC
     rank: int  # 1 = the first post on that platform that day
-    reason: str
     warning: str | None
 
 
 # ---- pure scoring ----
-
-
-def place_city(tz: str) -> str:
-    return tz.rsplit("/", 1)[-1].replace("_", " ")
 
 
 def normalised(places: Sequence[Place]) -> list[Place]:
@@ -174,34 +224,56 @@ def pick_hour(
     return by_score[0], True
 
 
-def band(hour: int) -> str:
-    if 5 <= hour < 11:
-        return "morning"
-    if 11 <= hour < 14:
-        return "midday"
-    if 14 <= hour < 17:
-        return "afternoon"
-    if 17 <= hour < 21:
-        return "evening"
-    return "late evening"
+def curve_kind(audience: str) -> str:
+    """One answer from About you → an audience curve: a chip, else a keyword, else general."""
+    key = audience.strip().lower()
+    if key in AUDIENCE_CURVES:
+        return AUDIENCE_CURVES[key]
+    for kind, words in KEYWORDS:
+        if any(w in key for w in words):
+            return kind
+    return "general"
 
 
-def explain(at: datetime, platform: str, places: Sequence[Place], curves: Curves, own: bool) -> str:
-    """One line: where most of the audience is, their local time, and why it's a good hour."""
-    ranked = sorted(normalised(places), key=lambda p: -p.share)
-    lead = ranked[0]
-    there = at.astimezone(zone(lead.timezone))
-    who = f"{round(lead.share * 100)}% of your audience" if len(ranked) > 1 else "your audience"
-    parts = [f"{who} is in {place_city(lead.timezone)} ({there:%H:%M} there)"]
-    value = curves.by_weekday[there.weekday()][there.hour]
-    name = PLATFORM_NAMES[platform]
-    if value >= PEAK:
-        parts.append(f"{name}'s {band(there.hour)} peak")
-    else:
-        parts.append(f"a good {band(there.hour)} slot on {name}")
-    if own:
-        parts.append("your own posts do well around then")
-    return " · ".join(parts)
+def audience_curve(audiences: Sequence[str], curves: dict[str, list[float]]) -> list[float] | None:
+    """The average of the curves for everyone who reads them; None for a general audience.
+    A general reader counts as all 1.0, so 'developers and teachers' is half as sharp."""
+    kinds = [curve_kind(a) for a in audiences if a.strip()]
+    if not kinds or all(k == "general" for k in kinds):
+        return None
+    rows = [curves.get(k, [1.0] * 24) for k in dict.fromkeys(kinds)]
+    return [round(sum(r[h] for r in rows) / len(rows), 4) for h in range(24)]
+
+
+def mostly_local_script(text: str) -> bool:
+    """More than half of the letters are not Latin: Ethiopic, Arabic, Cyrillic, CJK…"""
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return False
+    other = sum(1 for c in letters if not c.isascii() and "LATIN" not in unicodedata.name(c, ""))
+    return other / len(letters) > 0.5
+
+
+def detect_timing(posts: Sequence[str], drafts: Sequence[str]) -> str:
+    """FR-16: "local" when at least half of the user's posts on this platform are in a local
+    script (their imports; with too few, their recent drafts), else "international"."""
+    texts = posts if len(posts) >= LOCAL_MIN_POSTS else drafts
+    if len(texts) < LOCAL_MIN_POSTS:
+        return "international"
+    share = sum(mostly_local_script(t) for t in texts) / len(texts)
+    return "local" if share >= LOCAL_SHARE else "international"
+
+
+def places_for(
+    timing: str, regions: Sequence[tuple[str, float, str]], chosen: Sequence[str], user_tz: str
+) -> list[Place]:
+    """Local: where the user lives. International: the platform's regions
+    (timezone, share, group), only the chosen chips' when some are picked."""
+    if timing == "local":
+        return [Place(user_tz, 1.0)]
+    picked = [r for r in regions if not chosen or r[2] in chosen]
+    places = [Place(tz, share) for tz, share, _ in picked if share > 0]
+    return places or [Place(user_tz, 1.0)]
 
 
 # ---- reading the user's data ----
@@ -210,30 +282,59 @@ def explain(at: datetime, platform: str, places: Sequence[Place], curves: Curves
 @dataclass(frozen=True)
 class Context:
     user_tz: ZoneInfo
+    timing: str  # "international" or "local"
     places: list[Place]
     curves: Curves
     window: tuple[time, time]
     own: tuple[list[float], list[float]] | None
 
 
+def _timing(s, user_id: uuid.UUID, platform: str, settings: PlatformSettings | None) -> str:
+    if settings and settings.timing_mode in TIMINGS:
+        return settings.timing_mode  # the user's own choice wins, for good
+    posts = s.scalars(
+        select(SourcePost.text).where(
+            SourcePost.user_id == user_id,
+            SourcePost.platform == platform,
+            SourcePost.excluded.is_(False),
+        )
+    ).all()
+    drafts: list[str] = []
+    if len(posts) < LOCAL_MIN_POSTS:
+        drafts = list(
+            s.scalars(
+                select(DraftVersion.text)
+                .join(Draft, Draft.id == DraftVersion.draft_id)
+                .where(Draft.user_id == user_id, Draft.platform == platform)
+                .order_by(DraftVersion.created_at.desc())
+                .limit(RECENT_DRAFTS)
+            ).all()
+        )
+    return detect_timing(posts, drafts)
+
+
 def _context(s, user_id: uuid.UUID, platform: str) -> Context:
     user_tz = user_zone(s, user_id)
     settings = s.get(PlatformSettings, (user_id, platform))
-    saved = settings.audience_places if settings else []
-    places = [Place(p["timezone"], float(p["share"])) for p in saved or []]
-    if not normalised(places):  # nothing set yet: the audience lives where the user does
-        places = [Place(user_tz.key, 1.0)]
-    profession = settings.audience_profession if settings else "general"
+    timing = _timing(s, user_id, platform, settings)
+    regions = s.execute(
+        select(PlatformRegion.timezone, PlatformRegion.share, PlatformRegion.region_group).where(
+            PlatformRegion.platform == platform
+        )
+    ).all()
+    chosen = list(settings.regions or []) if settings else []
+    places = places_for(timing, [tuple(r) for r in regions], chosen, user_tz.key)
     rows = s.scalars(
         select(PostingCurve).where(
             (PostingCurve.platform == platform) & (PostingCurve.audience == "general")
-            | (PostingCurve.platform == "any") & (PostingCurve.audience == profession)
+            | (PostingCurve.platform == "any")
         )
     ).all()
     by_weekday = {r.weekday: list(r.hours) for r in rows if r.platform == platform}
-    audience = next((list(r.hours) for r in rows if r.platform == "any"), None)
+    kinds = {r.audience: list(r.hours) for r in rows if r.platform == "any"}
     source = next((r.source for r in rows if r.platform == platform), "")
     profile = s.get(Profile, user_id)
+    audience = audience_curve(profile.audiences or [] if profile else [], kinds)
     window = (
         (profile.post_window_start, profile.post_window_end) if profile else (time(8), time(22))
     )
@@ -245,7 +346,7 @@ def _context(s, user_id: uuid.UUID, platform: str) -> Context:
         )
     ).all()
     own = own_hourly(posts, user_tz) if len(posts) >= OWN_DATA_MIN else None
-    return Context(user_tz, places, Curves(by_weekday, audience, source), window, own)
+    return Context(user_tz, timing, places, Curves(by_weekday, audience, source), window, own)
 
 
 def _scores(ctx: Context, day: date) -> list[float]:
@@ -259,21 +360,23 @@ def best_hours(
     start: date,
     days: int = 7,
     now: datetime | None = None,
-) -> tuple[list[DayScores], str, str]:
+) -> BestHours:
     """Each day's 24 scores and its top hours inside the window that haven't passed, ranked
     the way approving with a day ranks them. Posts already scheduled aren't counted here, so
-    approving a second post can pick a later hour to keep the gap. Also the source of the
-    numbers ("studies" or "your_posts") and the user's time zone name."""
+    approving a second post can pick a later hour to keep the gap."""
     now = now or datetime.now(UTC)
     with user_session(user_id) as s:
         ctx = _context(s, user_id, platform)
+        settings = s.get(PlatformSettings, (user_id, platform))
+        auto = not (settings and settings.timing_mode in TIMINGS)
     out = []
     for i in range(days):
         day = start + timedelta(days=i)
         scores = _scores(ctx, day)
         ranked = rank_hours(open_hours(day, ctx.user_tz, ctx.window, now), scores)
         out.append(DayScores(day, scores, [t.hour for t in ranked[:3]]))
-    return out, ("your_posts" if ctx.own else "studies"), ctx.user_tz.key
+    source = "your_posts" if ctx.own else "studies"
+    return BestHours(out, source, ctx.user_tz.key, ctx.timing, auto)
 
 
 def schedule(
@@ -305,7 +408,7 @@ def schedule(
         ).all()
     warning = None
     if at is not None:
-        when, reason = at, "You picked this time."
+        when = at
         if at.astimezone(ctx.user_tz).date() != day:
             raise DraftError("wrong_day", f"That time isn't on {day:%a %d %b} in your time zone.")
         start_t, end_t = ctx.window
@@ -326,7 +429,6 @@ def schedule(
                 "the hours you post. Pick another day.",
             )
         when, crowded = picked
-        reason = explain(when, platform, ctx.places, ctx.curves, ctx.own is not None)
         if crowded:
             name = PLATFORM_NAMES[platform]
             warning = f"That day already has {len(taken)} {name} posts close together."
@@ -337,4 +439,13 @@ def schedule(
     if current.draft.status != "approved":
         changes["status"] = "approved"
     detail = library.update(user_id, draft_id, changes)
-    return detail, Pick(when.astimezone(UTC), rank, reason, warning)
+    return detail, Pick(when.astimezone(UTC), rank, warning)
+
+
+def timing_of(user_id: uuid.UUID, platform: str) -> tuple[str, bool]:
+    """FR-16: the platform's timing ("international" or "local") and whether the app chose
+    it (True) or the user did (False)."""
+    with user_session(user_id) as s:
+        settings = s.get(PlatformSettings, (user_id, platform))
+        auto = not (settings and settings.timing_mode in TIMINGS)
+        return _timing(s, user_id, platform, settings), auto
