@@ -1,5 +1,7 @@
 # Pictures live on the draft until it is posted
 
+**Superseded** by [ADR 0003](0003-attachments-stay-in-the-browser.md) on 3 Dec 2026: attachments now stay in the browser, and the AI may read them.
+
 Users want a picture with some posts. We decided that a picture belongs to **one draft** (not to the chat, not to a version) and is kept on the server's own disk only **until that draft is Posted**, deleted or discarded; then the file is deleted. Telegram drafts go out with their pictures through the bot; X and LinkedIn can't be posted to by Voxlace, so their hand-off copies the picture for the user to paste. The AI never sees a picture: drafts state only facts the user typed (rule 10).
 
 ## Considered options

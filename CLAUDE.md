@@ -73,7 +73,7 @@ Run the checks for every part you touched before saying a task is done.
 7. **Schema changes only through Alembic migrations.** Never edit the database by hand or change an applied migration.
 8. **Platform rules live in the `platform_profiles` table**, not in code constants (seed data is fine).
 9. **Log every prompt.** Each generated draft saves its exact prompt, model and provider to `prompt_logs`.
-10. **Drafts state only given facts:** the summary card, the day's check-in, approved GitHub items. Prompts must say so.
+10. **Drafts state only given facts:** the summary card, the day's check-in, approved GitHub items, and what is plainly visible or written in an attachment the AI read (FR-58). Prompts must say so.
 
 ## Database roles
 
