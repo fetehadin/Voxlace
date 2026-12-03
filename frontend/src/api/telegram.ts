@@ -63,6 +63,7 @@ export function usePublishDraft() {
       void client.invalidateQueries({ queryKey: ['threads'] })
       void client.invalidateQueries({ queryKey: ['drafts'] })
       void client.invalidateQueries({ queryKey: ['notifications'] })
+      void client.invalidateQueries({ queryKey: ['week-plan'] })
     },
   })
 }

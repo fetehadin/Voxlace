@@ -22,6 +22,15 @@ let items: DraftRow[]
 let due: DraftRow[]
 let missed: DraftRow[]
 let bot: boolean
+let targets: Record<string, number | null>
+const weekPlan = () => ({
+  week_start: '2026-10-19',
+  platforms: (['telegram', 'x', 'linkedin'] as const).map((p) => ({
+    platform: p,
+    target: targets[p],
+    posted: p === 'telegram' ? 1 : 0,
+  })),
+})
 const matchMediaStub = window.matchMedia.bind(window)
 
 /** A computer (768px and wider) or a phone. */
@@ -39,6 +48,7 @@ beforeEach(() => {
   due = []
   missed = []
   bot = false
+  targets = { telegram: null, x: null, linkedin: null }
   items = [row({ id: 'd1', status: 'approved', scheduled_for: thu1830, text: 'Ship log' })]
   routeApi({
     // Answers like the API: only the asked status.
@@ -49,6 +59,12 @@ beforeEach(() => {
     'GET /me': () => ({ id: 'u', email: 'a@b', admitted: true, privacy_accepted: true }),
     'GET /me/notifications': () => ({ due, missed, checkin_reminder: false }),
     'GET /platforms/:p': () => ({ channel: null }),
+    'GET /me/week-plan': weekPlan,
+    'PUT /me/week-plan': (b) => {
+      const { platform, target } = b as { platform: string; target: number | null }
+      targets[platform] = target
+      return weekPlan()
+    },
     'GET /telegram': () => ({
       linked: bot,
       channel: bot ? { title: 'My channel', username: 'mine', can_post: true } : null,
@@ -322,4 +338,34 @@ test('nothing due or missed: no "Needs you"', async () => {
   const { container } = renderPage()
   await card(container)
   expect(screen.queryByRole('region', { name: 'Needs you' })).toBeNull()
+})
+
+test('weekly plan: hidden until set; each tap saves and the row shows progress (FR-54)', async () => {
+  renderPage()
+  expect(screen.queryByRole('region', { name: 'Your plan this week' })).toBeNull()
+  await userEvent.click(await screen.findByRole('button', { name: 'Plan your week' }))
+  await userEvent.click(screen.getByRole('button', { name: 'More Telegram posts' }))
+  await userEvent.click(screen.getByRole('button', { name: 'More Telegram posts' }))
+  expect(sent('PUT /me/week-plan')).toEqual([
+    { platform: 'telegram', target: 1 },
+    { platform: 'telegram', target: 2 },
+  ])
+  const plan = await screen.findByRole('region', { name: 'Your plan this week' })
+  expect(plan).toHaveTextContent('Telegram:1 of 2 posted')
+  expect(plan).not.toHaveTextContent('X:')
+})
+
+test('weekly plan: down to zero clears it; later weeks do not show it', async () => {
+  targets.x = 1
+  renderPage()
+  expect(await screen.findByRole('region', { name: 'Your plan this week' })).toHaveTextContent(
+    'X:0 of 1 posted',
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Edit plan' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Fewer X posts' }))
+  expect(sent('PUT /me/week-plan')).toEqual([{ platform: 'x', target: null }])
+  expect(await screen.findByRole('button', { name: 'Plan your week' })).toBeTruthy()
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+  expect(screen.queryByRole('button', { name: 'Plan your week' })).toBeNull()
 })

@@ -45,6 +45,8 @@ function threadRow(t: MockThread) {
     archived: Boolean(t.archived),
   }
 }
+// FR-54: a standing posts-a-week target per platform; null = no plan.
+const weekTargets: Record<Platform, number | null> = { x: null, linkedin: null, telegram: null }
 let reminders: Reminders = { enabled: false, days: [0, 1, 2, 3, 4], local_time: '18:00' }
 const NAMES: Record<Platform, string> = { x: 'X', linkedin: 'LinkedIn', telegram: 'Telegram' }
 const LIMITS: Record<Platform, number> = { x: 280, linkedin: 3000, telegram: 4096 }
@@ -374,6 +376,35 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (path === '/me/reminders') {
     if (init?.method === 'PUT') reminders = JSON.parse(String(init.body)) as Reminders
     return json(200, reminders)
+  }
+  if (path === '/me/week-plan') {
+    if (init?.method === 'PUT') {
+      const { platform, target } = JSON.parse(String(init.body)) as {
+        platform: Platform
+        target: number | null
+      }
+      weekTargets[platform] = target || null
+    }
+    const today = new Date(`${localDay(new Date().toISOString())}T12:00:00Z`)
+    const monday = new Date(today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000)
+    const start = Date.parse(`${monday.toISOString().slice(0, 10)}T00:00:00`)
+    const posted = (p: Platform) =>
+      drafts.filter(
+        (d) =>
+          d.platform === p &&
+          d.status === 'published' &&
+          d.published_at &&
+          Date.parse(d.published_at) >= start &&
+          Date.parse(d.published_at) < start + 7 * 86_400_000,
+      ).length
+    return json(200, {
+      week_start: monday.toISOString().slice(0, 10),
+      platforms: (['telegram', 'x', 'linkedin'] as const).map((p) => ({
+        platform: p,
+        target: weekTargets[p],
+        posted: posted(p),
+      })),
+    })
   }
   if (path === '/me/notifications') {
     const now = Date.now()

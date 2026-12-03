@@ -26,6 +26,7 @@ import { useMoveDrag, type DropTarget } from '../../lib/useMoveDrag'
 import { cn } from '../../lib/utils'
 import { ItemDetails, StatusTag, itemState, useBotSends } from './CalendarItem'
 import { TodayList, WeekGrid, WeekList } from './Grids'
+import { WeekPlanRow } from './WeekPlan'
 
 type View = 'today' | 'week'
 const VIEWS: View[] = ['today', 'week']
@@ -161,6 +162,9 @@ export function CalendarPage() {
           ))}
         </div>
       </PageBar>
+
+      {/* FR-54: the plan is about this week, so later weeks don't show it. */}
+      {(view === 'today' || isThisWeek) && <WeekPlanRow />}
 
       {needs.length > 0 && (
         <section
