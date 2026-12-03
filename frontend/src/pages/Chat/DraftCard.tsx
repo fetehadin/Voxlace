@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { DraftFiles } from '../../components/DraftFiles'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed, StatusPill } from '../../components/StatusPill'
 import { usePatchAnyDraft, useRestoreVersion } from '../../api/drafts'
@@ -296,6 +297,8 @@ export function DraftCard({
           {reveal.text}
         </p>
       )}
+
+      <DraftFiles draft={draft} />
 
       <footer className="mt-3 flex flex-wrap items-center gap-3 text-xs">
         {mode !== 'edit' && (

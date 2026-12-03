@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { announceDrafts } from '../lib/doneAlert'
+import { forget } from '../lib/attachments'
 import { api, json } from './client'
 import type { Platform, ScheduleResult, Thread, ThreadRow } from './types'
 
@@ -129,6 +130,7 @@ export function useDeleteDraft() {
   return useMutation({
     mutationFn: (draftId: string) => api<void>(`/drafts/${draftId}`, { method: 'DELETE' }),
     onSuccess: (_, draftId) => {
+      void forget(draftId) // its files in this browser go too (FR-58)
       // It's gone: drop its own query rather than refetching it into a 404.
       client.removeQueries({ queryKey: ['drafts', 'one', draftId] })
       void client.invalidateQueries({ queryKey: ['drafts', 'list'] })

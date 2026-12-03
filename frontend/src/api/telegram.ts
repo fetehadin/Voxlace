@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { letGoOfFiles } from './drafts'
 import { api, json } from './client'
 import type { DraftDetail } from './types'
 
@@ -57,7 +58,8 @@ export function usePublishDraft() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => api<DraftDetail>(`/drafts/${id}/publish`, { method: 'POST' }),
-    onSuccess: () => {
+    onSuccess: (draft) => {
+      letGoOfFiles(draft)
       void client.invalidateQueries({ queryKey: ['threads'] })
       void client.invalidateQueries({ queryKey: ['drafts'] })
       void client.invalidateQueries({ queryKey: ['notifications'] })

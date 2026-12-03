@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { forget } from '../lib/attachments'
 import { api, json } from './client'
 import type { Draft, DraftDetail, DraftRow, DraftStatus, Platform } from './types'
 
@@ -65,12 +66,19 @@ export function useDraft(id: string) {
   })
 }
 
+/** Posted or discarded: this browser lets go of its files (FR-58, ADR 0003). */
+export function letGoOfFiles(draft: DraftDetail | DraftRow) {
+  if (draft.attachments?.length && (draft.status === 'published' || draft.status === 'discarded'))
+    void forget(draft.id)
+}
+
 /** Every change returns the whole draft: put it in the cache, refresh the lists. */
 function useDraftMutation<I>(id: string, fn: (input: I) => Promise<DraftDetail>) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: fn,
     onSuccess: (draft) => {
+      letGoOfFiles(draft)
       client.setQueryData(['drafts', 'one', id], draft)
       void client.invalidateQueries({ queryKey: ['drafts', 'list'] })
       // A revision, hand edit or restore adds a card to the draft's thread (docs/API.md).
@@ -131,6 +139,7 @@ export function usePatchAnyDraft() {
     mutationFn: ({ id, ...change }: DraftChange & { id: string }) =>
       api<DraftDetail>(`/drafts/${id}`, json('PATCH', change)),
     onSuccess: (draft) => {
+      letGoOfFiles(draft)
       client.setQueryData(['drafts', 'one', draft.id], draft)
       void client.invalidateQueries({ queryKey: ['drafts', 'list'] })
       void client.invalidateQueries({ queryKey: ['threads'] })
