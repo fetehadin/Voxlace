@@ -95,6 +95,7 @@ test('dropping a file on the box adds it', async () => {
 test('on another device the draft says where its file is', async () => {
   render(withQuery(<DraftFiles draft={row({ attachments: [deck] })} />))
   expect(await screen.findByText(/roadmap\.pdf · Added on another device/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Download/ })).not.toBeInTheDocument()
 })
 
 test('on this device the PDF shows, and ✕ takes it off the draft', async () => {
@@ -102,6 +103,8 @@ test('on this device the PDF shows, and ✕ takes it off the draft', async () =>
   await keep({ meta: deck, blob: new Blob(['%PDF']), addedAt: Date.now(), drafts: ['d1'] })
   render(withQuery(<DraftFiles draft={row({ attachments: [deck] })} />))
   expect(await screen.findByRole('link', { name: /roadmap\.pdf/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Download roadmap.pdf' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Copy/ })).not.toBeInTheDocument() // PDFs: no
 
   await userEvent.click(screen.getByRole('button', { name: 'Remove roadmap.pdf' }))
   await vi.waitFor(() => expect(sent('PUT /drafts/d1/attachments')).toEqual([{ attachments: [] }]))

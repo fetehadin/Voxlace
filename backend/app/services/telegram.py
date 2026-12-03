@@ -370,7 +370,29 @@ def check_channel(user_id: uuid.UUID, raw: str, api: TelegramAPI) -> None:
 MAX_LATE = timedelta(minutes=30)  # later than this, a planned post is missed, not sent
 
 
-def _send(s, user_id: uuid.UUID, d: Draft, current: library.DraftDetail, api: TelegramAPI) -> None:
+def _matching(d: Draft, files: list[bytes]) -> list[tuple[dict, bytes]]:
+    """The draft's files as sent with Post now (ADR 0003): the same ones, in the same order,
+    checked by their fingerprints. The server never had them, so nothing else can stand in."""
+    if len(files) != len(d.attachments) or any(
+        hashlib.sha256(data).hexdigest() != a["sha256"]
+        for a, data in zip(d.attachments, files, strict=False)
+    ):
+        raise DraftError(
+            "attachment_missing",
+            "This post's files are on the device you added them on. Post it from there.",
+            409,
+        )
+    return list(zip(d.attachments, files, strict=True))
+
+
+def _send(
+    s,
+    user_id: uuid.UUID,
+    d: Draft,
+    current: library.DraftDetail,
+    api: TelegramAPI,
+    files: list[bytes] = (),
+) -> None:
     """Send a locked, approved Telegram draft to the user's channel and mark it Posted, in the
     caller's transaction. Raises DraftError with a plain reason when it can't."""
     if d.platform != "telegram":
@@ -395,14 +417,20 @@ def _send(s, user_id: uuid.UUID, d: Draft, current: library.DraftDetail, api: Te
             "channel's admin settings.",
             409,
         )
-    if d.attachments:  # the files are in the user's browser (ADR 0003); Post now brings them
-        raise DraftError(
-            "attachment_missing",
-            "This post's files are on the device you added them on. Post it from there.",
-            409,
-        )
+    # The files are in the user's browser (ADR 0003): only Post now brings them, in memory.
+    attached = _matching(d, list(files)) if d.attachments else []
     try:
-        api.send_message(channel.chat_id, current.text)
+        if not attached:
+            api.send_message(channel.chat_id, current.text)
+        elif attached[0][0]["kind"] == "picture":
+            api.send_photos(
+                channel.chat_id, current.text, [(data, a["content_type"]) for a, data in attached]
+            )
+        else:
+            [(a, data)] = attached
+            api.send_file(
+                channel.chat_id, current.text, a["kind"], data, a["content_type"], a["file_name"]
+            )
     except TelegramError as e:
         if e.code == 0:
             raise DraftError(
@@ -421,12 +449,14 @@ def _send(s, user_id: uuid.UUID, d: Draft, current: library.DraftDetail, api: Te
     library.mark_published(s, user_id, d, current)
 
 
-def post_draft(user_id: uuid.UUID, draft_id: uuid.UUID, api: TelegramAPI) -> library.DraftDetail:
+def post_draft(
+    user_id: uuid.UUID, draft_id: uuid.UUID, api: TelegramAPI, files: list[bytes] = ()
+) -> library.DraftDetail:
     """Post now: an approved Telegram draft goes to the connected channel at once, then it is
     Posted. The row is locked while sending, so a double click can never post twice."""
     current = library.detail(user_id, draft_id)  # 404 first
     with user_session(user_id) as s:
-        _send(s, user_id, s.get(Draft, draft_id, with_for_update=True), current, api)
+        _send(s, user_id, s.get(Draft, draft_id, with_for_update=True), current, api, files)
     logger.info("telegram: draft posted")
     return library.detail(user_id, draft_id)
 

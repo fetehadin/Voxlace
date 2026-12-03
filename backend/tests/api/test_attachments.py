@@ -109,7 +109,7 @@ def test_the_bot_leaves_a_draft_with_files_to_the_user(api, bot, owner_engine): 
     due = [d["id"] for d in api.get(f"{API}/me/notifications").json()["due"]]
     assert did in due  # the files are in the browser: the user posts it
 
-    r = api.post(f"{API}/drafts/{did}/publish")
+    r = api.post(f"{API}/drafts/{did}/publish")  # Post now without the files
     assert (r.status_code, r.json()["error"]["code"]) == (409, "attachment_missing")
 
 
@@ -119,3 +119,67 @@ def test_the_export_lists_what_was_attached(api):
     _put(api, did, [a])
     drafts = api.get(f"{API}/me/export").json()["drafts"]
     assert [d["attachments"] for d in drafts if d["attachments"]] == [[a]]
+
+
+class FileTelegram:
+    """Records what the bot posted with files, on top of the usual fake."""
+
+    def __init__(self, fake) -> None:
+        self.fake = fake
+        self.posts: list[tuple] = []
+        fake.send_photos = lambda chat, caption, photos: self._log("photos", caption, photos)
+        fake.send_file = lambda chat, caption, kind, data, t, name: self._log(
+            kind, caption, [(data, t)]
+        )
+
+    def _log(self, kind, caption, items) -> int:
+        self.posts.append((kind, caption, [t for _, t in items]))
+        return 1
+
+
+def _real(data: bytes, kind="picture", content_type="image/jpeg") -> dict:
+    import hashlib
+
+    return item(kind, content_type, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+
+
+def _post_now(api, did: str, files: list[bytes]):
+    parts = [("file", (f"f{i}", data, "application/octet-stream")) for i, data in enumerate(files)]
+    return api.post(f"{API}/drafts/{did}/publish", files=parts or None)
+
+
+def test_post_now_sends_the_pictures_with_the_text_in_one_message(api, bot):  # noqa: F811
+    sent = FileTelegram(bot)
+    _connected(api)
+    did = _approved_telegram_draft(api)
+    one, two = b"\xff\xd8 first", b"\x89PNG second"
+    _put(api, did, [_real(one), _real(two, content_type="image/png")])
+    text = api.get(f"{API}/drafts/{did}").json()["text"]
+
+    r = _post_now(api, did, [one, two])
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "published"
+    assert sent.posts == [("photos", text, ["image/jpeg", "image/png"])]
+    assert _channel_sends(bot) == []  # no separate text message
+
+
+def test_post_now_sends_a_video_with_its_caption(api, bot):  # noqa: F811
+    sent = FileTelegram(bot)
+    _connected(api)
+    did = _approved_telegram_draft(api)
+    clip = b"\x00\x00\x00 ftypmp42"
+    _put(api, did, [_real(clip, "video", "video/mp4")])
+    assert _post_now(api, did, [clip]).status_code == 200
+    assert [p[0] for p in sent.posts] == ["video"]
+
+
+def test_post_now_refuses_files_that_are_not_the_draft_s(api, bot):  # noqa: F811
+    sent = FileTelegram(bot)
+    _connected(api)
+    did = _approved_telegram_draft(api)
+    _put(api, did, [_real(b"the real one")])
+    for files in ([b"another picture"], [], [b"the real one", b"extra"]):
+        r = _post_now(api, did, files)
+        assert (r.status_code, r.json()["error"]["code"]) == (409, "attachment_missing")
+    assert sent.posts == []
+    assert api.get(f"{API}/drafts/{did}").json()["status"] == "approved"

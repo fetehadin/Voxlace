@@ -246,3 +246,57 @@ export async function release(ids: string[]) {
     else await files().remove(id)
   }
 }
+
+// ---- Handing files over (FR-58): copy, download, Post to Telegram now ----
+
+/** The draft's files from this browser, in order, or null if any isn't on this device. */
+export async function blobsFor(list: Attachment[]): Promise<Blob[] | null> {
+  const found = await Promise.all(list.map((a) => files().get(a.id)))
+  return found.every(Boolean) ? found.map((f) => f!.blob) : null
+}
+
+/** Browsers paste pictures from the clipboard as PNG only, so others are drawn again as PNG. */
+async function asPng(blob: Blob): Promise<Blob> {
+  if (blob.type === 'image/png') return blob
+  const bitmap = await createImageBitmap(blob)
+  const canvas = document.createElement('canvas')
+  canvas.width = bitmap.width
+  canvas.height = bitmap.height
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0)
+  bitmap.close()
+  const png = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+  if (!png) throw new Error('not drawable')
+  return png
+}
+
+/**
+ * Put a picture on the clipboard. Call it straight from the click, before anything else is
+ * awaited: the clipboard only listens during the click, so the picture goes in as a promise.
+ */
+export async function copyPicture(id: string): Promise<boolean> {
+  try {
+    const png = files()
+      .get(id)
+      .then((f) => {
+        if (!f) throw new Error('not on this device')
+        return asPng(f.blob)
+      })
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Save a file to the computer under its own name. */
+export async function downloadFile(a: Attachment): Promise<boolean> {
+  const f = await files().get(a.id)
+  if (!f) return false
+  const url = URL.createObjectURL(f.blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = a.file_name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
+}

@@ -6,6 +6,8 @@ import type { DraftRow } from '../api/types'
 import { copyText, handOff, handOffLabel } from './handoff'
 
 const COPY_FAILED = "Couldn't copy: select the text and copy it by hand."
+const PASTE_PICTURE = 'Picture copied. Press Ctrl+V (⌘V on a Mac) in X to add your picture.'
+const PICTURE_BY_HAND = 'Add your picture in X: use Download on the draft, then attach it there.'
 const NO_CHANNEL =
   'Copied. Open your channel in Telegram and paste it. Add the channel name in Profile → Connections.'
 
@@ -48,7 +50,7 @@ export function useHandOff(draft: DraftRow) {
       if (publish.isPending) return
       try {
         await approving
-        await publish.mutateAsync(draft.id)
+        await publish.mutateAsync(draft)
         setNote(`Posted to ${bot?.title}.`)
       } catch (e) {
         setFailed((e as Error).message)
@@ -56,9 +58,10 @@ export function useHandOff(draft: DraftRow) {
       return
     }
     let copied: boolean | null
+    let picture: boolean | undefined
     try {
       const ready = approve ? { ...draft, status: 'approved' as const } : draft
-      ;({ copied } = await handOff(ready, channel))
+      ;({ copied, picture } = await handOff(ready, channel))
       await approving
     } catch (e) {
       setFailed((e as Error).message)
@@ -66,6 +69,8 @@ export function useHandOff(draft: DraftRow) {
     }
     if (copied === false) setFailed(COPY_FAILED)
     else if (copied) setNote(draft.platform === 'telegram' && !channel ? NO_CHANNEL : 'Copied.')
+    else if (picture) setNote(PASTE_PICTURE)
+    else if (picture === false) setNote(PICTURE_BY_HAND)
     setAsked(true)
   }
 

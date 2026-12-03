@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { blobsFor } from '../lib/attachments'
 import { letGoOfFiles } from './drafts'
 import { api, json } from './client'
-import type { DraftDetail } from './types'
+import type { DraftDetail, DraftRow } from './types'
 
 /** docs/API.md, Telegram bot (FR-36). */
 export type TelegramStatus = {
@@ -53,11 +54,22 @@ export function useDisconnectTelegram() {
   })
 }
 
+const ELSEWHERE =
+  'This post’s files are on the device you added them on. Post it from there, or take them off.'
+
 /** POST /drafts/{id}/publish: "Post to Telegram now" (approved drafts only, rule 4). */
 export function usePublishDraft() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api<DraftDetail>(`/drafts/${id}/publish`, { method: 'POST' }),
+    mutationFn: async ({ id, attachments = [] }: Pick<DraftRow, 'id' | 'attachments'>) => {
+      if (!attachments.length) return api<DraftDetail>(`/drafts/${id}/publish`, { method: 'POST' })
+      // The files are only in this browser (ADR 0003): they go along with this one request.
+      const blobs = await blobsFor(attachments)
+      if (!blobs) throw new Error(ELSEWHERE)
+      const form = new FormData()
+      blobs.forEach((b, i) => form.append('file', b, attachments[i].file_name))
+      return api<DraftDetail>(`/drafts/${id}/publish`, { method: 'POST', body: form })
+    },
     onSuccess: (draft) => {
       letGoOfFiles(draft)
       void client.invalidateQueries({ queryKey: ['threads'] })

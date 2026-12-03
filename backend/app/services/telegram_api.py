@@ -33,7 +33,7 @@ class TelegramAPI:
     def _call(self, method: str, payload: dict, files: dict | None = None) -> dict:
         url = f"{BASE}/bot{self.settings.telegram_bot_token}/{method}"
         try:
-            if files:  # multipart: the pictures are uploaded, never linked (ADR 0002)
+            if files:  # multipart: the files are uploaded, never linked (ADR 0003)
                 form = {k: v if isinstance(v, str) else json.dumps(v) for k, v in payload.items()}
                 resp = self.http.post(url, data=form, files=files, timeout=60)
             else:
@@ -71,6 +71,15 @@ class TelegramAPI:
                 "inline_keyboard": [[{"text": t, "url": u}] for t, u in buttons]
             }
         return int(self._call("sendMessage", payload).get("message_id", 0))
+
+    def send_file(
+        self, chat_id: int, caption: str, kind: str, data: bytes, content_type: str, name: str
+    ) -> int:
+        """Post one video or document with the text as its caption, in one call (FR-58)."""
+        method, field = ("sendVideo", "video") if kind == "video" else ("sendDocument", "document")
+        files = {"f": (name, data, content_type)}
+        payload = {"chat_id": str(chat_id), "caption": caption, field: "attach://f"}
+        return int(self._call(method, payload, files).get("message_id", 0))
 
     def send_photos(self, chat_id: int, caption: str, photos: list[tuple[bytes, str]]) -> int:
         """Post 1–10 pictures with the text as their caption, as ONE message (one call), so a
