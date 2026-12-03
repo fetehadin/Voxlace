@@ -449,7 +449,7 @@ Everything the user gave Voxlace or made with it, as one JSON download (FR-38): 
 
 ### `DELETE /me`
 
-Body `{"confirm": "delete"}` (any case) → `204`. Deletes the user's row and, by cascade, every row they own: posts and embeddings, imports, profile, uploads, voice cards, check-ins, drafts, versions, chat, prompt logs, AI keys and the AI call log (FR-38, NFR-10), and every picture file (FR-58). Anything else in `confirm` → `400 confirm_required`. The Supabase login stays; without data or an invite it can't use the app.
+Body `{"confirm": "delete"}` (any case) → `204`. Deletes the user's row and, by cascade, every row they own: posts and embeddings, imports, profile, uploads, voice cards, check-ins, drafts, versions, chat, prompt logs, AI keys and the AI call log (FR-38, NFR-10). Anything else in `confirm` → `400 confirm_required`. The Supabase login stays; without data or an invite it can't use the app.
 
 ### Your own AI keys (FR-48, NFR-19)
 
@@ -556,20 +556,19 @@ When a draft becomes `published`, its text is also saved as one of the user's ow
 
 ---
 
-## Pictures on a draft (FR-58, ADR 0002)
+## Attachments on a draft (FR-58, ADR 0003)
 
-Every draft row (`GET /drafts`, `GET /drafts/{id}`) gains `pictures`: `[{"id", "position", "content_type", "width", "height", "url"}]`, in posting order (empty normally). `url` is the API path below; it needs the login, so the app loads it with the token, never as a public link. With pictures, a Telegram draft's `length.limit` is 1,024 (Telegram's caption limit).
+The files live in the user's browser, never on the server. The API knows only what it needs about them, and sees a file's bytes only in passing: when the AI reads it, and when "Post to Telegram now" sends it. It never writes them to disk or logs them.
+
+Every draft row (`GET /drafts`, `GET /drafts/{id}`) gains `attachments`: `[{"id", "kind", "content_type", "bytes", "file_name", "sha256"}]` in posting order (empty normally). `kind` is `picture`, `video` or `pdf`. With any attachment, a Telegram draft's `length.limit` is 1,024 (Telegram's caption limit).
 
 | Method and path | Body | Answer |
 |---|---|---|
-| `POST /drafts/{id}/pictures` → `201` | `multipart/form-data`, one `file` | The draft (`GET /drafts/{id}`'s shape). JPEG, PNG or WebP only, checked from the file's bytes, not its name (`415 not_a_picture`); at most 10 MB (`413 too_big`) and 4 per draft (`409 too_many_pictures`); re-encoded without its hidden data. Only while `draft` or `approved` → else `409 not_editable`. A Telegram draft over 1,024 characters can still take a picture, and then shows as over the limit |
-| `GET /drafts/{id}/pictures/{picture_id}` | | The picture's bytes with its `Content-Type`, `Cache-Control: private`. Another user's picture, or one already deleted → `404 not_found` |
-| `PUT /drafts/{id}/pictures/order` | `{"ids": [picture_id, …]}` | The draft; the new order. The list must hold exactly the draft's pictures → else `400 wrong_pictures` |
-| `DELETE /drafts/{id}/pictures/{picture_id}` | | `204` |
+| `PUT /drafts/{id}/attachments` | `{"attachments": [{"id", "kind", "content_type", "bytes", "file_name", "sha256"}, …]}`: the whole list, in order (`[]` clears it). `id` is made by the browser (a UUID) | The draft. Checks: up to 4 pictures (JPEG, PNG, WebP; at most 10 MB each), or 1 video (MP4, MOV; at most 50 MB), or 1 PDF (at most 50 MB); no mixing kinds; no PDF on X. Breaking one → `400 bad_attachments` with the reason in `message`. Only while `draft` or `approved` → else `409 not_editable` |
 
-- **Deleted for good** (row and file) when the draft becomes `published` (bot send, "Post to Telegram now" or `PATCH status: published`), `discarded`, is deleted with its chat, or the account is deleted (`DELETE /me`). A background sweep removes files that have no row.
-- **Telegram:** `POST /drafts/{id}/publish` and the background sender upload the pictures with the text as the caption in one call (`sendPhoto` for one, `sendMediaGroup` for 2–4). Approving or posting a draft over 1,024 characters with pictures → `409 over_limit`.
-- **Guests** can't add pictures (`POST /guest/drafts` takes none). `GET /me/export` lists each picture's draft and size, not the bytes.
+- **The AI reads attachments** (`POST /threads/{id}/generate`, revisions and `POST /guest/drafts`) when the request is `multipart/form-data`: the usual JSON body as a `payload` part with an added `attachments` list (the shape above, each with `"read": true/false`; generate gives every new draft that list), and one `file` part per attachment with `read: true`, whose SHA-256 must match → else `400 attachment_mismatch`. Without files the request stays plain JSON, as now. On the free models: at most one picture of at most 2 MB → else `400 needs_own_key`. With an own key (FR-48), the file must be a kind its provider reads → else `400 provider_cant_read`. Every file is read in memory and dropped when the request ends. The prompt log records each one's kind, type, size, name and SHA-256 (rule 9).
+- **Telegram:** `POST /drafts/{id}/publish` on a draft with attachments must be `multipart/form-data` with one `file` part per attachment, in order, each matching its SHA-256 → else `409 attachment_missing`. They go out with the text as the caption in one call (`sendPhoto`, `sendVideo`, `sendDocument`, or `sendMediaGroup` for 2–4 pictures). The background sender never posts a draft with attachments: at its time it is `due` (`GET /me/notifications`), like an X draft.
+- **Deleted** with the draft, and with the account (`DELETE /me`). `GET /me/export` lists them as above.
 
 ## GitHub → daily dev drafts (FR-14)
 
@@ -608,7 +607,7 @@ Optional: off until `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` and `TELEGRAM_
 | `POST /telegram/link` | | `{url}`: `https://t.me/<bot>?start=<token>`. The token works once, for 15 minutes, and is stored only as a SHA-256; a new one cancels the old. `404 telegram_off` when the bot isn't set up |
 | `POST /telegram/channel/check` | `{channel}`: its @name, `t.me/` link or bare name | The same body as `GET /telegram`, now with the channel. Connects by asking Telegram instead of waiting for the "bot added" update, which never comes when the bot was an admin before the account was linked (3 Dec 2026). Checks: the bot is an administrator there and the linked Telegram user is its creator or an administrator. `400 bad_channel` (not a channel name), `409 not_linked`, `404 channel_not_found` (no public channel by that name), `409 bot_not_admin`, `403 not_your_channel`, `409 channel_taken` (connected to another account), `503 telegram_down`, `404 telegram_off`. Public channels only: a private channel connects through the update (remove the bot and add it again). |
 | `DELETE /telegram/channel` | | `204`. Forgets the channel (the bot stays an admin there until the user removes it). `404 not_connected` |
-| `POST /drafts/{id}/publish` | | `DraftDetail` with `status: "published"`: sends the text to the connected channel as plain text (with pictures: one photo or album with the text as caption, FR-58), then marks it Posted (as `PATCH status: published` does, including learning from it). The draft row is locked while sending, so a second click can't post twice. Errors: `409 not_approved`, `409 already_published`, `409 over_limit`, `409 no_channel`, `409 cannot_post` (no "Post messages" right), `409 telegram_refused` (Telegram said no, e.g. the bot was removed; the draft stays approved), `409 picture_missing` (a picture's file is gone: remove it and add it again), `503 telegram_unavailable`, `400 not_telegram`, `404 telegram_off` |
+| `POST /drafts/{id}/publish` | | `DraftDetail` with `status: "published"`: sends the text to the connected channel as plain text (with attachments: the files sent in the same request, posted with the text as the caption, FR-58), then marks it Posted (as `PATCH status: published` does, including learning from it). The draft row is locked while sending, so a second click can't post twice. Errors: `409 not_approved`, `409 already_published`, `409 over_limit`, `409 no_channel`, `409 cannot_post` (no "Post messages" right), `409 telegram_refused` (Telegram said no, e.g. the bot was removed; the draft stays approved), `409 attachment_missing` (a file wasn't sent or doesn't match: add it again on this device), `503 telegram_unavailable`, `400 not_telegram`, `404 telegram_off` |
 | `POST /webhooks/telegram` | a Telegram update | No login: checked with the `X-Telegram-Bot-Api-Secret-Token` header (constant-time; `401 bad_secret` without it). Always `200 {ok: true}` otherwise, so Telegram doesn't resend. Handles `message` (`/start <token>` pairs accounts; `/start`, `/connect`, `/help`) in private chats, and `my_chat_member` in channels (`administrator` → connect to whoever added the bot, matched by their Telegram id; `left`/`kicked` → disconnect). Register it once with `setWebhook`, `allowed_updates=["message","my_chat_member"]` |
 
 ## Later phases (shape to be agreed at the start of each phase)

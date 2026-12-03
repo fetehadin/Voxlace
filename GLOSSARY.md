@@ -48,16 +48,16 @@ _Avoid_: Using "channel" for X or LinkedIn
 Where a platform's best hours are worked out for: **International** (the platform's readers worldwide, or only the region chips the user picked) or **Local** (where the user lives). The app picks one per platform; the user can switch it.
 _Avoid_: Audience places, time zones (for the audience), schedule
 
-**Picture**:
-An image the user adds to one draft, posted with it and deleted from Voxlace once the draft is Posted.
-_Avoid_: Attachment, media, image (in the app), file
+**Attachment**:
+A picture, video or PDF the user adds to one draft. The file stays in the browser that added it, never on Voxlace's server, and is deleted once the draft is Posted.
+_Avoid_: Media, upload (that's an import file), picture (for all kinds)
 
 **Approved**:
 A draft the user signed off, with a plan for when it goes out: now or at a set time.
 _Avoid_: Scheduled (as a separate state), ready, confirmed
 
 **Due**:
-An approved draft whose time has come and that waits for the user's hand-off; a Telegram draft for a connected channel is never due, because the bot posts it at that time.
+An approved draft whose time has come and that waits for the user's hand-off; a Telegram draft for a connected channel is never due, because the bot posts it at that time, unless it has an attachment.
 _Avoid_: Pending, ready to post
 
 **Missed**:
