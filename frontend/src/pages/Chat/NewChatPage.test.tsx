@@ -121,13 +121,14 @@ test('a new account goes straight to the box: no setup first (§4.5)', async () 
   ).toBeInTheDocument()
 })
 
-test('the button says what Enter writes, and the line under the box names the platforms', async () => {
+test('the button says what Enter writes; the line under the box only warns when nothing is picked', async () => {
   renderPage()
   // Telegram is the remembered default here.
   expect(screen.getByRole('button', { name: 'Write a Telegram draft' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   expect(screen.getByRole('button', { name: 'Write 2 drafts' })).toBeInTheDocument()
-  expect(screen.getByText(/For Telegram and X/)).toBeInTheDocument()
+  // The logos say who it's for: no "For Telegram and X · Shift+Enter…" line (3 Dec 2026).
+  expect(screen.queryByText(/For Telegram and X/)).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   await userEvent.click(screen.getByRole('button', { name: 'Telegram' }))
   expect(screen.getByText('Pick at least one platform.')).toBeInTheDocument()

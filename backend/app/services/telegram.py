@@ -15,6 +15,7 @@ then works as that user under RLS. Never logs tokens or post text.
 
 import hashlib
 import logging
+import re
 import secrets
 import uuid
 from dataclasses import dataclass
@@ -250,6 +251,23 @@ def _on_member_change(change: dict, api: TelegramAPI) -> None:
         _say(api, adder, f"{title} is already connected to another Voxlace account.")
         return
     can_post = bool(member.get("can_post_messages"))
+    _save_channel(user_id, chat_id, title, chat.get("username"), can_post)
+    logger.info("telegram: channel connected (can_post=%s)", can_post)
+    _say(
+        api,
+        adder,
+        f"Connected to {title}. In Voxlace, approved Telegram drafts now have "
+        "“Post to Telegram now”."
+        if can_post
+        else f"I'm an admin of {title} but can't post. Turn on “Post messages” for me in the "
+        "channel's admin settings.",
+    )
+
+
+def _save_channel(
+    user_id: uuid.UUID, chat_id: int, title: str, username: str | None, can_post: bool
+) -> None:
+    """Connect (or refresh) the user's one channel; a different channel replaces the old one."""
     with user_session(user_id) as s:
         existing = s.get(TelegramChannel, user_id)
         if existing is not None and existing.chat_id != chat_id:
@@ -262,26 +280,88 @@ def _on_member_change(change: dict, api: TelegramAPI) -> None:
                     user_id=user_id,
                     chat_id=chat_id,
                     title=title,
-                    username=chat.get("username"),
+                    username=username,
                     can_post=can_post,
                 )
             )
         else:
-            existing.title, existing.username, existing.can_post = (
-                title,
-                chat.get("username"),
-                can_post,
-            )
-    logger.info("telegram: channel connected (can_post=%s)", can_post)
-    _say(
-        api,
-        adder,
-        f"Connected to {title}. In Voxlace, approved Telegram drafts now have "
-        "“Post to Telegram now”."
-        if can_post
-        else f"I'm an admin of {title} but can't post. Turn on “Post messages” for me in the "
-        "channel's admin settings.",
-    )
+            existing.title, existing.username, existing.can_post = title, username, can_post
+
+
+class ChannelCheckError(Exception):
+    """The channel can't be connected yet, in words the user can act on (docs/API.md)."""
+
+    def __init__(self, code: str, message: str, status: int = 400) -> None:
+        super().__init__(message)
+        self.code, self.message, self.status = code, message, status
+
+
+HANDLE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{3,31}$")
+
+
+def channel_handle(raw: str) -> str | None:
+    """ "@fetescript", "fetescript" or "https://t.me/fetescript" → "fetescript"; else None."""
+    h = raw.strip().removeprefix("https://").removeprefix("http://")
+    h = h.removeprefix("t.me/").removeprefix("telegram.me/").removeprefix("@").strip("/")
+    return h if HANDLE.match(h) else None
+
+
+def check_channel(user_id: uuid.UUID, raw: str, api: TelegramAPI) -> None:
+    """Connect a public channel by asking Telegram, not by waiting for its update (FR-36).
+
+    Telegram only tells the bot "you were made an admin" at the moment it happens. If that
+    was before the user linked their account, or the bot was already an admin, no update ever
+    comes. So: find the channel by its @name, check the bot is an admin there, and check the
+    linked Telegram user is one too (nobody connects a channel that isn't theirs)."""
+    handle = channel_handle(raw)
+    if handle is None:
+        raise ChannelCheckError(
+            "bad_channel", "Use the channel's @name, the part after t.me/ in its link."
+        )
+    with user_session(user_id) as s:
+        account = s.get(TelegramAccount, user_id)
+        tg_user = account.tg_user_id if account else None
+    if tg_user is None:
+        raise ChannelCheckError("not_linked", "Connect Telegram first, then check again.", 409)
+    try:
+        chat = api.get_chat(f"@{handle}")
+    except TelegramError as e:
+        if e.code == 0:
+            raise ChannelCheckError(
+                "telegram_down", "Telegram can't be reached. Try again.", 503
+            ) from None
+        raise ChannelCheckError(
+            "channel_not_found",
+            f"Telegram has no public channel @{handle}. Check the name in its t.me/ link.",
+            404,
+        ) from None
+    chat_id = int(chat["id"])
+    title = str(chat.get("title") or handle)[:256]
+    bot_name = get_settings().telegram_bot_username
+    try:
+        bot = api.get_chat_member(chat_id, api.bot_id)
+        you = api.get_chat_member(chat_id, tg_user)
+    except TelegramError:
+        # Only an admin can look at a channel's members: the bot isn't one there yet.
+        bot, you = {"status": "left"}, {"status": "left"}
+    if bot.get("status") != "administrator":
+        raise ChannelCheckError(
+            "bot_not_admin",
+            f"@{bot_name} isn't an admin of {title} yet. Add it as an admin with "
+            "“Post messages” on, then check again.",
+            409,
+        )
+    if you.get("status") not in ("creator", "administrator"):
+        raise ChannelCheckError(
+            "not_your_channel", f"Your Telegram account isn't an admin of {title}.", 403
+        )
+    owner = _lookup("user_for_telegram_chat", chat_id)
+    if owner is not None and owner != user_id:
+        raise ChannelCheckError(
+            "channel_taken", f"{title} is already connected to another Voxlace account.", 409
+        )
+    _save_channel(user_id, chat_id, title, chat.get("username"), bool(bot.get("can_post_messages")))
+    logger.info("telegram: channel connected by check")
 
 
 # ---- posting -------------------------------------------------------------------------------

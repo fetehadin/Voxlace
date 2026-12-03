@@ -95,16 +95,10 @@ export function NewChatPage() {
           commands={commands}
           menu="below"
           rows={2}
+          // The logos already say who it's for, and the tooltips give the keys (product owner,
+          // 3 Dec 2026): the line under the box only speaks up when no platform is picked.
           footer={
-            platforms.length ? (
-              <>
-                For {LIST.format(platforms.map((p) => LABEL[p]))}
-                <span className="hidden md:inline">
-                  {' '}
-                  · Shift+Enter for a new line · / for commands
-                </span>
-              </>
-            ) : (
+            platforms.length ? undefined : (
               <span className="text-signal">Pick at least one platform.</span>
             )
           }
@@ -165,6 +159,3 @@ export function NewChatPage() {
     </div>
   )
 }
-
-/** "X, LinkedIn and Telegram". */
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' })
