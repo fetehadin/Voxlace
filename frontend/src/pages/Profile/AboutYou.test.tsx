@@ -28,6 +28,8 @@ const empty: Profile = {
   main_goal: '',
   usual_hours: '',
   language: 'auto',
+  post_window_start: '08:00:00',
+  post_window_end: '22:00:00',
   excluded_hashtags: ['#family', '#me'],
   summary_card: '',
   summary_updated_at: null,
