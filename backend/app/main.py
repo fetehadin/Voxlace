@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.ai.local_embed import local_embedder
 from app.api import (
     ai_keys,
+    attachments,
     checkins,
     drafts,
     github,
@@ -21,7 +22,6 @@ from app.api import (
     health,
     imports,
     me,
-    pictures,
     platforms,
     posts,
     profile,
@@ -97,7 +97,7 @@ def create_app() -> FastAPI:
         checkins,
         threads,
         drafts,
-        pictures,
+        attachments,
         guest,
         github,
         telegram,

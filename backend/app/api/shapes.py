@@ -1,12 +1,12 @@
 """Response builders shared by several routers: a draft row and a whole thread."""
 
 from app.schemas import (
+    Attachment,
     CardOut,
     DraftRowOut,
     GenerateFailureOut,
     GenerateNoticeOut,
     LengthOut,
-    PictureOut,
     ThreadMessageOut,
     ThreadOut,
 )
@@ -32,17 +32,7 @@ def row_out(r: library.DraftRow) -> DraftRowOut:
         updated_at=r.updated_at,
         thread_id=d.thread_id,
         bot_error=d.bot_error,
-        pictures=[
-            PictureOut(
-                id=p.id,
-                position=p.position,
-                content_type=p.content_type,
-                width=p.width,
-                height=p.height,
-                url=f"/drafts/{d.id}/pictures/{p.id}",
-            )
-            for p in r.pictures
-        ],
+        attachments=[Attachment.model_validate(a) for a in d.attachments],
     )
 
 

@@ -72,20 +72,20 @@ class LengthOut(BaseModel):
     over: bool
 
 
-class PictureOut(BaseModel):
-    """A picture on a draft (FR-58). `url` is the API path that returns it, for the logged-in
-    owner only."""
+class Attachment(BaseModel):
+    """A file on a draft (FR-58, ADR 0003): what it is, never its bytes, which stay in the
+    user's browser. `id` is made by the browser."""
 
     id: uuid.UUID
-    position: int
-    content_type: str
-    width: int
-    height: int
-    url: str
+    kind: Literal["picture", "video", "pdf"]
+    content_type: str = Field(max_length=64)
+    bytes: int = Field(ge=1)
+    file_name: str = Field(max_length=255)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
-class PicturesOrderIn(BaseModel):
-    ids: list[uuid.UUID] = Field(max_length=10)
+class AttachmentsIn(BaseModel):
+    attachments: list[Attachment] = Field(max_length=10, description="The whole list, in order")
 
 
 class DraftOut(BaseModel):
@@ -421,7 +421,7 @@ class DraftRowOut(BaseModel):
         default=None,
         description="Why the Telegram bot couldn't post it at its time (it's then missed)",
     )
-    pictures: list[PictureOut] = Field(default_factory=list, description="In posting order")
+    attachments: list[Attachment] = Field(default_factory=list, description="In posting order")
 
 
 class DraftsOut(BaseModel):
