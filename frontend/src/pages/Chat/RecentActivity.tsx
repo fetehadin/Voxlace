@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { StatusPill } from '../../components/StatusPill'
 import { useDrafts } from '../../api/drafts'
@@ -7,6 +8,7 @@ import type { DraftRow } from '../../api/types'
 import { Icon } from '../../components/Icon'
 import { PlatformMark } from '../../components/PlatformMark'
 import { LABEL } from '../../lib/platforms'
+import { remember, remembered } from '../../lib/storage'
 import { formatEdited } from '../../lib/time'
 
 const SHOWN = 5
@@ -34,10 +36,13 @@ export function RecentActivity() {
   return (
     <div className="mt-14 flex flex-col gap-10">
       {recent.length > 0 && (
-        <section aria-labelledby="recent-drafts">
-          <Heading id="recent-drafts" to="/drafts/x" more="All drafts">
-            Recent drafts
-          </Heading>
+        <Fold
+          id="recent-drafts"
+          title="Recent drafts"
+          to="/drafts/x"
+          more="All drafts"
+          summary={<DraftsSummary drafts={recent} />}
+        >
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {recent.map((d) => (
               <li key={d.id}>
@@ -61,14 +66,18 @@ export function RecentActivity() {
               </li>
             ))}
           </ul>
-        </section>
+        </Fold>
       )}
 
       {threads.length > 0 && (
-        <section aria-labelledby="recent-chats" className="md:hidden">
-          <Heading id="recent-chats" to="/chats" more="All chats">
-            Recent chats
-          </Heading>
+        <Fold
+          id="recent-chats"
+          title="Recent chats"
+          to="/chats"
+          more="All chats"
+          className="md:hidden"
+          summary={<span>{chatCount(Math.min(threads.length, SHOWN))}</span>}
+        >
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {threads.slice(0, SHOWN).map((t) => (
               <li key={t.id}>
@@ -84,7 +93,7 @@ export function RecentActivity() {
               </li>
             ))}
           </ul>
-        </section>
+        </Fold>
       )}
 
       <Link
@@ -99,30 +108,86 @@ export function RecentActivity() {
   )
 }
 
-function Heading({
+/**
+ * A list under the box that folds away (product owner, 3 Dec 2026): closed, it's one quiet
+ * row with what's inside ("𝕏 in ✈ · 4 drafts · 1 posted"); open, the list. Closed by default so
+ * the page stays calm; the browser remembers the choice per list.
+ */
+function Fold({
   id,
+  title,
   to,
   more,
+  summary,
+  className,
   children,
 }: {
   id: string
+  title: string
   to: string
   more: string
-  children: string
+  summary: ReactNode
+  className?: string
+  children: ReactNode
 }) {
+  const key = `voxlace.home.${id}`
+  const [open, setOpen] = useState(() => remembered(key, false))
   return (
-    <div className="flex items-baseline justify-between">
-      <h2 id={id} className="text-xs font-semibold text-muted">
-        {children}
-      </h2>
-      <Link
-        to={to}
-        className="text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
-        data-button
-      >
-        {more}
-      </Link>
-    </div>
+    <section aria-labelledby={id} className={className}>
+      <div className="flex items-center justify-between gap-3">
+        {/* A heading holding the button, the accordion pattern (a heading can't sit in one). */}
+        <h2 id={id} className="min-w-0 flex-1 text-xs">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={`${id}-list`}
+            onClick={() => {
+              remember(key, !open)
+              setOpen(!open)
+            }}
+            className="-ml-2 flex min-h-9 w-full items-center gap-2 rounded-control px-2 text-left text-muted transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken hover:text-ink"
+          >
+            <Icon name={open ? 'chevron-down' : 'chevron-right'} className="size-3.5 flex-none" />
+            <span className="flex-none font-semibold whitespace-nowrap">{title}</span>
+            {!open && (
+              <span className="flex min-w-0 items-center gap-2 overflow-hidden">{summary}</span>
+            )}
+          </button>
+        </h2>
+        <Link
+          to={to}
+          className="flex-none text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
+          data-button
+        >
+          {more}
+        </Link>
+      </div>
+      {open && <div id={`${id}-list`}>{children}</div>}
+    </section>
+  )
+}
+
+/** Closed: the latest drafts' logos and how many are in each state. */
+function DraftsSummary({ drafts }: { drafts: DraftRow[] }) {
+  const counts = [
+    ['draft', 'draft', 'drafts'],
+    ['approved', 'approved', 'approved'],
+    ['published', 'posted', 'posted'],
+  ]
+    .map(([status, one, many]) => {
+      const n = drafts.filter((d) => d.status === status).length
+      return n ? `${n} ${n === 1 ? one : many}` : ''
+    })
+    .filter(Boolean)
+  return (
+    <>
+      <span aria-hidden="true" className="flex flex-none items-center gap-1">
+        {drafts.map((d) => (
+          <PlatformMark key={d.id} platform={d.platform} className="size-3.5" />
+        ))}
+      </span>
+      <span className="truncate font-normal">{counts.join(' · ')}</span>
+    </>
   )
 }
 
@@ -131,3 +196,5 @@ function Status({ draft }: { draft: DraftRow }) {
 }
 
 const firstLine = (text: string) => text.split('\n').find((l) => l.trim()) ?? ''
+
+const chatCount = (n: number) => `${n} ${n === 1 ? 'chat' : 'chats'}`
