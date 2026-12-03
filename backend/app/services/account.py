@@ -90,6 +90,7 @@ def export_all(user_id: uuid.UUID) -> dict:
                 {
                     **{name: getattr(profile, name) for name in FIELDS},
                     "language": profile.language,
+                    "audiences": profile.audiences,
                     "excluded_hashtags": profile.excluded_hashtags,
                     "summary_card": profile.summary_card,
                     "projects": profile.projects,
@@ -117,6 +118,8 @@ def export_all(user_id: uuid.UUID) -> dict:
                 {
                     "platform": p.platform,
                     "x_premium": p.x_premium,
+                    "timing_mode": p.timing_mode,
+                    "regions": p.regions,
                     "audience_places": p.audience_places,
                     "audience_profession": p.audience_profession,
                     "goal": p.goal,

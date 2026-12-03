@@ -26,6 +26,8 @@ export type Profile = {
   discipline: string
   audience_kind: AudienceKind
   main_goal: MainGoal
+  /** FR-16: who reads them, chips like "developers" or their own words. */
+  audiences: string[]
   usual_hours: string
   language: string
   excluded_hashtags: string[]

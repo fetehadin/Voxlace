@@ -36,6 +36,7 @@ router = APIRouter(prefix="/platforms", tags=["platforms"])
 
 def _out(user_id: uuid.UUID, platform: str) -> PlatformOut:
     v = voice.view(user_id, platform)
+    timing, auto = scheduling.timing_of(user_id, platform)
     return PlatformOut(
         platform=platform,
         rules=RulesOut(
@@ -50,6 +51,9 @@ def _out(user_id: uuid.UUID, platform: str) -> PlatformOut:
         voice_card_updated_at=v.card_updated_at,
         x_premium=v.x_premium,
         premium_source=v.premium_source,
+        timing=timing,
+        timing_auto=auto,
+        regions=v.regions,
         audience_places=[AudiencePlace(**p) for p in v.audience_places],
         audience_profession=v.audience_profession,
         goal=v.goal,
@@ -91,8 +95,8 @@ def write_voice_card(
 def edit_settings(
     platform: Platform, body: PlatformSettingsIn, user_id: uuid.UUID = Depends(current_user)
 ) -> PlatformOut:
-    """FR-33: who the audience is and where it lives; X Premium (Q31); the Telegram channel
-    name for the hand-off (FR-12). Send only what changes."""
+    """FR-16: international or local timing and the region chips; X Premium (Q31); the
+    Telegram channel name for the hand-off (FR-12). Send only what changes."""
     changes = body.model_dump(exclude_unset=True)
     premium = changes.pop("x_premium", None)
     if premium is not None:
@@ -106,6 +110,12 @@ def edit_settings(
         if len({p["timezone"] for p in places}) != len(places):
             raise AppError("duplicate_place", "Each place can be listed once.")
         changes["audience_places"] = places  # null clears the list; the column is never NULL
+    if "timing_mode" in changes:  # "auto" or null hands the choice back to the app
+        mode = changes["timing_mode"]
+        changes["timing_mode"] = None if mode in (None, "auto") else mode
+    if "regions" in changes:  # null = worldwide; each chip once, in the chips' order
+        chosen = set(changes["regions"] or [])
+        changes["regions"] = [g for g in scheduling.REGION_GROUPS if g in chosen]
     if "audience_profession" in changes and changes["audience_profession"] is None:
         changes["audience_profession"] = "general"  # null goes back to the default
     if "channel" in changes:
@@ -132,10 +142,12 @@ def best_hours(
 ) -> BestHoursOut:
     """FR-16, FR-34: each day's hours scored for this platform's audience, in the user's own
     time, with the top hours inside their posting window."""
-    out, source, tz = scheduling.best_hours(user_id, platform, start, days)
+    out = scheduling.best_hours(user_id, platform, start, days)
     return BestHoursOut(
         platform=platform,
-        timezone=tz,
-        source=source,
-        days=[BestHoursDayOut(date=d.day, scores=d.scores, best=d.best) for d in out],
+        timezone=out.timezone,
+        source=out.source,
+        timing=out.timing,
+        timing_auto=out.timing_auto,
+        days=[BestHoursDayOut(date=d.day, scores=d.scores, best=d.best) for d in out.days],
     )

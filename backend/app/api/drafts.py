@@ -193,7 +193,6 @@ def schedule_draft(
         draft=row_out(detail),
         scheduled_for=pick.at,
         rank=pick.rank,
-        reason=pick.reason,
         warning=pick.warning,
     )
 
