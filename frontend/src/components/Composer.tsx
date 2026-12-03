@@ -1,5 +1,7 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useId, useRef, useState } from 'react'
 import type { Platform } from '../api/types'
+import { ACCEPT } from '../lib/attachments'
+import type { Picked } from '../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../lib/platforms'
 import { iconButton } from '../lib/ui'
 import { cn } from '../lib/utils'
@@ -8,6 +10,17 @@ import { PlatformMark } from './PlatformMark'
 import { Spinner } from './Spinner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { Kbd, Tooltip } from './ui/tooltip'
+
+/** Files in the box (FR-58): the paperclip, dropping and pasting add them. */
+export type AttachProps = {
+  onFiles: (files: File[]) => void
+  items: Picked[]
+  onRemove: (id: string) => void
+  /** One quiet line under the files: why one wasn't added, or the location warning. */
+  note?: string | null
+  /** The paperclip's name, e.g. "Add files to the X draft". */
+  label?: string
+}
 
 /** A "/" command: type /name, then Enter (or pick it from the list). */
 export type Command = { name: string; hint: string; run: () => void }
@@ -38,6 +51,7 @@ export function Composer({
   showSendLabel = false,
   shortSendLabel,
   footer,
+  attach,
 }: {
   /** The box's accessible name; render a visible label elsewhere with htmlFor={id}. */
   label?: string
@@ -66,12 +80,15 @@ export function Composer({
   shortSendLabel?: string
   /** A quiet line under the box, inside its frame: what Enter will do. */
   footer?: ReactNode
+  attach?: AttachProps
 }) {
   const ownId = useId()
   const boxId = id ?? ownId
   const listId = `${boxId}-commands`
   const [active, setActive] = useState(0)
   const [hideCommands, setHideCommands] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
 
   // Commands show while the box holds only "/word" (no spaces or new lines yet).
   const query = /^\/\S*$/.test(value) ? value.slice(1).toLowerCase() : null
@@ -79,7 +96,7 @@ export function Composer({
   const showCommands = matches.length > 0 && !hideCommands
   const current = matches[Math.min(active, matches.length - 1)]
   // Nothing but Send: it sits beside the text, so the box stays one line tall.
-  const inline = !platforms && !options
+  const inline = !platforms && !options && !attach
 
   function run(c: Command) {
     onChange('')
@@ -124,7 +141,20 @@ export function Composer({
         className={cn(
           'rounded-composer border border-line bg-composer shadow-composer transition-colors duration-(--duration) focus-within:border-edge',
           inline ? 'flex items-end gap-2 py-1.5 pr-1.5 pl-3' : 'px-3 pt-2.5 pb-2',
+          dragging && 'border-thread',
         )}
+        onDragOver={(e) => {
+          if (!attach || !e.dataTransfer.types.includes('Files')) return
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          if (!attach || !e.dataTransfer.files.length) return
+          e.preventDefault()
+          setDragging(false)
+          attach.onFiles([...e.dataTransfer.files])
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           if (canSubmit && !busy) onSubmit()
@@ -147,6 +177,11 @@ export function Composer({
             onChange(e.target.value)
             setHideCommands(false)
             setActive(0)
+          }}
+          onPaste={(e) => {
+            if (!attach || !e.clipboardData.files.length) return
+            e.preventDefault() // a pasted screenshot is a file, not text
+            attach.onFiles([...e.clipboardData.files])
           }}
           onKeyDown={(e) => {
             if (showCommands) {
@@ -176,9 +211,47 @@ export function Composer({
           placeholder={placeholder}
           className="block max-h-[40vh] w-full resize-none bg-transparent px-2 py-1.5 text-md leading-writing outline-none [field-sizing:content] placeholder:text-muted"
         />
+        {attach && attach.items.length > 0 && (
+          <ul aria-label="Files" className="flex flex-wrap gap-2 px-2 pt-2">
+            {attach.items.map((f) => (
+              <FileChip key={f.meta.id} file={f} onRemove={() => attach.onRemove(f.meta.id)} />
+            ))}
+          </ul>
+        )}
+        {attach?.note && (
+          <p role="status" className="px-2 pt-1.5 text-xs text-muted">
+            {attach.note}
+          </p>
+        )}
         <div className={cn('flex items-center gap-1.5', inline ? 'flex-none' : 'mt-1')}>
           {platforms && <PlatformChips {...platforms} />}
           <div className="ml-auto flex items-center gap-1">
+            {attach && (
+              <>
+                <input
+                  ref={picker}
+                  type="file"
+                  multiple
+                  accept={ACCEPT}
+                  hidden
+                  data-testid="file-picker"
+                  onChange={(e) => {
+                    if (e.target.files?.length) attach.onFiles([...e.target.files])
+                    e.target.value = '' // the same file can be picked again after ✕
+                  }}
+                />
+                <Tooltip content={attach.label ?? 'Add files'}>
+                  <button
+                    type="button"
+                    aria-label={attach.label ?? 'Add files'}
+                    onClick={() => picker.current?.click()}
+                    className={iconButton}
+                  >
+                    <Icon name="paperclip" />
+                  </button>
+                </Tooltip>
+              </>
+            )}
             {options && (
               <DropdownMenu>
                 <Tooltip content="Options">
@@ -265,6 +338,33 @@ export function Composer({
         {footer && <div className="px-2 pt-1 pb-0.5 text-xs text-muted">{footer}</div>}
       </form>
     </div>
+  )
+}
+
+/** One picked file: a thumbnail (or what kind it is), its name and ✕. */
+export function FileChip({ file, onRemove }: { file: Picked; onRemove?: () => void }) {
+  const { meta, url } = file
+  return (
+    <li className="flex h-12 max-w-56 items-center gap-2 rounded-control border border-line bg-surface py-1 pr-1 pl-1 text-xs">
+      {url ? (
+        <img src={url} alt="" className="size-10 flex-none rounded-[6px] object-cover" />
+      ) : (
+        <span className="grid size-10 flex-none place-items-center rounded-[6px] bg-sunken text-muted">
+          <Icon name={meta.kind === 'video' ? 'video' : 'file'} className="size-4" />
+        </span>
+      )}
+      <span className="min-w-0 truncate">{meta.file_name}</span>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${meta.file_name}`}
+          className="grid size-7 flex-none place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink"
+        >
+          <Icon name="x" className="size-4" />
+        </button>
+      )}
+    </li>
   )
 }
 

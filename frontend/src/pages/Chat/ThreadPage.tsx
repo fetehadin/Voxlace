@@ -3,6 +3,8 @@ import { ErrorNote } from '../../components/ErrorNote'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { activeKey, useAIKeys } from '../../api/aiKeys'
 import { useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
+import { useQueryClient } from '@tanstack/react-query'
+import { attachWaiting, useDraftAttachments } from '../../api/attachments'
 import { useReviseAnyDraft } from '../../api/drafts'
 import { useGenerateInThread, useThread } from '../../api/threads'
 import { joinNames, sameReason } from '../../lib/failures'
@@ -30,6 +32,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs'
 import { Tooltip } from '../../components/ui/tooltip'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
+import { drop } from '../../lib/attachments'
+import { usePickedFiles } from '../../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { ghost, iconButton, primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
@@ -89,6 +93,7 @@ function ThreadSkeleton() {
 /** What the drafts are doing right now (DESIGN.md §7). */
 function useWriter(thread: Thread) {
   const generate = useGenerateInThread()
+  const client = useQueryClient()
   const [pending, setPending] = useState<Platform[]>([])
   const [failures, setFailures] = useState<GenerateFailure[]>([])
   const [notices, setNotices] = useState<GenerateNotice[]>([])
@@ -107,6 +112,12 @@ function useWriter(thread: Thread) {
           // Only what failed is offered again, so a retry never duplicates a draft.
           setFailures(t.failures ?? [])
           setNotices(t.notices ?? [])
+          // Files picked in the new-chat box go on the new drafts (FR-58).
+          const before = new Set(thread.drafts.map((d) => d.id))
+          const fresh = t.drafts.filter((d) => !before.has(d.id))
+          void attachWaiting(thread.id, fresh, !t.failures?.length).then((changed) => {
+            if (changed) void client.invalidateQueries({ queryKey: ['threads'] })
+          })
         },
         onError: () => {
           if (abort.current?.signal.aborted) setStopped(true)
@@ -712,6 +723,26 @@ function ReplyBox({
   const name = LABEL[draft.platform]
   const posted = draft.status === 'published'
   const busy = revise.busyFor !== null
+  const carried = draft.attachments ?? []
+  const files = usePickedFiles(carried)
+  const attach = useDraftAttachments()
+  const canAttach = draft.status === 'draft' || draft.status === 'approved'
+
+  // Picked files go straight onto the draft open above: there's nothing to send (FR-58).
+  async function addFiles(list: File[]) {
+    const kept = await files.add(list)
+    files.clear()
+    const take = draft.platform === 'x' ? kept.filter((f) => f.meta.kind !== 'pdf') : kept
+    if (take.length < kept.length) {
+      files.setNote('X can’t post PDFs.')
+      kept.filter((f) => !take.includes(f)).forEach((f) => void drop(f.meta.id))
+    }
+    if (!take.length) return
+    attach.mutate(
+      { draft, add: take.map((f) => f.meta) },
+      { onError: (e) => files.setNote(e.message) },
+    )
+  }
 
   function send(instruction: string) {
     revise.send(draft, instruction, selection || undefined, () => {
@@ -769,6 +800,17 @@ function ReplyBox({
         placeholder={posted ? `The ${name} draft is posted` : 'Ask for a change…'}
         sendLabel="Send"
         commands={commands}
+        attach={
+          canAttach
+            ? {
+                onFiles: (f) => void addFiles(f),
+                items: [],
+                onRemove: () => {},
+                note: files.note,
+                label: `Add files to the ${name} draft`,
+              }
+            : undefined
+        }
       />
     </div>
   )

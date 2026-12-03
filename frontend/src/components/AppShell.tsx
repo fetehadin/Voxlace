@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { sweep } from '../lib/attachments'
 import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-router'
 import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
@@ -49,6 +50,8 @@ export function AppShell() {
   const notifications = useNotifications().data
   const count = needsAction(notifications)
   useSendTimezoneOnce(me.data?.id, me.data?.timezone)
+  // Old attachment files in this browser go: 30 days, or a day if never sent (FR-58).
+  useEffect(() => void sweep().catch(() => {}), [])
   const behind = usePageBehindProfile()
   const [goOpen, setGoOpen] = useState(false)
   useCommandShortcuts(useCallback(() => setGoOpen((o) => !o), []))

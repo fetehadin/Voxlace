@@ -5,6 +5,7 @@
 import type { Profile } from '../profile'
 import type { Upload } from '../uploads'
 import type {
+  Attachment,
   Checkin,
   DraftDetail,
   DraftRow,
@@ -903,6 +904,14 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
         })
       Object.assign(d, { status: 'published', published_at: now })
       return json(200, d)
+    }
+    if (draftMatch[2] === '/attachments' && init?.method === 'PUT') {
+      d.attachments = (JSON.parse(String(init.body)) as { attachments: Attachment[] }).attachments
+      if (d.platform === 'telegram') {
+        const limit = d.attachments.length ? 1024 : 4096
+        d.length = { ...d.length, limit, over: d.length.count > limit }
+      }
+      return json(200, { ...d, thread_id: d.thread_id ?? null })
     }
     const addVersion = (text: string, instruction: string) => {
       const v = {

@@ -56,6 +56,16 @@ export type PostsPage = { items: Post[]; next_cursor: string | null }
 
 export type DraftStatus = 'draft' | 'approved' | 'published' | 'discarded'
 
+/** A file on a draft (FR-58, ADR 0003): what it is. The file itself stays in the browser. */
+export type Attachment = {
+  id: string
+  kind: 'picture' | 'video' | 'pdf'
+  content_type: string
+  bytes: number
+  file_name: string
+  sha256: string
+}
+
 /** A row of GET /drafts: the library, Home's list and the calendar (docs/API.md, Phase 4). */
 export type DraftRow = {
   id: string
@@ -71,6 +81,8 @@ export type DraftRow = {
   thread_id?: string | null
   /** Why the Telegram bot couldn't post it at its time (it's then missed; ADR 0001). */
   bot_error?: string | null
+  /** In posting order; empty normally (FR-58). */
+  attachments?: Attachment[]
 }
 
 export type DraftVersion = {

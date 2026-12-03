@@ -16,6 +16,11 @@ const PATHS = {
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
   x: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 5v14M5 12h14',
+  // Paperclip, video and file: Lucide's shapes (ISC licence), for attachments (FR-58).
+  paperclip:
+    'M13.234 20.252 21 12.3M16 6l-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486',
+  video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   chat: 'M4 5h16v11H9l-5 4z',
   'chevron-down': 'M6 10l6 6 6-6',
   check: 'M5 12.5l4.5 4.5L19 7.5',

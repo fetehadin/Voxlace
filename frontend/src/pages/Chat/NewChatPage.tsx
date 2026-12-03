@@ -8,10 +8,12 @@ import type { Platform } from '../../api/types'
 import { type Command, Composer } from '../../components/Composer'
 import { PlatformMark } from '../../components/PlatformMark'
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../components/ui/dropdown-menu'
+import { holdForThread, release } from '../../lib/attachments'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { starterLabel, startersFor } from '../../lib/starters'
 import { dateIn } from '../../lib/time'
+import { usePickedFiles } from '../../lib/usePickedFiles'
 import { chip } from '../../lib/ui'
 import { RecentActivity } from './RecentActivity'
 
@@ -32,6 +34,7 @@ export function NewChatPage() {
   const threads = useThreads().data?.items
   const zone = useZone()
   const create = useCreateThread()
+  const files = usePickedFiles()
   const navigate = useNavigate()
   const empty = !text.trim()
   const firstTime = threads !== undefined && threads.length === 0
@@ -41,8 +44,17 @@ export function NewChatPage() {
     if (write) savePlatforms(write)
     create.mutate(
       { text: text.trim(), day: dateIn(new Date(), zone) },
-      // The chat writes the drafts as it opens: no second "which platforms?" step.
-      { onSuccess: (t) => navigate(`/chat/${t.id}`, { state: write ? { write } : null }) },
+      // The chat writes the drafts as it opens: no second "which platforms?" step. Picked
+      // files wait under the chat until its drafts arrive (FR-58).
+      {
+        onSuccess: async (t) => {
+          const ids = files.picked.map((f) => f.meta.id)
+          if (write) await holdForThread(t.id, ids)
+          else await release(ids) // saved as a check-in: no draft to carry them
+          files.clear()
+          navigate(`/chat/${t.id}`, { state: write ? { write } : null })
+        },
+      },
     )
   }
 
@@ -92,6 +104,19 @@ export function NewChatPage() {
           showSendLabel
           shortSendLabel="Write"
           platforms={{ value: platforms, onChange: setPlatforms }}
+          attach={{
+            onFiles: (f) => void files.add(f),
+            items: files.picked,
+            onRemove: files.remove,
+            note:
+              files.note ??
+              (platforms.length === 1 &&
+              platforms[0] === 'x' &&
+              files.picked.some((f) => f.meta.kind === 'pdf')
+                ? 'X can’t post PDFs: the X draft won’t carry it.'
+                : null),
+            label: 'Add pictures, a video or a PDF',
+          }}
           commands={commands}
           menu="below"
           rows={2}
