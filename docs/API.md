@@ -217,7 +217,7 @@ Everything the user told Voxlace (FR-17, FR-18, FR-24, FR-33, FR-44). Created wi
 
 - `facts`: things the user is happy for drafts to state (numbers, results, dates). They go into the summary card like every other answer (FR-19).
 - `projects`: up to 20, each `{name, line, link, status}` (`status`: `idea`, `building`, `live` or `paused`; only `name` is required). A list, so the chat can ask which project (FR-40).
-- `audiences` (FR-16, FR-33; 3 Dec 2026): who reads them, asked once for every platform. Chips (`developers`, `designers`, `founders`, `marketers`, `students`, `teachers`, `health_workers`) or their own words; up to 10, each 1–40 characters. `PUT` trims them and keeps each once (case aside). Each answer picks the audience curve that shapes the best hours (a chip, else a keyword such as "engineer", else general); several are averaged.
+- `audiences` (FR-16, FR-33; 3 Dec 2026): who reads them, asked once for every platform. Chips (`developers`, `designers`, `founders`, `marketers`, `students`, `teachers`, `health_workers`) or their own words; up to 10, each 1–40 characters. `PUT` trims them and keeps each once (case aside). Each answer picks the audience curve that shapes the best hours (a chip, else a keyword such as "engineer", else general); several are averaged. Drafts use them too: up to five, named in the prompt's "Who is writing" (FR-33).
 - `language`: `"auto"` writes in the same language mix as the user's posts; any other value adds "Write the post in <language>." to the prompt.
 - `excluded_hashtags`: the user's list (lower-case, with `#`), used by every import. The default list until the user edits it.
 - `summary_card`: allowed facts for every draft, next to the day's topic (FR-19). Empty means the prompt is exactly as before.

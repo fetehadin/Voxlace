@@ -174,23 +174,57 @@ GOALS = {
 }
 
 
-def who_is_writing(profession: str, audience_kind: str = "", goal: str = "") -> str:
-    """One plain line about the writer (FR-17, FR-41), or "" when nothing is known."""
+# The "Who reads you" chips (FR-16, FR-33); anything else is the user's own words.
+READERS = {
+    "developers": "developers",
+    "designers": "designers",
+    "founders": "founders",
+    "marketers": "marketers",
+    "students": "students",
+    "teachers": "teachers",
+    "health_workers": "health workers",
+}
+MAX_READERS = 5  # enough to say who; more makes the line noise
+
+
+def _and(parts: list[str]) -> str:
+    return f"{', '.join(parts[:-1])} and {parts[-1]}" if len(parts) > 1 else "".join(parts)
+
+
+def readers_line(audiences: list[str] | None) -> str:
+    """One sentence on who reads them, or "" when they picked nobody (= everyone)."""
+    names: list[str] = []
+    for a in audiences or []:
+        # Own words are one short phrase on one line: newlines and runs of spaces go.
+        name = READERS.get(a) or " ".join(str(a).split())[:40]
+        if name and name.lower() not in (n.lower() for n in names):
+            names.append(name)
+    if not names:
+        return ""
+    return (
+        f"Their readers are mostly {_and(names[:MAX_READERS])}: write so they follow it, "
+        "without addressing them as a group."
+    )
+
+
+def who_is_writing(
+    profession: str, audience_kind: str = "", goal: str = "", audiences: list[str] | None = None
+) -> str:
+    """A plain line or two about the writer and their readers (FR-17, FR-33, FR-41), or ""
+    when nothing is known. With no readers picked, the line is what it was before."""
     # Several professions are saved as "student, developer" (Profile chips) and read as
     # "student and developer".
     parts = [" ".join(p.split()) for p in profession.split(",")]
-    parts = [p for p in parts if p]
-    profession = (f"{', '.join(parts[:-1])} and {parts[-1]}" if len(parts) > 1 else "".join(parts))[
-        :120
-    ]
+    profession = _and([p for p in parts if p])[:120]
+    readers = readers_line(audiences)
     if not profession:
-        return ""
+        return readers
     line = f"They are a {profession}"
     if audience_kind in AUDIENCES:
         line += f", writing mostly for {AUDIENCES[audience_kind]}"
     if goal in GOALS:
         line += f", to {GOALS[goal]}"
-    return line + "."
+    return f"{line}. {readers}" if readers else line + "."
 
 
 def _who_block(who: str) -> str:
@@ -462,7 +496,7 @@ def generate_draft(
     # FR-41: 3 posts from the shared pool, for their structure only; for a non-developer,
     # matched by shape so the topic of dev posts can't leak in. Without the local model or an
     # embedded pool, a thin history falls back to the team's templates, as before (FR-5).
-    who = who_is_writing(about.discipline, about.audience_kind, about.main_goal)
+    who = who_is_writing(about.discipline, about.audience_kind, about.main_goal, about.audiences)
     shapes = _find_shapes(platform, topic or about.summary_card[:1000], about, hook_type, embedder)
     pool = inspiration(user_id, platform) if counts.thin and not shapes else []
     if not examples and not pool and not shapes:
