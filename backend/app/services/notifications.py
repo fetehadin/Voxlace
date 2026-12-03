@@ -1,6 +1,7 @@
 """What needs the user's attention right now (FR-35, FR-42): posts that are due, posts whose
 time passed without "Posted" (or that the Telegram bot couldn't send), and today's check-in
-reminder. Telegram drafts for a channel the bot posts to are never due: the bot sends them.
+reminder. Telegram drafts for a channel the bot posts to are never due: the bot sends them
+(unless they carry attachments, whose files are in the user's browser: ADR 0003).
 
 Nothing here is sent anywhere. The app asks every minute and the answer is worked out from
 the database at that moment, so there's no job to schedule and nothing to send twice.
@@ -47,8 +48,10 @@ def notifications(user_id: uuid.UUID, now: datetime | None = None) -> Notificati
         for r in library.list_drafts(
             user_id, "approved", scheduled_from=now - MISSED_AFTER, scheduled_to=now + DUE_EARLY
         )
-        # The bot posts these by itself (ADR 0001): nothing for the user to hand off.
-        if not (bot and r.draft.platform == "telegram") and r.draft.bot_failed_at is None
+        # The bot posts these by itself (ADR 0001): nothing for the user to hand off. Not
+        # with attachments: their files are in the user's browser (ADR 0003).
+        if not (bot and r.draft.platform == "telegram" and not r.draft.attachments)
+        and r.draft.bot_failed_at is None
     ]
     missed = library.list_drafts(user_id, "approved", scheduled_to=now - MISSED_AFTER)
     # A post the bot couldn't send is missed at once, with its reason (bot_error).
