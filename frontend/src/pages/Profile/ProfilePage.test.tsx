@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { BehindProfile } from '../../lib/profileWindow'
@@ -40,15 +40,12 @@ const platformInfo = (over: Partial<PlatformInfo> = {}): PlatformInfo => ({
   timing: 'international',
   timing_auto: true,
   regions: [],
-  audience_places: [{ timezone: 'Africa/Addis_Ababa', share: 70 }],
-  audience_profession: 'developers',
-  goal: '',
-  posts_per_week: 3,
   channel: null,
   ...over,
 })
 
 let reminders: Reminders
+const platformOf = (path?: string) => (path ?? '').split('/')[2] as PlatformInfo['platform']
 beforeEach(() => {
   vi.clearAllMocks()
   reminders = { enabled: false, days: [0, 1, 2, 3, 4], local_time: '18:00' }
@@ -69,13 +66,29 @@ beforeEach(() => {
     }),
     'GET /me/reminders': () => reminders,
     'PUT /me/reminders': (b) => (reminders = b as Reminders),
-    'GET /platforms/:p': () => platformInfo(),
-    'PUT /platforms/:p/settings': (b) => platformInfo(b as Partial<PlatformInfo>),
+    'GET /platforms/:p': (_b, _i, path) => platformInfo({ platform: platformOf(path) }),
+    'PUT /platforms/:p/settings': (b, _i, path) => {
+      const { timing_mode, regions } = b as { timing_mode?: string; regions?: string[] }
+      return platformInfo({
+        platform: platformOf(path),
+        ...(timing_mode === 'local' && { timing: 'local', timing_auto: false }),
+        ...(timing_mode === 'international' && { timing_auto: false }),
+        ...(regions && { regions: regions as PlatformInfo['regions'] }),
+      })
+    },
+    'GET /profile': () => ({ post_window_start: '08:00:00', post_window_end: '22:00:00' }),
+    'PUT /profile': (b) => {
+      const { post_window_start, post_window_end } = b as Record<string, string>
+      return {
+        post_window_start: `${post_window_start}:00`,
+        post_window_end: `${post_window_end}:00`,
+      }
+    },
     'GET /platforms/:p/best-hours': () => ({
       platform: 'x',
       timezone: 'Africa/Addis_Ababa',
       source: 'studies',
-      days: [{ date: 'x', scores: [], best: [9, 18] }],
+      days: [{ date: '2026-12-07', scores: [], best: [9, 18] }],
     }),
   })
 })
@@ -114,38 +127,44 @@ test('Profile floats as a window; Close goes back to the page behind it', async 
 
 test('the tab comes from the address; an old tab link opens its new home', async () => {
   renderAt('/profile?tab=when')
-  expect(screen.getByRole('tab', { name: 'Audience & timing' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
+  expect(screen.getByRole('tab', { name: 'Timing' })).toHaveAttribute('aria-selected', 'true')
   expect(await screen.findByRole('button', { name: 'Save reminders' })).toBeTruthy()
 })
 
-test('audience: places, profession and posts per week are saved for the platform', async () => {
-  renderAt('/profile?tab=audience')
-  const zone = await screen.findByLabelText('Time zone 1')
-  expect(zone).toHaveValue('Africa/Addis_Ababa')
-  await userEvent.click(screen.getByRole('button', { name: 'Add a place' }))
-  fireEvent.change(screen.getByLabelText('Time zone 2'), { target: { value: 'Europe/Berlin' } })
-  await userEvent.click(screen.getByRole('button', { name: 'Save X audience' }))
-  expect(await screen.findByText('Saved.')).toBeTruthy()
-  expect(sent('PUT /platforms/x/settings')[0]).toEqual({
-    audience_profession: 'developers',
-    audience_places: [
-      { timezone: 'Africa/Addis_Ababa', share: 70 },
-      { timezone: 'Europe/Berlin', share: 30 },
-    ],
-    goal: '',
-    posts_per_week: 3,
-  })
-  expect(screen.getByText(/best hours for X/)).toBeTruthy()
+test('timing: each platform switches between International and Local; each tap saves', async () => {
+  renderAt('/profile?tab=timing')
+  const x = await screen.findByRole('group', { name: 'Timing for X' })
+  expect(screen.getByRole('group', { name: 'Timing for Telegram' })).toBeTruthy()
+  expect(within(x).getByRole('button', { name: 'International' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(screen.getAllByText(/picked this from the language of your posts/)).toHaveLength(3)
+  await userEvent.click(within(x).getByRole('button', { name: 'Local' }))
+  expect(sent('PUT /platforms/x/settings')).toEqual([{ timing_mode: 'local' }])
+  expect(await screen.findByText(/Timed for where you live/)).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Let Voxlace choose' }))
+  expect(sent('PUT /platforms/x/settings')[1]).toEqual({ timing_mode: 'auto' })
 })
 
-test('audience: a zone that does not exist is caught before saving', async () => {
-  renderAt('/profile?tab=audience')
-  fireEvent.change(await screen.findByLabelText('Time zone 1'), { target: { value: 'Mars/Base' } })
-  expect(screen.getByRole('alert')).toHaveTextContent('"Mars/Base" isn\'t a time zone')
-  expect(screen.getByRole('button', { name: 'Save X audience' })).toBeDisabled()
+test('timing: region chips narrow International and save on tap', async () => {
+  renderAt('/profile?tab=timing')
+  const regions = await screen.findByRole('group', { name: 'Regions for LinkedIn' })
+  await userEvent.click(within(regions).getByRole('button', { name: 'Americas' }))
+  expect(sent('PUT /platforms/linkedin/settings')).toEqual([{ regions: ['americas'] }])
+  expect(await screen.findByText(/Timed for readers in Americas\./)).toBeTruthy()
+})
+
+test('timing: the hours you can post are saved to the profile', async () => {
+  renderAt('/profile?tab=timing')
+  await userEvent.click(await screen.findByText('Hours you can post'))
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '09:00' } })
+  await userEvent.click(screen.getByRole('button', { name: 'Save hours' }))
+  await vi.waitFor(() =>
+    expect(sent('PUT /profile')).toEqual([
+      { post_window_start: '09:00', post_window_end: '22:00' },
+    ]),
+  )
 })
 
 test('reminders: turn on, pick days and a time, save', async () => {
@@ -172,21 +191,4 @@ test('time zone: a new zone is saved; an unknown one is not', async () => {
   fireEvent.change(field, { target: { value: 'Europe/Berlin' } })
   await userEvent.click(screen.getByRole('button', { name: 'Save time zone' }))
   await vi.waitFor(() => expect(sent('PATCH /me')).toEqual([{ timezone: 'Europe/Berlin' }]))
-})
-
-test('audience: a zone alias the browser reports is accepted; an empty share is caught', async () => {
-  renderAt('/profile?tab=audience')
-  const zone = await screen.findByLabelText('Time zone 1')
-  fireEvent.change(zone, { target: { value: 'Asia/Calcutta' } })
-  expect(screen.queryByRole('alert')).toBeNull()
-  fireEvent.change(screen.getByLabelText('Share (%)'), { target: { value: '' } })
-  expect(screen.getByRole('alert')).toHaveTextContent('Each share is a number from 1 to 100.')
-})
-
-test('audience: switching platforms keeps unsaved edits', async () => {
-  renderAt('/profile?tab=audience')
-  fireEvent.change(await screen.findByLabelText('Your goal on X'), { target: { value: 'Ship' } })
-  await userEvent.click(screen.getByRole('button', { name: 'LinkedIn' }))
-  await userEvent.click(screen.getByRole('button', { name: 'X' }))
-  expect(screen.getByLabelText('Your goal on X')).toHaveValue('Ship')
 })

@@ -196,8 +196,3 @@ export type Timing = 'international' | 'local'
 /** The five region chips that narrow international timing, by clock. */
 export type RegionGroup =
   'americas' | 'europe_west_africa' | 'east_africa_middle_east' | 'south_asia' | 'east_asia_oceania'
-
-export type AudienceProfession = 'general' | 'developers' | 'business' | 'students' | 'creatives'
-
-/** One place the audience lives: an IANA time zone and a share (1–100, weighed together). */
-export type AudiencePlace = { timezone: string; share: number }

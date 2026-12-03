@@ -6,8 +6,6 @@ import type { Profile } from '../profile'
 import type { Upload } from '../uploads'
 import type {
   Attachment,
-  AudiencePlace,
-  AudienceProfession,
   Checkin,
   DraftDetail,
   DraftRow,
@@ -174,10 +172,6 @@ const platformInfo: Partial<
       premium_source: 'user' | 'export' | null
       timing_mode: Timing | null
       regions: RegionGroup[]
-      audience_places: AudiencePlace[]
-      audience_profession: AudienceProfession
-      goal: string
-      posts_per_week: number | null
       channel: string | null
     }
   >
@@ -200,6 +194,8 @@ const profile: Profile = {
   audiences: [],
   usual_hours: '',
   language: 'auto',
+  post_window_start: '08:00:00',
+  post_window_end: '22:00:00',
   excluded_hashtags: ['#family', '#me'],
   summary_card: '',
   summary_updated_at: null,
@@ -517,6 +513,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
       const change = JSON.parse(String(init.body)) as Partial<Profile>
       if (change.summary_card !== undefined) profile.summary_updated_at = new Date().toISOString()
       Object.assign(profile, change)
+      for (const k of ['post_window_start', 'post_window_end'] as const)
+        if (change[k]?.length === 5) profile[k] = `${change[k]}:00`
     }
     return json(200, profile)
   }
@@ -571,10 +569,6 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
       premium_source: null as 'user' | 'export' | null,
       timing_mode: null as Timing | null,
       regions: [] as RegionGroup[],
-      audience_places: [] as AudiencePlace[],
-      audience_profession: 'general' as AudienceProfession,
-      goal: '',
-      posts_per_week: null as number | null,
       channel: null as string | null,
     })
     if (platformMatch[2] === '/best-hours') {
@@ -615,10 +609,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
         })
       Object.assign(info, body)
       if ('x_premium' in body) info.premium_source = 'user'
-      if (body.audience_places === null) info.audience_places = []
       if (body.timing_mode === 'auto') info.timing_mode = null
       if (body.regions === null) info.regions = []
-      if (body.audience_profession === null) info.audience_profession = 'general'
     }
     const limit = id === 'x' ? 280 : id === 'linkedin' ? 3000 : 4096
     return json(200, {

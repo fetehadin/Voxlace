@@ -69,7 +69,7 @@ On mobile, Chat · Drafts · Calendar · Profile become a bottom tab bar.
 | **Drafts** (`/drafts/:platform`) | One platform's drafts by status; each card has Reschedule, Discard and, once approved, Copy now; Edit opens its thread | FR-10, FR-11, FR-12 |
 | **Calendar** | Your plan: Today and Week; "Needs you" for due and missed posts; drag to reschedule; Edit opens the thread | FR-13, FR-35 |
 | **Homepage** (logged out, `/`) | What Voxlace is, then the guest box as a live demo; see §4.6 | FR-47, FR-50 |
-| **Profile** (avatar) | Everything about you, all editable: about you, work and facts, resume and portfolio, audience per platform (profession and places), when you can post, voice and posts per platform, reminders, Telegram channel name, usage, export and delete | FR-1, FR-5, FR-17, FR-18, FR-20–FR-26, FR-30, FR-33, FR-38, FR-42 |
+| **Profile** (avatar) | Everything about you, all editable: about you, work and facts, resume and portfolio, timing per platform (International or Local, region chips) and the hours you can post, voice and posts per platform, reminders, Telegram channel name, usage, export and delete | FR-1, FR-5, FR-17, FR-18, FR-20–FR-26, FR-30, FR-33, FR-38, FR-42 |
 
 There's no separate editor page any more: a draft is edited in its thread. `/drafts/:id` opens the thread with that card in focus, so every draft keeps a shareable URL.
 
@@ -87,7 +87,7 @@ flowchart LR
     B --> C[Pick platforms<br/>X · LinkedIn · Telegram]
     C --> D[Upload one export<br/>with how-to per platform]
     D --> E[Import result<br/>412 posts · 31 skipped]
-    E --> F[Quick questions<br/>role · focus · audience profession and places]
+    E --> F[Quick questions<br/>role · focus · who reads you]
     F --> G[First draft<br/>from a suggested topic]
     G --> H[Finish profile later<br/>in Profile]
 ```
@@ -179,9 +179,11 @@ Wireframes show layout and hierarchy, not final styling.
 
 ### 4.4 Profile
 
+**Changed 3 Dec 2026 (product owner, FR-16): Timing replaces Audience & timing.** The tab is called **Timing**. Each platform has one card: an International · Local switch that Voxlace sets from the language of the posts ("Voxlace picked this from the language of your posts", or "Let Voxlace choose" once you switched it), a folded "Choose regions" with five chips by clock (International only; none = worldwide) and the best hours this week. Every tap saves; there is no Save button. Below the cards, "Hours you can post" folds away, then the check-in reminders. Who reads you is asked once, as chips in About you (and in the welcome steps), not per platform. No time-zone lists, places, shares, goals or posts per week. Old `?tab=audience` and `?tab=when` links open Timing.
+
 **Changed 29 Nov 2026, later (product owner, like Claude's Settings window): Profile floats.** Opening Profile shows a floating window over the page you were on, with the page dimmed behind it: a title row ("Profile" and your email, a Close button), the sections on the left and the open one on the right, each scrolling on its own. Close, Escape or a click outside goes back to that page. It still has its own address (`/profile?tab=…`), so links and bookmarks open it; opened directly, New chat sits behind it. A phone gets it full screen with a row of pills.
 
-**Changed 29 Nov 2026 (product owner, like Claude's settings): one settings panel.** On a computer, Profile is a single rounded panel the height of the window: a title bar ("Profile" and your email, a line under it), the sections in a compact list on the left (icon + name; About you · Audience & timing · Voice & posts, a divider, Connections · Account; the open one on a `--sunken` fill, no ring), and the open section on the right under its name, each side scrolling on its own. The strength card sits at the top of About you only. On a phone it's the plain page with a row of pills that scrolls sideways (the open one filled `--primary`). Arrow keys move between sections (Radix tabs, vertical on a computer). While a section loads it shows grey placeholder bars in its shape, never the word "Loading…".
+**Changed 29 Nov 2026 (product owner, like Claude's settings): one settings panel.** On a computer, Profile is a single rounded panel the height of the window: a title bar ("Profile" and your email, a line under it), the sections in a compact list on the left (icon + name; About you · Timing · Voice & posts, a divider, Connections · Account; the open one on a `--sunken` fill, no ring), and the open section on the right under its name, each side scrolling on its own. The strength card sits at the top of About you only. On a phone it's the plain page with a row of pills that scrolls sideways (the open one filled `--primary`). Arrow keys move between sections (Radix tabs, vertical on a computer). While a section loads it shows grey placeholder bars in its shape, never the word "Loading…".
 
 **Changed 21 Nov 2026: five tabs, optional things folded.** About you (the basics open: profession, what you're working on, what you're getting better at; the other groups, projects, language and resume fold away and say how many answers are filled) · Audience & timing (with check-in reminders) · Voice & posts · **Connections** (free AI key, Telegram channel, GitHub, which is open only for developers) · Account. Old tab links (`?tab=ai`, `github`, `resume`, `when`) open the new tab at the right section. The list below is the earlier tab set, kept for what each holds.
 

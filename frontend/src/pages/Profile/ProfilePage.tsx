@@ -1,30 +1,27 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { BehindProfile } from '../../lib/profileWindow'
 import { Dialog, DialogContent, DialogTitle } from '../../components/ui/dialog'
 import { useMe } from '../../api/me'
-import type { Platform } from '../../api/types'
 import { Tabs as TabsPrimitive } from 'radix-ui'
 import { Icon, type IconName } from '../../components/Icon'
 import { Tabs, TabsContent } from '../../components/ui/tabs'
 import { useMedia } from '../../lib/useMedia'
 import { cn } from '../../lib/utils'
-import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { AboutYou } from './AboutYou'
 import { Connections } from './Connections'
 import { AccountSettings } from './AccountSettings'
-import { AudiencePanel } from './AudiencePanel'
-import { Chip } from './Chip'
 import { StrengthCard } from './StrengthCard'
 import { RemindersPanel } from './RemindersPanel'
 import { TimeZoneField } from './TimeZoneField'
+import { TimingPanel } from './TimingPanel'
 import { Uploads } from './Uploads'
 import { YourPosts } from './YourPosts'
 import { ZoneList } from './ZoneList'
 
 const TABS = [
   { id: 'about', label: 'About you', icon: 'user' },
-  { id: 'audience', label: 'Audience & timing', icon: 'clock' },
+  { id: 'timing', label: 'Timing', icon: 'clock' },
   { id: 'voice', label: 'Voice & posts', icon: 'nib' },
   { id: 'connections', label: 'Connections', icon: 'globe' },
   { id: 'account', label: 'Account', icon: 'sliders' },
@@ -32,7 +29,8 @@ const TABS = [
 /** Old tab links keep working (the "Fix key" link, bookmarks): tab → its new home + section. */
 const MOVED: Record<string, [TabId, string?]> = {
   resume: ['about', 'resume'],
-  when: ['audience', 'reminders'],
+  when: ['timing', 'reminders'],
+  audience: ['timing'], // "Audience & timing" until 3 Dec 2026
   ai: ['connections', 'free-key'],
   github: ['connections', 'github'],
 }
@@ -42,7 +40,7 @@ type TabId = (typeof TABS)[number]['id']
  * Profile (DESIGN.md §4.4; five sections since 21 Nov 2026): everything about you, editable;
  * optional things fold away. A settings layout (29 Nov 2026): the sections in a list down the
  * left on a computer, a row of pills on a phone. The open section lives in the
- * address (`?tab=audience`), so Back works and other screens can link straight to one.
+ * address (`?tab=timing`), so Back works and other screens can link straight to one.
  * Only the open tab is mounted, so each loads its data when you open it.
  */
 export function ProfilePage() {
@@ -159,15 +157,12 @@ export function ProfilePage() {
               </details>
             </TabsContent>
 
-            <TabsContent value="audience">
+            <TabsContent value="timing">
               <Intro>
-                Who reads you on each platform and where they live. When you approve a draft with a
-                day, Voxlace picks the hour from this.
+                When you approve a draft with a day, Voxlace picks the hour from this. Times are in
+                your own time zone.
               </Intro>
-              <ZoneList />
-              <PlatformSwitch>
-                {(p) => <AudiencePanel platform={p} label={LABEL[p]} />}
-              </PlatformSwitch>
+              <TimingPanel />
               <section
                 id="reminders"
                 aria-labelledby="reminders-title"
@@ -217,36 +212,4 @@ export function ProfilePage() {
 
 function Intro({ children }: { children: React.ReactNode }) {
   return <p className="mt-4 text-sm text-muted">{children}</p>
-}
-
-/**
- * X · LinkedIn · Telegram above one platform's panel. A panel stays mounted (hidden) once
- * opened, so switching platforms to compare doesn't throw away unsaved edits.
- */
-function PlatformSwitch({ children }: { children: (p: Platform) => React.ReactNode }) {
-  const [platform, setPlatform] = useState<Platform>('x')
-  const [opened, setOpened] = useState<Platform[]>(['x'])
-  return (
-    <div id="audience" className="mt-4 scroll-mt-6">
-      <div role="group" aria-label="Platform" className="flex flex-wrap gap-2">
-        {PLATFORMS.map((p) => (
-          <Chip
-            key={p}
-            on={platform === p}
-            onClick={() => {
-              setPlatform(p)
-              if (!opened.includes(p)) setOpened([...opened, p])
-            }}
-          >
-            {LABEL[p]}
-          </Chip>
-        ))}
-      </div>
-      {opened.map((p) => (
-        <div key={p} hidden={p !== platform}>
-          {children(p)}
-        </div>
-      ))}
-    </div>
-  )
 }

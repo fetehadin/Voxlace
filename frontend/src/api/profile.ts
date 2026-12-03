@@ -33,6 +33,9 @@ export type Profile = {
   excluded_hashtags: string[]
   summary_card: string
   summary_updated_at: string | null
+  /** The hours they can post, on their own clock ("08:00:00"); may cross midnight. */
+  post_window_start: string
+  post_window_end: string
   seniority: string
   facts: string
   emoji_habit: string
@@ -51,7 +54,11 @@ function useProfileMutation<I>(fn: (input: I) => Promise<Profile>) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: fn,
-    onSuccess: (profile) => client.setQueryData(['profile'], profile),
+    onSuccess: (profile) => {
+      client.setQueryData(['profile'], profile)
+      // Who reads you and the hours you can post both move the best hours (FR-16).
+      void client.invalidateQueries({ queryKey: ['best-hours'] })
+    },
   })
 }
 

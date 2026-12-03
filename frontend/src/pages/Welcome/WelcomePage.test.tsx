@@ -73,24 +73,23 @@ test('an account that already has chats never sees the welcome', async () => {
   expect(screen.queryByText('Where do you post?')).toBeNull()
 })
 
-test('a zone that does not exist is caught before saving', async () => {
+test('who reads you: no chips means Skip and nothing is sent', async () => {
   renderAt('/welcome')
   await userEvent.click(await screen.findByRole('button', { name: 'X' }))
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
   await userEvent.type(screen.getByLabelText('What you do'), 'Dev')
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  const zone = await screen.findByLabelText('Mostly living in the time zone')
-  await userEvent.clear(zone)
-  await userEvent.type(zone, 'Addis Ababa')
-  expect(screen.getByText(/isn't a time zone/)).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  expect(await screen.findByText('Who reads you?')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Skip' }))
+  expect(await screen.findByText('Teach it your voice')).toBeTruthy()
   // An empty focus isn't sent; the profession starts as "developer" (FR-17).
   expect(sent('PUT /profile')).toEqual([
     { role: 'Dev', discipline: 'developer', audience_kind: '', main_goal: '' },
+    { audiences: [] },
   ])
 })
 
-test('platforms → about you → audience from your zone → import', async () => {
+test('platforms → about you → who reads you → import', async () => {
   renderAt('/welcome')
   const go = () => userEvent.click(screen.getByRole('button', { name: 'Continue' }))
   await userEvent.click(await screen.findByRole('button', { name: 'X' }))
@@ -108,18 +107,14 @@ test('platforms → about you → audience from your zone → import', async () 
       focus: 'FastAPI',
     },
   ])
-  expect(await screen.findByLabelText('Mostly living in the time zone')).toHaveValue(
-    'Africa/Addis_Ababa',
-  )
+  expect(await screen.findByText('Who reads you?')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Developers' }))
+  await userEvent.type(screen.getByLabelText('Other readers'), 'nurses{Enter}')
+  expect(screen.getByRole('button', { name: 'Remove nurses' })).toBeTruthy()
   await go()
   await screen.findByText('Teach it your voice')
-  const audience = {
-    audience_profession: 'developers',
-    audience_places: [], // their own zone: "where I live", so it follows them (docs/API.md)
-  }
-  expect(sent('PUT /platforms/x/settings')).toEqual([audience])
-  expect(sent('PUT /platforms/telegram/settings')).toEqual([audience])
-  expect(sent('PUT /platforms/linkedin/settings')).toEqual([])
+  expect(sent('PUT /profile')[1]).toEqual({ audiences: ['developers', 'nurses'] })
+  expect(sent('PUT /platforms/x/settings')).toEqual([])
   await userEvent.click(screen.getByRole('button', { name: 'Import my posts' }))
   expect(await screen.findByText(/at \/import/)).toBeTruthy()
   expect(localStorage.getItem('voxlace-welcomed:u1')).toBe('1')
