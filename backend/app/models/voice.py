@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -50,6 +51,10 @@ class PlatformSettings(CreatedAt, Base):
     # Where the audience lives: [{"timezone": "Africa/Addis_Ababa", "share": 70}, …] (FR-33)
     audience_places: Mapped[list[dict]] = mapped_column(JSONB, server_default="[]")
     audience_profession: Mapped[str] = mapped_column(String(16), server_default="general")
+    # FR-16: None = the app decides (local script → local), else "international" or "local".
+    timing_mode: Mapped[str | None] = mapped_column(String(16))
+    # FR-16: the region chips the user picked for international timing; [] = worldwide.
+    regions: Mapped[list[str]] = mapped_column(JSONB, server_default="[]")
     goal: Mapped[str] = mapped_column(Text, server_default="")
     posts_per_week: Mapped[int | None] = mapped_column(SmallInteger)
     channel: Mapped[str | None] = mapped_column(String(64))  # Telegram hand-off (FR-12)
@@ -81,3 +86,19 @@ class PostingCurve(Base):
     hours: Mapped[list[float]] = mapped_column(ARRAY(Float))
     source: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PlatformRegion(Base):
+    """Where a platform's readers live, by clock (FR-16). Shared seed data from
+    docs/research/best-time-to-post.md, like platform_profiles: no user_id, no RLS."""
+
+    __tablename__ = "platform_regions"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    platform: Mapped[str] = mapped_column(String(16))
+    region: Mapped[str] = mapped_column(String(64))
+    timezone: Mapped[str] = mapped_column(String(64))
+    share: Mapped[float] = mapped_column(Float)  # percent of the platform's readers
+    region_group: Mapped[str] = mapped_column(String(32))  # one of the five region chips
+    source: Mapped[str] = mapped_column(Text)
+    as_of: Mapped[date] = mapped_column(Date)
