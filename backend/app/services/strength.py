@@ -7,12 +7,11 @@ more than connecting GitHub. The weights add up to 100.
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, select
 
 from app.core.db import user_session
 from app.models import (
     GitHubConnection,
-    PlatformSettings,
     SourcePost,
     TelegramChannel,
     Upload,
@@ -39,7 +38,7 @@ ITEMS = [
     ("working_on", "Say what you are working on", 5, "about", "field-current_projects"),
     ("getting_better", "Say what you are getting better at", 5, "about", "field-focus"),
     ("projects", "Add a project", 10, "about", "projects"),
-    ("audience", "Say where your audience lives", 10, "audience", "audience"),
+    ("audience", "Say who reads you", 10, "about", "audiences"),
     ("resume", "Add your resume or portfolio", 10, "about", "resume"),
     ("connection", "Connect Telegram, GitHub or an API key", 5, "connections", "free-key"),
 ]
@@ -66,9 +65,7 @@ def profile_strength(user_id: uuid.UUID) -> tuple[int, list[Item]]:
             "working_on": bool(p.current_projects.strip()),
             "getting_better": bool(p.focus.strip()),
             "projects": any((x.get("name") or "").strip() for x in p.projects or []),
-            "audience": has(
-                PlatformSettings, func.jsonb_array_length(PlatformSettings.audience_places) > 0
-            ),
+            "audience": bool(p.audiences),
             "resume": has(Upload),
             "connection": has(TelegramChannel) or has(GitHubConnection) or has(UserAIKey),
         }

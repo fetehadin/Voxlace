@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date, datetime, time
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
@@ -206,6 +206,9 @@ class ProfileOut(BaseModel):
     discipline: str = Field(description="Their profession, e.g. developer, nurse, designer")
     audience_kind: AudienceKind
     main_goal: MainGoal
+    audiences: list[str] = Field(
+        description="Who reads them (FR-16): chips such as developers, or their own words"
+    )
     usual_hours: str
     language: str = Field(description='"auto" = the same language mix as their posts')
     excluded_hashtags: list[str]
@@ -237,6 +240,9 @@ class ProfileIn(BaseModel):
     discipline: str | None = Field(None, max_length=500)
     audience_kind: AudienceKind | None = None
     main_goal: MainGoal | None = None
+    audiences: list[Annotated[str, Field(min_length=1, max_length=40)]] | None = Field(
+        None, max_length=10
+    )
     usual_hours: str | None = Field(None, max_length=500)
     language: str | None = Field(None, min_length=2, max_length=32)
     excluded_hashtags: list[str] | None = Field(None, max_length=200)
@@ -298,6 +304,10 @@ class VoiceStatsOut(BaseModel):
 
 
 Profession = Literal["general", "developers", "business", "students", "creatives"]
+Timing = Literal["international", "local"]
+RegionGroup = Literal[
+    "americas", "europe_west_africa", "east_africa_middle_east", "south_asia", "east_asia_oceania"
+]
 
 
 class AudiencePlace(BaseModel):
@@ -316,8 +326,11 @@ class PlatformOut(BaseModel):
     voice_card_updated_at: datetime | None
     x_premium: bool | None = Field(description="X only; null = not known yet")
     premium_source: Literal["user", "export"] | None
-    audience_places: list[AudiencePlace] = Field(description="Empty = where the user lives")
-    audience_profession: Profession
+    timing: Timing = Field(description="FR-16: where the hours are timed for")
+    timing_auto: bool = Field(description="True while the app decides; false once the user chose")
+    regions: list[RegionGroup] = Field(description="International only; [] = worldwide")
+    audience_places: list[AudiencePlace] = Field(description="Deprecated: not used for timing")
+    audience_profession: Profession = Field(description="Deprecated: not used for timing")
     goal: str
     posts_per_week: int | None
     channel: str | None = Field(description="Telegram only")
@@ -331,6 +344,10 @@ class PlatformSettingsIn(BaseModel):
     """PUT /platforms/{platform}/settings: send only what changes."""
 
     x_premium: bool | None = Field(None, description="X only")
+    timing_mode: Literal["auto", "international", "local"] | None = Field(
+        None, description='"auto" hands the choice back to the app'
+    )
+    regions: list[RegionGroup] | None = Field(None, max_length=5)
     audience_places: list[AudiencePlace] | None = Field(None, max_length=3)
     audience_profession: Profession | None = None
     goal: str | None = Field(None, max_length=500)
@@ -352,6 +369,8 @@ class BestHoursOut(BaseModel):
     platform: Platform
     timezone: str
     source: Literal["studies", "your_posts"]
+    timing: Timing
+    timing_auto: bool
     days: list[BestHoursDayOut]
 
 
@@ -415,7 +434,6 @@ class ScheduleOut(BaseModel):
     draft: DraftRowOut
     scheduled_for: datetime
     rank: int = Field(description="1 = the first post on this platform that day")
-    reason: str
     warning: str | None
 
 

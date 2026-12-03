@@ -18,7 +18,7 @@ from app.models.github import GitHubConnection, GitHubDigest, GitHubItem, GitHub
 from app.models.imports import Import, SourcePost
 from app.models.telegram import TelegramAccount, TelegramChannel, TelegramLinkToken
 from app.models.user import User
-from app.models.voice import PlatformSettings, PostingCurve, VoiceCard
+from app.models.voice import PlatformRegion, PlatformSettings, PostingCurve, VoiceCard
 
 __all__ = [
     "TelegramAccount",
@@ -43,6 +43,7 @@ __all__ = [
     "Import",
     "PlatformProfile",
     "PlatformSettings",
+    "PlatformRegion",
     "PostingCurve",
     "PromptLog",
     "ReminderSettings",

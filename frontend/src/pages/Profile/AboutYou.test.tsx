@@ -24,6 +24,7 @@ const empty: Profile = {
   links: '',
   discipline: '',
   audience_kind: '',
+  audiences: [],
   main_goal: '',
   usual_hours: '',
   language: 'auto',

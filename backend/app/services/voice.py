@@ -102,6 +102,7 @@ class PlatformView:
     card_updated_at: datetime | None
     x_premium: bool | None
     premium_source: str | None
+    regions: list[str] = field(default_factory=list)
     audience_places: list[dict] = field(default_factory=list)
     audience_profession: str = "general"
     goal: str = ""
@@ -140,6 +141,7 @@ def view(user_id: uuid.UUID, platform: str) -> PlatformView:
         card_updated_at=card.updated_at if card else None,
         x_premium=settings.x_premium if settings else None,
         premium_source=settings.premium_source if settings else None,
+        regions=list(settings.regions or []) if settings else [],
         audience_places=list(settings.audience_places) if settings else [],
         audience_profession=settings.audience_profession if settings else "general",
         goal=settings.goal if settings else "",
@@ -149,7 +151,7 @@ def view(user_id: uuid.UUID, platform: str) -> PlatformView:
 
 
 def update_settings(user_id: uuid.UUID, platform: str, changes: dict) -> None:
-    """The audience and goal for one platform (FR-33), the Telegram channel name (FR-12)."""
+    """Timing and regions (FR-16), the goal (FR-33), the Telegram channel name (FR-12)."""
     if not changes:
         return
     with user_session(user_id) as s:

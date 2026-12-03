@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from app.services import scheduling
 from tests.api.test_api import upload, x_archive
+from tests.db.test_drafting import add_post
 
 API = "/api/v1"
 ADDIS = ZoneInfo("Africa/Addis_Ababa")
@@ -93,37 +94,43 @@ def test_best_hours_today_leave_out_hours_that_have_passed(api):
     day = in_three_days()
     # Pretend it's 15:00 on that day in Addis Ababa: only hours from 16:00 can still be used.
     now = datetime.combine(day, datetime.min.time(), ADDIS).replace(hour=15)
-    (today,), _, _ = scheduling.best_hours(user_a, "telegram", day, 1, now=now)
+    (today,) = scheduling.best_hours(user_a, "telegram", day, 1, now=now).days
     assert today.best and all(h >= 16 for h in today.best)
     assert len(today.scores) == 24  # the scores still cover the whole day
-    (tomorrow,), _, _ = scheduling.best_hours(
+    (tomorrow,) = scheduling.best_hours(
         user_a, "telegram", day + timedelta(days=1), 1, now=now
-    )
+    ).days
     assert len(tomorrow.best) == 3
-    (past,), _, _ = scheduling.best_hours(user_a, "telegram", day - timedelta(days=1), 1, now=now)
+    (past,) = scheduling.best_hours(user_a, "telegram", day - timedelta(days=1), 1, now=now).days
     assert past.best == []
 
 
-def test_best_hours_follow_the_audience_and_stay_inside_the_posting_window(api):
+def test_best_hours_follow_the_timing_and_stay_inside_the_posting_window(api):
     setup_user(api)
     day = in_three_days()
     url = f"{API}/platforms/linkedin/best-hours?start={day}&days=2"
+    api.put(f"{API}/platforms/linkedin/settings", json={"timing_mode": "local"})
     home = api.get(url).json()
-    assert (home["timezone"], home["source"], len(home["days"])) == (
+    assert (home["timezone"], home["source"], home["timing"], home["timing_auto"]) == (
         "Africa/Addis_Ababa",
         "studies",
-        2,
+        "local",
+        False,
     )
     first = home["days"][0]
+    assert len(home["days"]) == 2
     assert len(first["scores"]) == 24 and max(first["scores"]) == 1.0
     assert all(8 <= h < 22 for h in first["best"])
-    # Move the whole audience to New York: the best hours shift later in the user's day.
+    assert first["best"][0] in (15, 16)  # LinkedIn's afternoon plateau, on the user's clock
+    # International, only the Americas: Chicago's afternoon is after midnight in Addis, so
+    # the best hours inside the window move to the evening.
     api.put(
         f"{API}/platforms/linkedin/settings",
-        json={"audience_places": [{"timezone": "America/New_York", "share": 100}]},
+        json={"timing_mode": "international", "regions": ["americas"]},
     )
-    away = api.get(url).json()["days"][0]
-    assert away["best"][0] != first["best"][0]
+    away = api.get(url).json()
+    assert away["timing"] == "international"
+    assert away["days"][0]["best"][0] >= 18
     api.put(f"{API}/profile", json={"post_window_start": "06:00", "post_window_end": "10:00"})
     narrow = api.get(url).json()["days"][0]
     assert all(6 <= h < 10 for h in narrow["best"])
@@ -139,11 +146,10 @@ def test_approve_with_a_day_picks_the_best_then_the_next_best_hour(api):
     assert a.status_code == 200, a.text
     a = a.json()
     assert a["draft"]["status"] == "approved" and a["rank"] == 1
-    assert "your audience is in Addis Ababa" in a["reason"]
     b = api.post(f"{API}/drafts/{second}/schedule", json={"day": day.isoformat()}).json()
-    assert b["rank"] == 2
     t1 = datetime.fromisoformat(a["scheduled_for"])
     t2 = datetime.fromisoformat(b["scheduled_for"])
+    assert b["rank"] == (2 if t2 > t1 else 1)  # its place in the day's order
     assert abs(t2 - t1) >= timedelta(hours=2)
     assert t1.astimezone(ADDIS).date() == t2.astimezone(ADDIS).date() == day
     best = api.get(f"{API}/platforms/x/best-hours?start={day}&days=1").json()["days"][0]["best"]
@@ -159,7 +165,7 @@ def test_the_user_can_pick_the_time_instead(api):
         f"{API}/drafts/{d}/schedule", json={"day": day.isoformat(), "at": chosen.isoformat()}
     ).json()
     assert datetime.fromisoformat(r["scheduled_for"]) == chosen
-    assert r["reason"] == "You picked this time."
+    assert "reason" not in r  # no reason lines any more (FR-16, 3 Dec 2026)
 
 
 def test_a_second_linkedin_post_that_day_comes_with_a_warning(api):
@@ -261,3 +267,49 @@ def test_null_audience_settings_go_back_to_their_defaults(api):
     assert r.status_code == 200, r.text
     body = api.get(f"{API}/platforms/telegram").json()
     assert (body["audience_places"], body["audience_profession"]) == ([], "general")
+
+
+def test_timing_starts_automatic_and_the_users_choice_sticks_until_auto(api):
+    setup_user(api)
+    url = f"{API}/platforms/x/settings"
+    body = api.get(f"{API}/platforms/x").json()
+    assert (body["timing"], body["timing_auto"], body["regions"]) == ("international", True, [])
+    r = api.put(url, json={"timing_mode": "local"})
+    assert (r.json()["timing"], r.json()["timing_auto"]) == ("local", False)
+    r = api.put(url, json={"timing_mode": "auto"})
+    assert (r.json()["timing"], r.json()["timing_auto"]) == ("international", True)
+
+
+def test_mostly_amharic_posts_make_telegram_local_by_itself(api):
+    setup_user(api)
+    user = api.state["user"]
+    for i in range(5):
+        add_post(user, f"am-{i}", "ዛሬ የቴሌግራም ቦቴን ጨረስኩ፤ አሁን ራሱ ይለጥፋል።", platform="linkedin")
+    body = api.get(f"{API}/platforms/linkedin").json()
+    assert (body["timing"], body["timing_auto"]) == ("local", True)
+
+
+def test_region_chips_are_saved_once_in_order_and_unknown_ones_are_refused(api):
+    url = f"{API}/platforms/telegram/settings"
+    r = api.put(url, json={"regions": ["south_asia", "americas", "south_asia"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["regions"] == ["americas", "south_asia"]
+    assert api.put(url, json={"regions": ["mars"]}).status_code == 422
+    assert api.put(url, json={"regions": None}).json()["regions"] == []  # back to worldwide
+
+
+def test_another_user_doesnt_see_my_timing(api, make_user):
+    api.put(f"{API}/platforms/x/settings", json={"timing_mode": "local", "regions": ["americas"]})
+    api.state["user"] = make_user()
+    body = api.get(f"{API}/platforms/x").json()
+    assert (body["timing_auto"], body["regions"]) == (True, [])
+
+
+def test_who_reads_you_is_saved_trimmed_and_once(api):
+    r = api.put(
+        f"{API}/profile", json={"audiences": ["developers", " Founders ", "DEVELOPERS", "nurses"]}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["audiences"] == ["developers", "Founders", "nurses"]
+    assert api.put(f"{API}/profile", json={"audiences": [""]}).status_code == 422
+    assert api.put(f"{API}/profile", json={"audiences": ["x"] * 11}).status_code == 422

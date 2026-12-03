@@ -13,8 +13,10 @@ import type {
   ImportJob,
   Platform,
   Post,
+  RegionGroup,
   Reminders,
   ThreadMessage,
+  Timing,
 } from '../types'
 
 const drafts: DraftDetail[] = []
@@ -152,18 +154,6 @@ function atLocal(day: string, hour: number): string {
   return new Date(guess.getTime() - (shown.getTime() - plain.getTime())).toISOString()
 }
 
-/** Morning, midday, afternoon or evening of a UTC time on the mock user's clock. */
-function band(iso: string): string {
-  const hour = Number(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: me.timezone,
-      hour: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date(iso)),
-  )
-  return hour < 11 ? 'morning' : hour < 14 ? 'midday' : hour < 17 ? 'afternoon' : 'evening'
-}
-
 /** A plausible audience curve: a morning and an evening peak, scaled to 1.0. */
 const CURVE = Array.from({ length: 24 }, (_, h) =>
   Number(
@@ -181,6 +171,8 @@ const platformInfo: Partial<
       voice_card_updated_at: string | null
       x_premium: boolean | null
       premium_source: 'user' | 'export' | null
+      timing_mode: Timing | null
+      regions: RegionGroup[]
       audience_places: AudiencePlace[]
       audience_profession: AudienceProfession
       goal: string
@@ -204,6 +196,7 @@ const profile: Profile = {
   discipline: 'developer',
   audience_kind: '',
   main_goal: '',
+  audiences: [],
   usual_hours: '',
   language: 'auto',
   excluded_hashtags: ['#family', '#me'],
@@ -575,6 +568,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
       voice_card_updated_at: null as string | null,
       x_premium: null as boolean | null,
       premium_source: null as 'user' | 'export' | null,
+      timing_mode: null as Timing | null,
+      regions: [] as RegionGroup[],
       audience_places: [] as AudiencePlace[],
       audience_profession: 'general' as AudienceProfession,
       goal: '',
@@ -589,6 +584,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
         platform: id,
         timezone: me.timezone,
         source: 'studies',
+        timing: info.timing_mode ?? 'international',
+        timing_auto: info.timing_mode === null,
         days: Array.from({ length: count }, (_, i) => {
           const date = new Date(Date.parse(`${start}T12:00:00Z`) + i * 86_400_000)
             .toISOString()
@@ -618,6 +615,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
       Object.assign(info, body)
       if ('x_premium' in body) info.premium_source = 'user'
       if (body.audience_places === null) info.audience_places = []
+      if (body.timing_mode === 'auto') info.timing_mode = null
+      if (body.regions === null) info.regions = []
       if (body.audience_profession === null) info.audience_profession = 'general'
     }
     const limit = id === 'x' ? 280 : id === 'linkedin' ? 3000 : 4096
@@ -643,6 +642,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
         top_hashtags: ['#python'],
       },
       ...info,
+      timing: info.timing_mode ?? 'international',
+      timing_auto: info.timing_mode === null,
     })
   }
 
@@ -973,7 +974,6 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
               'No time is left on that day between 08:00 and 22:00, the hours you post. Pick another day.',
           },
         })
-      const city = me.timezone.split('/').pop()!.replace('_', ' ')
       Object.assign(d, { status: 'approved', scheduled_for: at, updated_at: now })
       const sameDay = drafts.filter(
         (x) =>
@@ -987,9 +987,6 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
         draft: row(d),
         scheduled_for: at,
         rank: sameDay.filter((x) => x.scheduled_for! < at).length + 1,
-        reason: body.at
-          ? 'You picked this time.'
-          : `your audience is in ${city} · ${NAMES[d.platform]}'s ${band(at)} peak`,
         warning:
           d.platform === 'linkedin' && sameDay.length
             ? 'LinkedIn tends to show a second post on the same day to fewer people.'

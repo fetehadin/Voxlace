@@ -44,6 +44,10 @@ _Avoid_: Network, account, channel
 The user's own Telegram channel that the Voxlace bot may post to.
 _Avoid_: Using "channel" for X or LinkedIn
 
+**Timing**:
+Where a platform's best hours are worked out for: **International** (the platform's readers worldwide, or only the region chips the user picked) or **Local** (where the user lives). The app picks one per platform; the user can switch it.
+_Avoid_: Audience places, time zones (for the audience), schedule
+
 **Picture**:
 An image the user adds to one draft, posted with it and deleted from Voxlace once the draft is Posted.
 _Avoid_: Attachment, media, image (in the app), file
