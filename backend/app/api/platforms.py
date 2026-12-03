@@ -12,7 +12,6 @@ from app.api.deps import get_ai
 from app.core.auth import current_user
 from app.core.errors import AppError
 from app.schemas import (
-    AudiencePlace,
     BestHoursDayOut,
     BestHoursOut,
     Platform,
@@ -23,7 +22,6 @@ from app.schemas import (
     VoiceStatsOut,
 )
 from app.services import scheduling, voice
-from app.services.clock import valid_zone
 
 # Telegram public names: 5–32 characters, a letter first, then letters, digits or _, and
 # not ending in _.
@@ -54,10 +52,6 @@ def _out(user_id: uuid.UUID, platform: str) -> PlatformOut:
         timing=timing,
         timing_auto=auto,
         regions=v.regions,
-        audience_places=[AudiencePlace(**p) for p in v.audience_places],
-        audience_profession=v.audience_profession,
-        goal=v.goal,
-        posts_per_week=v.posts_per_week,
         channel=v.channel,
     )
 
@@ -103,21 +97,12 @@ def edit_settings(
         if platform != "x":
             raise AppError("not_supported", "X Premium is an X setting.")
         voice.set_premium(user_id, premium, source="user")
-    if "audience_places" in changes:
-        places = changes["audience_places"] or []
-        if any(not valid_zone(p["timezone"]) for p in places):
-            raise AppError("invalid_timezone", "Pick each place from the list.")
-        if len({p["timezone"] for p in places}) != len(places):
-            raise AppError("duplicate_place", "Each place can be listed once.")
-        changes["audience_places"] = places  # null clears the list; the column is never NULL
     if "timing_mode" in changes:  # "auto" or null hands the choice back to the app
         mode = changes["timing_mode"]
         changes["timing_mode"] = None if mode in (None, "auto") else mode
     if "regions" in changes:  # null = worldwide; each chip once, in the chips' order
         chosen = set(changes["regions"] or [])
         changes["regions"] = [g for g in scheduling.REGION_GROUPS if g in chosen]
-    if "audience_profession" in changes and changes["audience_profession"] is None:
-        changes["audience_profession"] = "general"  # null goes back to the default
     if "channel" in changes:
         if platform != "telegram":
             raise AppError("not_supported", "Only Telegram has a channel name.")
@@ -127,8 +112,6 @@ def edit_settings(
         if raw and not match:
             raise AppError("invalid_channel", "Use the channel's public name, like @fetescript.")
         changes["channel"] = match.group(1) if match else None
-    if "goal" in changes:
-        changes["goal"] = (changes["goal"] or "").strip()
     voice.update_settings(user_id, platform, changes)
     return _out(user_id, platform)
 
