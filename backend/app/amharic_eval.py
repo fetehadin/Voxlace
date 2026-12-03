@@ -141,7 +141,7 @@ def prompt_for_case(
         voice,
         adapt_from=case.draft if rewrite else None,
         adapt_approved=rewrite,  # the writer's own draft: its facts are theirs
-        who=who_is_writing(about.discipline, about.audience_kind, about.main_goal),
+        who=who_is_writing(about.discipline, about.audience_kind, about.main_goal, about.audiences),
     )
     return with_amharic_rules(prompt) if candidate.amharic_rules else prompt
 

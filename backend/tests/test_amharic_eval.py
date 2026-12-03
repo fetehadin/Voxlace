@@ -83,6 +83,7 @@ def test_amharic_posts_come_first_and_ties_keep_their_order():
 
 class _About:
     summary_card, discipline, audience_kind, main_goal = "", "", "", ""
+    audiences: list[str] = []
 
 
 def test_a_rewrite_asks_for_amharic_and_carries_the_draft_as_approved_facts():

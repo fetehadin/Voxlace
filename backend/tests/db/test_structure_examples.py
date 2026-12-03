@@ -204,6 +204,25 @@ class ReplyAI:
         return GenerationResult(reply, "g", "groq", "g")
 
 
+def test_no_readers_picked_leaves_the_line_as_it_was():
+    for none in (None, [], ["", "   "]):
+        assert who_is_writing("nurse", "public", "teach", none) == who_is_writing(
+            "nurse", "public", "teach"
+        )
+
+
+def test_readers_are_named_once_in_plain_words():
+    readers = ["health_workers", "founders", "Health Workers", "Ethiopian\n  devs"]
+    assert who_is_writing("nurse", audiences=readers) == (
+        "They are a nurse. Their readers are mostly health workers, founders and Ethiopian "
+        "devs: write so they follow it, without addressing them as a group."
+    )
+    # Readers alone still say something; at most five are named, each at most 40 characters.
+    many = ["x" * 60, "a", "b", "c", "d", "e"]
+    line = who_is_writing("", audiences=many)
+    assert line.startswith(f"Their readers are mostly {'x' * 40}, a, b, c and d:")
+
+
 def test_who_is_writing_line():
     assert who_is_writing("nurse", "public", "teach") == (
         "They are a nurse, writing mostly for a general audience, to teach something useful."
@@ -220,7 +239,15 @@ def test_who_is_writing_line():
 def test_a_nurses_prompt_has_shape_examples_and_who_is_writing(make_user, embedder):
     seed(embedder, [("linkedin", DEV_POST, "announcement", "news → details → lesson")])
     user = make_user()
-    update_profile(user, {"discipline": "nurse", "audience_kind": "public", "main_goal": "teach"})
+    update_profile(
+        user,
+        {
+            "discipline": "nurse",
+            "audience_kind": "public",
+            "main_goal": "teach",
+            "audiences": ["health_workers", "students"],
+        },
+    )
     ai = ReplyAI("Our ward tried a new handover checklist this week.")
     generate_draft(user, "linkedin", "New handover checklist on the ward", ai=ai, embedder=embedder)
     prompt = ai.prompts[0]
@@ -229,6 +256,7 @@ def test_a_nurses_prompt_has_shape_examples_and_who_is_writing(make_user, embedd
     assert "Use them ONLY for the hook, the structure, the rhythm and the length" in prompt
     assert "(hook: announcement · shape: news → details → lesson)" in prompt
     assert "Never borrow another field's jargon" in prompt
+    assert "Their readers are mostly health workers and students:" in prompt
 
 
 class MeaningModel:
