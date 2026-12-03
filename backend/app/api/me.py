@@ -21,8 +21,11 @@ from app.schemas import (
     ReminderIO,
     StrengthItemOut,
     UsageOut,
+    WeekPlanIn,
+    WeekPlanOut,
+    WeekPlanPlatformOut,
 )
-from app.services import account, notifications, strength, usage
+from app.services import account, notifications, strength, usage, week_plan
 from app.services.clock import valid_zone
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -90,6 +93,26 @@ def get_reminders(user_id=Depends(current_user)) -> ReminderIO:
 def put_reminders(body: ReminderIO, user_id=Depends(current_user)) -> ReminderIO:
     r = notifications.set_reminder(user_id, body.enabled, body.days, body.local_time)
     return ReminderIO(enabled=r.enabled, days=r.days, local_time=r.local_time)
+
+
+def _plan(user_id) -> WeekPlanOut:
+    plan = week_plan.week_plan(user_id)
+    return WeekPlanOut(
+        week_start=plan.week_start,
+        platforms=[WeekPlanPlatformOut(**vars(p)) for p in plan.platforms],
+    )
+
+
+@router.get("/week-plan", response_model=WeekPlanOut)
+def get_week_plan(user_id=Depends(current_user)) -> WeekPlanOut:
+    """FR-54: posts a week per platform, and how many were marked Posted this week."""
+    return _plan(user_id)
+
+
+@router.put("/week-plan", response_model=WeekPlanOut)
+def put_week_plan(body: WeekPlanIn, user_id=Depends(current_user)) -> WeekPlanOut:
+    week_plan.set_target(user_id, body.platform, body.target)
+    return _plan(user_id)
 
 
 @router.post("/invite", response_model=MeOut)

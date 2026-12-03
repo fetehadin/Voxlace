@@ -84,6 +84,7 @@ function useDraftMutation<I>(id: string, fn: (input: I) => Promise<DraftDetail>)
       // A revision, hand edit or restore adds a card to the draft's thread (docs/API.md).
       void client.invalidateQueries({ queryKey: ['threads'] })
       void client.invalidateQueries({ queryKey: ['notifications'] })
+      void client.invalidateQueries({ queryKey: ['week-plan'] })
     },
   })
 }
@@ -123,6 +124,7 @@ export function useReviseAnyDraft() {
       void client.invalidateQueries({ queryKey: ['drafts', 'list'] })
       void client.invalidateQueries({ queryKey: ['threads'] })
       void client.invalidateQueries({ queryKey: ['notifications'] })
+      void client.invalidateQueries({ queryKey: ['week-plan'] })
     },
   })
 }
@@ -144,6 +146,7 @@ export function usePatchAnyDraft() {
       void client.invalidateQueries({ queryKey: ['drafts', 'list'] })
       void client.invalidateQueries({ queryKey: ['threads'] })
       void client.invalidateQueries({ queryKey: ['notifications'] })
+      void client.invalidateQueries({ queryKey: ['week-plan'] })
     },
   })
 }
