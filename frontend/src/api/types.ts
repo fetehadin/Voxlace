@@ -158,7 +158,6 @@ export type ScheduleResult = {
   scheduled_for: string
   /** Its place in that day's order for the platform: 1 = first. */
   rank: number
-  reason: string
   warning: string | null
 }
 
@@ -173,8 +172,18 @@ export type BestHours = {
   platform: Platform
   timezone: string
   source: 'studies' | 'your_posts'
+  timing: Timing
+  /** True while the app decides; false once the user picked one. */
+  timing_auto: boolean
   days: Array<{ date: string; scores: number[]; best: number[] }>
 }
+
+/** FR-16: where a platform's hours are timed for. */
+export type Timing = 'international' | 'local'
+
+/** The five region chips that narrow international timing, by clock. */
+export type RegionGroup =
+  'americas' | 'europe_west_africa' | 'east_africa_middle_east' | 'south_asia' | 'east_asia_oceania'
 
 export type AudienceProfession = 'general' | 'developers' | 'business' | 'students' | 'creatives'
 

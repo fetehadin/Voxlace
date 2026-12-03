@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, json } from './client'
-import type { AudiencePlace, AudienceProfession, BestHours, Platform } from './types'
+import type {
+  AudiencePlace,
+  AudienceProfession,
+  BestHours,
+  Platform,
+  RegionGroup,
+  Timing,
+} from './types'
 
 /** GET /platforms/{platform} (docs/API.md, Phase 3): one Profile tab's rules, voice and settings. */
 export type PlatformInfo = {
@@ -23,7 +30,12 @@ export type PlatformInfo = {
   voice_card_updated_at: string | null
   x_premium: boolean | null
   premium_source: 'user' | 'export' | null
-  /** FR-33: who the audience is and where it lives; FR-12: the Telegram channel name. */
+  /** FR-16: international or local timing; auto while the app decides. */
+  timing: Timing
+  timing_auto: boolean
+  /** Region chips that narrow international timing; [] = worldwide. */
+  regions: RegionGroup[]
+  /** Deprecated (3 Dec 2026): no longer used for timing. FR-12: the Telegram channel name. */
   audience_places: AudiencePlace[]
   audience_profession: AudienceProfession
   goal: string
@@ -34,6 +46,8 @@ export type PlatformInfo = {
 /** PUT /platforms/{platform}/settings: only the fields sent change; null resets a field. */
 export type PlatformSettings = Partial<{
   x_premium: boolean | null
+  timing_mode: 'auto' | Timing | null
+  regions: RegionGroup[] | null
   audience_places: AudiencePlace[] | null
   audience_profession: AudienceProfession | null
   goal: string | null

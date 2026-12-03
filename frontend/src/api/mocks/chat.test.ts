@@ -63,7 +63,7 @@ test('approve with a day picks the hour and says why; only discarded drafts can 
   expect(r.status).toBe(200)
   expect(r.body.draft.status).toBe('approved')
   expect(r.body.rank).toBe(1)
-  expect(r.body.reason).toMatch(/your audience is in/)
+  expect(r.body).not.toHaveProperty('reason') // no reason lines (FR-16)
 
   const del = await call<{ error: { code: string } }>(`/drafts/${d.id}`, 'DELETE')
   expect([del.status, del.body.error.code]).toEqual([409, 'not_discarded'])
