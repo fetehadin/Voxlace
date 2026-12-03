@@ -542,6 +542,25 @@ Asked by the app every minute (FR-35, FR-42). Nothing is ever sent from the serv
 
 `{"enabled": true, "days": [0, 1, 2, 3, 4], "local_time": "18:00"}`: days are 0 (Monday) to 6 (Sunday); the time is on the user's own clock. Default: off, weekdays, 18:00. A day outside 0–6 → `422`.
 
+### `GET /me/week-plan` · `PUT /me/week-plan`
+
+The weekly plan (FR-54). `GET` returns every platform:
+
+```json
+{
+  "week_start": "2026-11-30",
+  "platforms": [
+    { "platform": "telegram", "target": 3, "posted": 1 },
+    { "platform": "x", "target": null, "posted": 0 },
+    { "platform": "linkedin", "target": null, "posted": 2 }
+  ]
+}
+```
+
+- `week_start` is this week's Monday on the user's clock. `posted` counts drafts marked Posted (`published_at`) from that Monday 00:00 to the next Monday, on the user's clock.
+- `target` is a standing number of posts a week; `null` = no plan for that platform.
+- `PUT` with `{"platform": "telegram", "target": 3}` sets one platform's target and returns `GET`'s shape. `0` or `null` clears it. Over 21, under 0 or an unknown platform → `422`.
+
 ### Publishing what you posted
 
 When a draft becomes `published`, its text is also saved as one of the user's own posts (`origin: "voxlace"`) and embedded by the background retry, so future drafts learn from it.

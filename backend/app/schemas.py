@@ -136,6 +136,24 @@ class MePatchIn(BaseModel):
     timezone: str = Field(min_length=1, max_length=64)
 
 
+class WeekPlanPlatformOut(BaseModel):
+    platform: Platform
+    target: int | None = Field(description="Posts a week the user means to make; null = no plan")
+    posted: int = Field(description="Drafts marked Posted this week, on the user's clock")
+
+
+class WeekPlanOut(BaseModel):
+    """GET/PUT /me/week-plan (FR-54)."""
+
+    week_start: date = Field(description="This week's Monday, on the user's clock")
+    platforms: list[WeekPlanPlatformOut]
+
+
+class WeekPlanIn(BaseModel):
+    platform: Platform
+    target: int | None = Field(ge=0, le=21, description="null or 0 clears the plan")
+
+
 class ReminderIO(BaseModel):
     """GET/PUT /me/reminders (FR-42): the daily check-in reminder, shown in the app."""
 
