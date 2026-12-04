@@ -6,6 +6,30 @@ A running log so either of us can catch up: what was done, where, the result, an
 
 ---
 
+## 2026-12-03: timing redesign, attachments in the browser, weekly plan (#119–#128)
+
+**Result: all merged and live.** Final counts (#128): backend 599 passed, frontend 348 passed.
+
+| PR | What | Requirement |
+|---|---|---|
+| #119 | Timing 2a, backend: each platform is timed International or Local, optional region chips, "who reads you" asked once. Migration 0022 only adds things (`platform_regions`, 24-value curves, `timing_mode`, `regions`, `audiences`) | FR-16, FR-33 |
+| #120 | Post now beside Approve; Telegram shows Connected by checking; no hint line under the box | FR-12, FR-36 |
+| #121 | Recent drafts and Recent chats fold away on the home screen, closed by default | FR-50 |
+| #122 | ADR 0003: attached files stay in the browser; pictures, a video or a PDF; the AI may read them | FR-58 |
+| #123 | Server picture storage dropped; drafts keep only an attachments list (replaces #109) | FR-58 |
+| #124 | Timing 2b: Profile's tab becomes Timing, International · Local per platform, region chips, best hours; "who reads you" as chips; old audience fields removed from the API | FR-16 |
+| #125 | Attach pictures, a video or a PDF in the message box, previewed on the draft | FR-58 |
+| #126 | "Who reads you" goes into the draft prompt | FR-33 |
+| #127 | Post to Telegram now sends the files; Copy, Download and Open in X copies the picture | FR-58 |
+| #128 | Weekly plan on the Calendar: posts per week per platform, "1 of 3 posted"; `GET`/`PUT /me/week-plan`, no migration | FR-54 |
+
+**Still open:**
+- The old columns `audience_places`, `audience_profession`, `goal` stay in the database and the export; drop them later, only with the owner's OK (#119, #124).
+- Telegram's regional curve is a labelled assumption, not measured data (#119).
+- Check on a real account: Post to Telegram now with files (#127) and the weekly plan count across a Monday (#128).
+
+---
+
 ## 2026-11-27 to 11-30: chats, Amharic, pictures, Profile as settings, the new homepage (#103–#118)
 
 **Result: all merged and live.** Every PR here is merged to `main`. Pictures on the server (#109) were later replaced on 3 Dec by attachments that stay in the browser (#123, ADR 0003).
