@@ -51,7 +51,9 @@ def _out(d: guest.GuestDraft) -> GuestDraftOut:
 @router.post("/drafts", response_model=GuestDraftsOut)
 def write(body: GuestDraftIn, request: Request, ai: AIClient = Depends(get_ai)) -> GuestDraftsOut:
     try:
-        drafts, failures = guest.write(address(request), body.topic, body.platforms, ai=ai)
+        drafts, failures = guest.write(
+            address(request), body.topic, body.platforms, ai=ai, starter=body.starter
+        )
     except DraftError as e:
         raise AppError(e.code, e.message, e.status) from e
     return GuestDraftsOut(

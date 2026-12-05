@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 Platform = Literal["telegram", "x", "linkedin"]
 # FR-41: how a post opens, as the inspiration pool is tagged.
@@ -208,6 +208,26 @@ AudienceKind = Literal["", "peers", "clients", "employers", "public"]
 MainGoal = Literal["", "teach", "sell", "hire", "network", "announce"]
 
 
+IdeaKey = Literal["quote", "fact", "resource", "tip", "myth", "book", "tool", "question"]
+
+
+class StarterOut(BaseModel):
+    key: str = Field(description='A built-in ("quote") or one of their own ("custom:0")')
+    label: str
+
+
+class StartersOut(BaseModel):
+    """FR-61: the chips under the box, and every built-in to pick from in Profile."""
+
+    chips: list[StarterOut]
+    options: list[StarterOut]
+
+
+class IdeaIn(BaseModel):
+    starter: str = Field(min_length=1, max_length=20)
+    platforms: list[Platform] = Field(min_length=1, max_length=3)
+
+
 class ProfileOut(BaseModel):
     """GET /profile: everything the user told Voxlace (FR-17, FR-18, FR-24, FR-33, FR-44)."""
 
@@ -240,6 +260,8 @@ class ProfileOut(BaseModel):
     hashtag_habit: str
     portfolio_url: str
     projects: list[Project]
+    idea_starters: list[IdeaKey] = Field(description="FR-61: the 4 built-ins under the box")
+    custom_starters: list[str] = Field(description="FR-61: up to 2 of their own")
 
 
 class ProfileIn(BaseModel):
@@ -273,6 +295,12 @@ class ProfileIn(BaseModel):
     hashtag_habit: str | None = Field(None, max_length=300)
     portfolio_url: str | None = Field(None, max_length=500)
     projects: list[Project] | None = Field(None, max_length=20)
+    idea_starters: list[IdeaKey] | None = Field(
+        None, min_length=1, max_length=4, description="FR-61: the built-ins under the box"
+    )
+    custom_starters: list[Annotated[str, Field(min_length=1, max_length=120)]] | None = Field(
+        None, max_length=2, description="FR-61: up to 2 of their own"
+    )
 
 
 class UploadOut(BaseModel):
@@ -612,8 +640,17 @@ class DraftStatsOut(BaseModel):
 
 
 class GuestDraftIn(BaseModel):
-    topic: str = Field(min_length=1, max_length=4000)
+    topic: str = Field("", max_length=4000)
     platforms: list[Platform] = Field(min_length=1, max_length=3)
+    starter: Literal["quote", "fact"] | None = Field(
+        None, description="FR-61: a life quote or a general fact instead of a topic"
+    )
+
+    @model_validator(mode="after")
+    def _topic_or_starter(self) -> "GuestDraftIn":
+        if not self.topic.strip() and self.starter is None:
+            raise ValueError("write what you did today, or pick a starter")
+        return self
 
 
 class GuestDraftOut(BaseModel):

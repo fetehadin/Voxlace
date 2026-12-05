@@ -183,6 +183,21 @@ def _draft(platform: str, topic: str, ai: AIClient, who: str) -> GuestDraft:
     return _guest_draft(rules, topic, out, prompt, result)
 
 
+def _idea(platform: str, starter: str, topic: str, ai: AIClient) -> GuestDraft:
+    """A guest's idea post: general knowledge, no profile, links opened first (FR-61)."""
+    from app.services import ideas
+    from app.services.links import remove_dead
+
+    rules = _rules(platform)
+    prompt = ideas.idea_prompt(rules, ideas.GUEST[starter], "", "", [], "auto")
+    result = ai.generate(prompt, purpose="guest_idea")
+    out, _source = ideas.split_source(clean_output(result.text))
+    out, _dead = remove_dead(out)
+    if not out:
+        raise AIUnavailable("the model returned nothing")
+    return _guest_draft(rules, topic, out, prompt, result)
+
+
 def _guest_draft(rules, topic, out, prompt, result) -> GuestDraft:
     receipt = _sign(
         {
@@ -202,11 +217,21 @@ def _guest_draft(rules, topic, out, prompt, result) -> GuestDraft:
 
 
 def write(
-    address: str, topic: str, platforms: list[str], ai: AIClient | None = None
+    address: str,
+    topic: str,
+    platforms: list[str],
+    ai: AIClient | None = None,
+    starter: str | None = None,
 ) -> tuple[list[GuestDraft], list[GuestFailure]]:
-    """One draft per platform from what the guest wrote. A platform that fails doesn't
-    stop the others."""
+    """One draft per platform from what the guest wrote, or from a starter (FR-61: a life
+    quote or a general fact). A platform that fails doesn't stop the others."""
     topic = (topic or "").strip()
+    if starter is not None:
+        from app.services import ideas
+
+        if starter not in ideas.GUEST:
+            raise DraftError("unknown_starter", "That idea starter doesn't exist.")
+        topic = f"{ideas.STARTERS[starter][0]}, with my take"
     if not topic:
         raise DraftError("missing_topic", "Write what you did today first.")
     if len(topic) > MAX_TOPIC:
@@ -221,7 +246,9 @@ def write(
     drafts, failures = [], []
     for platform in platforms:
         try:
-            drafts.append(_draft(platform, topic, ai, who))
+            drafts.append(
+                _idea(platform, starter, topic, ai) if starter else _draft(platform, topic, ai, who)
+            )
         except (AIUnavailable, EmbeddingUnavailable):
             failures.append(GuestFailure(platform, "ai_unavailable", AI_BUSY))
     return drafts, failures
