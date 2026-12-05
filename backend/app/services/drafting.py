@@ -540,6 +540,38 @@ def generate_draft(
     # Q31: the prompt keeps asking for the short limit; Premium only raises the block (FR-9).
     limit = effective_limit(user_id, profile)
 
+    draft_id, created_at, thread_id = save_draft(
+        user_id, platform, topic, text, prompt, result, checkin_id, thread_id, source_draft_id
+    )
+
+    return DraftResult(
+        draft_id=draft_id,
+        thread_id=thread_id,
+        text=text,
+        length=length,
+        char_limit=limit,
+        over_limit=length > limit,
+        model=result.model,
+        model_version=result.model_version,
+        examples=examples,
+        created_at=created_at,
+        notices=tuple(notices),
+    )
+
+
+def save_draft(
+    user_id: uuid.UUID,
+    platform: str,
+    topic: str,
+    text: str,
+    prompt: str,
+    result: GenerationResult,
+    checkin_id: uuid.UUID | None = None,
+    thread_id: uuid.UUID | None = None,
+    source_draft_id: uuid.UUID | None = None,
+) -> tuple[uuid.UUID, datetime, uuid.UUID]:
+    """A new draft with its first version, its card in the thread and its exact prompt in
+    `prompt_logs` (rule 9). Returns the draft's id, when it was made, and its thread."""
     with user_session(user_id) as s:
         if thread_id is None:
             title = thread_title(topic or text)
@@ -588,21 +620,7 @@ def generate_draft(
         )
         s.flush()
         s.refresh(draft)  # load the database's created_at
-        draft_id, created_at = draft.id, draft.created_at
-
-    return DraftResult(
-        draft_id=draft_id,
-        thread_id=thread_id,
-        text=text,
-        length=length,
-        char_limit=limit,
-        over_limit=length > limit,
-        model=result.model,
-        model_version=result.model_version,
-        examples=examples,
-        created_at=created_at,
-        notices=tuple(notices),
-    )
+        return draft.id, draft.created_at, thread_id
 
 
 def prompt_for(user_id: uuid.UUID, draft_id: uuid.UUID) -> PromptLog | None:
