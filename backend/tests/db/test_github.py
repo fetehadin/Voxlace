@@ -263,6 +263,94 @@ def test_daily_sync_reads_public_repos_only(make_user):
     assert [r.full_name for r in st.repos] == ["octo/app"]
 
 
+# ---- dates: what happened when, never "last touched"
+
+
+def _pr(number, created, updated, closed=None, merged=None):
+    def iso(d):
+        return d.isoformat() if d else None
+
+    return {
+        "number": number,
+        "title": f"PR {number}",
+        "body": "",
+        "user": {"login": LOGIN},
+        "repository_url": "https://api.github.com/repos/octo/app",
+        "state": "closed" if closed or merged else "open",
+        "created_at": iso(created),
+        "updated_at": iso(updated),
+        "closed_at": iso(closed),
+        "merged_at": iso(merged),
+    }
+
+
+def _saved(user):
+    with user_session(user) as s:
+        return {i.external_id: (i.state, i.happened_at) for i in s.scalars(select(GitHubItem))}
+
+
+def test_a_pr_is_dated_by_what_happened_not_by_its_last_touch(make_user):
+    user = connected(make_user)
+    month_ago, yesterday = FRIDAY_EVENING - timedelta(days=35), FRIDAY_EVENING - timedelta(days=1)
+    with user_session(user) as s:
+        repo = github._repo(s, user, {"id": 1, "full_name": "octo/app", "private": False})
+        # Opened a month ago; a bot commented yesterday (updated_at moved).
+        github._save_pr(s, user, repo, _pr(1, month_ago, yesterday))
+        # Opened a month ago, closed without merging yesterday.
+        github._save_pr(s, user, repo, _pr(2, month_ago, yesterday, closed=yesterday))
+        # Merged a month ago, a label added yesterday.
+        github._save_pr(s, user, repo, _pr(3, month_ago, yesterday, merged=month_ago))
+    saved = _saved(user)
+    assert saved["1"] == ("opened", month_ago)
+    assert saved["2"] == ("closed", yesterday)
+    assert saved["3"] == ("merged", month_ago)
+
+
+def test_an_old_pr_touched_today_is_not_todays_news(make_user):
+    user = connected(make_user)
+    month_ago, today = FRIDAY_EVENING - timedelta(days=35), FRIDAY_EVENING - timedelta(hours=2)
+    old = _pr(9, month_ago, today) | {"body": "x" * 100}
+    api = FakeGitHub(repos={"octo/app": {"id": 1, "full_name": "octo/app", "private": False}},
+                     prs=[old])  # fmt: skip
+    api.pull = lambda name, number, token: old  # still open: not merged
+    github.sync_public(user, api, FRIDAY_EVENING)
+    digest = github.run_digest(user, FRIDAY_EVENING, JudgeAI())
+    assert digest.status == "nothing" and digest.item_ids == []
+
+
+def test_the_ai_sees_the_date_of_every_item(make_user):
+    user = connected(make_user)
+    tuesday = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
+    add_item(user, "Add search", kind="pr", state="merged", when=tuesday)
+    with user_session(user) as s:
+        items = list(s.scalars(select(GitHubItem)))
+        repos = {r.id: r for r in s.scalars(select(GitHubRepo))}
+        lines = github.describe_items(items, repos, github._zone(s, user))
+    assert lines == ['Merged a pull request in app on Tue 17 Nov: "Add search"']
+
+
+def test_posting_an_old_day_anyway_never_calls_it_today(make_user):
+    user = connected(make_user)
+    thursday = FRIDAY_EVENING - timedelta(days=1)
+    add_item(user, "Small tweak to a helper", when=thursday - timedelta(hours=3))
+    quiet = github.run_digest(user, thursday, JudgeAI())
+    assert quiet.status == "nothing" and quiet.item_ids
+    ai = RecordingAI()
+    github.post_anyway(user, quiet.id, ai, now=FRIDAY_EVENING)
+    checkin = ai.prompts[0]
+    assert "Today on GitHub" not in checkin and "On GitHub on Thu 19 Nov" in checkin
+
+
+class RecordingAI(JudgeAI):
+    def __init__(self):
+        super().__init__()
+        self.prompts = []
+
+    def generate(self, prompt, purpose="draft", temperature=0.9):
+        self.prompts.append(prompt)
+        return super().generate(prompt, purpose, temperature)
+
+
 # ---- the evening digest
 
 
@@ -286,7 +374,7 @@ def test_a_good_day_becomes_suggested_drafts_in_its_own_thread(make_user):
         thread = s.get(Thread, digest.thread_id)
         assert thread.title == "Suggested from your GitHub"
     based_on = github.status(user).digests[0][1]
-    assert based_on == ['Merged a pull request in app: "Add the new login flow"']
+    assert based_on == ['Merged a pull request in app on Fri 20 Nov: "Add the new login flow"']
     assert github.run_digest(user, FRIDAY_EVENING + timedelta(minutes=30), ai) is None  # once
 
 
@@ -359,4 +447,4 @@ def test_recent_days_are_newest_first_without_noise_or_hidden_repos(make_user):
     add_item(user, "Long ago", kind="pr", state="merged", when=tuesday - timedelta(days=30))
     days = github.recent_days(user, FRIDAY_EVENING)
     assert [d for d, _ in days] == [date(2026, 11, 19), date(2026, 11, 17)]
-    assert days[0][1] == ['Opened a pull request in app: "Add the login flow"']
+    assert days[0][1] == ['Opened a pull request in app on Thu 19 Nov: "Add the login flow"']
