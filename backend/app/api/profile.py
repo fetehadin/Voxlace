@@ -12,6 +12,7 @@ from app.importers.common import normalize_hashtags
 from app.models import Profile
 from app.schemas import ProfileIn, ProfileOut, SummaryOut
 from app.services import profile as service
+from app.services.ideas import STARTERS as IDEA_KEYS
 from app.services.uploads import normalize_url
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -29,6 +30,8 @@ def _out(p: Profile) -> ProfileOut:
         post_window_start=p.post_window_start,
         post_window_end=p.post_window_end,
         projects=p.projects or [],
+        idea_starters=[k for k in (p.idea_starters or []) if k in IDEA_KEYS],
+        custom_starters=list(p.custom_starters or []),
     )
 
 

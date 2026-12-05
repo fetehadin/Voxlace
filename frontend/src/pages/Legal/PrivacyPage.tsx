@@ -79,6 +79,11 @@ export function PrivacyPage() {
           <b>Groq</b> writes the draft instead when Gemini is busy, from the same text.
         </li>
         <li>
+          <b>Voice input</b>, when you press the microphone: the recording goes to Google (for
+          Amharic) or Groq (for other languages), or the other one when that is busy, to be written
+          down. Voxlace never saves the recording; only the words come back, into your box.
+        </li>
+        <li>
           <b>The AI provider of a key you add</b> (Google, Groq, OpenAI, Anthropic, OpenRouter or
           Mistral) writes your drafts under that provider's own terms.
         </li>

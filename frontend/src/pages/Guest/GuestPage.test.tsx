@@ -155,3 +155,10 @@ test('the guest daily limit is a quiet note with sign-up, not an error', async (
     '/login',
   )
 })
+
+test('a guest gets a life quote in one tap (FR-61)', async () => {
+  renderGuest()
+  await userEvent.click(screen.getByRole('button', { name: 'Quote: write an idea post' }))
+  expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
+  expect(calls[0].body).toEqual({ starter: 'quote', platforms: ['x', 'linkedin'] })
+})

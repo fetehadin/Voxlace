@@ -119,8 +119,8 @@ def test_a_version_for_another_platform_is_a_new_draft_in_the_same_thread(api, a
 
 def test_threads_are_listed_newest_first_with_their_platforms(api, ai):
     upload(api)
-    first = start(api, "first")
-    second = start(api, "second")
+    first = start(api, "Finished the Telegram importer")
+    second = start(api, "Wrote the parser tests")
     generate(api, first["id"], ["telegram"])  # touching a thread moves it to the top
     items = api.get(f"{API}/threads").json()["items"]
     assert [(i["id"], i["platforms"]) for i in items] == [
@@ -274,3 +274,54 @@ def test_a_second_retry_for_the_same_user_waits_its_turn(api, owner_engine):
         holder.execute(text("SELECT pg_advisory_unlock(hashtext(:k))"), {"k": f"embed:{user}"})
     embed_in_background(user, ai=FakeAI())
     assert user not in users_waiting()
+
+
+# Ask instead of guessing (FR-59)
+
+
+def test_a_thin_checkin_gets_one_question_and_no_drafts(api, ai):
+    t = start(api, "Today I shipped")
+    r = api.post(f"{API}/threads/{t['id']}/generate", json={"platforms": ["x", "linkedin"]})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["drafts"] == [] and body["question"]["kind"] == "shipped"
+    assert "What did you ship" in body["question"]["text"]
+
+
+def test_an_answer_joins_the_checkin_and_the_drafts_are_written(api, ai):
+    t = start(api, "Today I shipped")
+    asked = api.post(f"{API}/threads/{t['id']}/generate", json={"platforms": ["x"]}).json()
+    r = api.post(
+        f"{API}/threads/{t['id']}/generate",
+        json={"platforms": ["x"], "answer": "The login page for teachers"},
+    )
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["question"] is None and len(body["drafts"]) == 1
+    assert body["checkin_text"] == "Today I shipped\nThe login page for teachers"
+    talk = [(m["role"], m["text"]) for m in body["messages"] if not m["card"]]
+    assert talk == [
+        ("user", "Today I shipped"),
+        ("assistant", asked["question"]["text"]),
+        ("user", "The login page for teachers"),
+    ]
+
+
+def test_write_from_my_profile_anyway_skips_the_question(api, ai):
+    t = start(api, "Today I shipped")
+    r = api.post(f"{API}/threads/{t['id']}/generate", json={"platforms": ["x"], "anyway": True})
+    assert r.status_code == 201, r.text
+    assert r.json()["question"] is None and len(r.json()["drafts"]) == 1
+
+
+def test_a_chat_with_drafts_is_never_asked_again(api, ai):
+    t = start(api, "Today I shipped")
+    generate_anyway = {"platforms": ["x"], "anyway": True}
+    api.post(f"{API}/threads/{t['id']}/generate", json=generate_anyway)
+    body = generate(api, t["id"], ["linkedin"])
+    assert body["question"] is None and len(body["drafts"]) == 2
+
+
+def test_github_recent_days_is_empty_without_github(api):
+    r = api.get(f"{API}/github/recent")
+    assert r.status_code == 200 and r.json() == {"days": []}
