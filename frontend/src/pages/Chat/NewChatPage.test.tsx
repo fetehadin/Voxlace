@@ -17,8 +17,10 @@ vi.mock('../../api/client', async (importOriginal) => ({
 let fail = false
 let profession = ''
 let drafts: DraftRow[] = []
+let githubDays: Array<{ day: string; lines: string[] }> = []
 beforeEach(() => {
   fail = false
+  githubDays = []
   profession = ''
   drafts = []
   localStorage.clear()
@@ -28,6 +30,7 @@ beforeEach(() => {
     'GET /profile': () => ({ role: 'x', discipline: profession }),
     'GET /threads': () => ({ items: [] }),
     'GET /drafts': () => ({ items: drafts }),
+    'GET /github/recent': () => ({ days: githubDays }),
     'POST /threads': () => {
       if (fail) throw new ApiError(429, 'rate_limited', 'The AI is busy right now.')
       return { id: 't9' }
@@ -180,4 +183,23 @@ test('recent drafts remember being opened', async () => {
     within(await screen.findByRole('heading', { name: /Recent drafts/ })).getByRole('button'),
   ).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('link', { name: /Newest post/ })).toHaveAttribute('href', '/drafts/d2')
+})
+
+test('one quiet row: the profession starter, and the GitHub line only with recent work (FR-59)', async () => {
+  profession = 'developer'
+  renderPage()
+  expect(await screen.findByRole('button', { name: 'Today I shipped' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'A bug I fixed' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /GitHub/ })).not.toBeInTheDocument()
+})
+
+test('the GitHub line fills the box with that day, dated (FR-59)', async () => {
+  githubDays = [{ day: '2026-11-19', lines: ['Merged a pull request in app: "Add search"'] }]
+  renderPage()
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Write about your GitHub work on Thu 19 Nov' }),
+  )
+  expect(screen.getByLabelText('What happened today?')).toHaveValue(
+    'On GitHub on Thu 19 Nov:\n- Merged a pull request in app: "Add search"',
+  )
 })

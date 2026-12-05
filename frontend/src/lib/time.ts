@@ -62,6 +62,14 @@ export function dateIn(iso: string | Date, timeZone?: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(iso))
 }
 
+/** "Thu 19 Nov" for a calendar date like "2026-11-19" (no time zone: it's already a day). */
+export function formatDay(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`)
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...o }).format(d)
+  return `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' })}`
+}
+
 export type DayOption = { date: string; label: string }
 
 /**
