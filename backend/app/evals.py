@@ -78,6 +78,7 @@ def run_eval(
             f"{r.length}/{r.char_limit} chars · {r.model_version} · {len(r.examples)} examples · "
             f"longest shared run {c.longest_copy} words · "
             + ("✅ checks pass" if c.ok else " · ".join(flags)),
+            *([f"Notices: {' '.join(r.notices)}"] if r.notices else []),  # e.g. names (FR-62)
             "",
             "<details><summary>Closest examples</summary>",
             "",

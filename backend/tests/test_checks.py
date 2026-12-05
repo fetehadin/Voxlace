@@ -1,4 +1,11 @@
-from app.checks import invented_numbers, longest_copy, longest_shared_run, shared_run
+from app.checks import (
+    invented_numbers,
+    leaked_names,
+    longest_copy,
+    longest_shared_run,
+    made_up_names,
+    shared_run,
+)
 
 
 def test_shared_run_finds_the_longest_phrase_ignoring_case_and_punctuation():
@@ -60,3 +67,25 @@ def test_amharic_is_left_alone():
 def test_hashtags_links_and_lone_small_words_are_not_names():
     draft = "Shipped it, The end. #SoftwareEngineering #BuildInPublic @fetedev https://x.com/a"
     assert new_names(draft, "shipped it") == []
+
+
+EXAMPLE = "Big week at Paystack. We moved the Lagos team onto Kubernetes."
+
+
+def test_a_name_from_an_example_post_is_caught_even_at_the_start_or_lowercased():
+    draft = "Paystack taught me a lot. Today I fixed the login on my kubernetes setup."
+    assert leaked_names(draft, "I fixed the login", [EXAMPLE]) == ["Paystack", "kubernetes"]
+
+
+def test_an_example_name_the_facts_gave_is_fine():
+    draft = "Kubernetes finally clicked for me."
+    assert leaked_names(draft, "learned Kubernetes today", [EXAMPLE]) == []
+
+
+def test_made_up_names_joins_new_and_leaked_once():
+    draft = "Paystack taught me a lot. Shipped it with Acme Cloud and Lagos friends."
+    assert made_up_names(draft, "shipped the release", [EXAMPLE]) == [
+        "Acme Cloud",
+        "Lagos",
+        "Paystack",
+    ]

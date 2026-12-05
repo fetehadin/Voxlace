@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 
 from app.ai.client import AIClient, AIUnavailable, GenerationResult, default_client, for_user
 from app.ai.local_embed import cosine
-from app.checks import invented_numbers, longest_copy
+from app.checks import invented_numbers, longest_copy, made_up_names
 from app.core.config import get_settings
 from app.core.db import user_session
 from app.counting import post_length
@@ -331,14 +331,26 @@ logger = logging.getLogger(__name__)
 COPY_LIMIT = 8  # words in a row shared with one example post
 
 
-def _badness(text: str, topic: str, examples: list[Example]) -> tuple[int, int]:
-    """Lower is better: invented numbers first (facts matter most), then the copied run."""
+def _names(text: str, known: str | None, examples: list[Example]) -> list[str]:
+    """FR-62: names the facts never gave. Off (empty) when `known` is None, as for guests."""
+    return [] if known is None else made_up_names(text, known, [e.text for e in examples])
+
+
+def _badness(
+    text: str, topic: str, examples: list[Example], known: str | None = None
+) -> tuple[int, int]:
+    """Lower is better: invented numbers and names first (facts matter most), then the
+    copied run."""
     copied = len(longest_copy(text, [e.text for e in examples]))
-    return len(invented_numbers(text, topic)), copied if copied >= COPY_LIMIT else 0
+    made_up = len(invented_numbers(text, topic)) + len(_names(text, known, examples))
+    return made_up, copied if copied >= COPY_LIMIT else 0
 
 
-def _problems(text: str, topic: str, examples: list[Example]) -> list[str]:
-    """What's wrong with a draft, as instructions for one rewrite (empty when it's fine)."""
+def _problems(
+    text: str, topic: str, examples: list[Example], known: str | None = None
+) -> list[str]:
+    """What's wrong with a draft, as instructions for one rewrite (empty when it's fine).
+    `known` is everything the user told Voxlace, for the made-up names check (FR-62)."""
     problems = []
     copied = longest_copy(text, [e.text for e in examples])
     if len(copied) >= COPY_LIMIT:
@@ -351,14 +363,20 @@ def _problems(text: str, topic: str, examples: list[Example]) -> list[str]:
         problems.append(
             f"It used numbers that aren't in the facts: {', '.join(numbers)}. Remove them."
         )
+    names = _names(text, known, examples)
+    if names:
+        problems.append(
+            f"It named things the facts never mention: {', '.join(names)}. Remove them, or "
+            "say it without a name."
+        )
     return problems
 
 
-def _rewrite_if_needed(ai, prompt, result, text, topic, examples):
+def _rewrite_if_needed(ai, prompt, result, text, topic, examples, known=None):
     """The prompt forbids copying and invented numbers, but models still slip sometimes.
     If they do, ask once more and say exactly what to fix. The log keeps the prompt that
     made the saved text. A failed or no-better retry keeps the first draft."""
-    problems = _problems(text, topic, examples)
+    problems = _problems(text, topic, examples, known)
     if not problems:
         return prompt, result, text
     retry = prompt + "\n\n## Fix your first try\n" + "\n".join(f"- {p}" for p in problems)
@@ -367,15 +385,40 @@ def _rewrite_if_needed(ai, prompt, result, text, topic, examples):
     except AIUnavailable:
         return prompt, result, text
     second_text = clean_output(second.text)
-    before, after = _badness(text, topic, examples), _badness(second_text, topic, examples)
+    before = _badness(text, topic, examples, known)
+    after = _badness(second_text, topic, examples, known)
     # Counts only: never log post text (CLAUDE.md, security and privacy).
-    logger.info("draft rewrite: invented numbers/copied words %s -> %s", before, after)
+    logger.info("draft rewrite: made-up facts/copied words %s -> %s", before, after)
     if after >= before:
         return prompt, result, text
     return retry, second, second_text
 
 
 TOO_CLOSE = "This draft is close to one of the example posts. Consider rewording it."
+
+
+def names_notice(names: list[str]) -> str:
+    """FR-62: what the card says when a name the user never gave survived the rewrite."""
+    return f"Check these names: {', '.join(names)}. You didn't tell Voxlace about them."
+
+
+def _known(about, topic: str, facts: str, who: str, platform: str) -> str:
+    """Everything the user told Voxlace, for the names check (FR-62): the facts the draft may
+    state, plus their answers and projects (names they gave, even if not in the card)."""
+    answers = [
+        about.role,
+        about.stack,
+        about.current_projects,
+        about.focus,
+        about.topics,
+        about.audience,
+        about.discipline,
+        about.facts,
+        about.links,
+        about.portfolio_url,
+    ]
+    projects = [f"{p.get('name', '')} {p.get('line', '')}" for p in about.projects or []]
+    return "\n".join([facts, who, PLATFORM_NAMES[platform], *answers, *projects])  # fmt: skip
 
 
 def _find_shapes(platform, idea, about, hook_type, embedder) -> list[StructureExample]:
@@ -533,11 +576,16 @@ def generate_draft(
     copy_sources = examples + [
         Example(uuid.uuid4(), t, 0.0, False) for t in pool + [s.text for s in shapes]
     ]
-    prompt, result, text = _rewrite_if_needed(ai, prompt, result, text, facts, copy_sources)
+    # Names are checked against the user's own posts too: an example's project or employer
+    # must not turn up in today's post (FR-62).
+    known = _known(about, topic, facts, who, platform)
+    prompt, result, text = _rewrite_if_needed(ai, prompt, result, text, facts, copy_sources, known)
     notices: list[str] = [key_notice] if key_notice else []
     prompt, result, text, close = _check_originality(ai, prompt, result, text, shapes, embedder)
     if close:
         notices.append(TOO_CLOSE)
+    if names := _names(text, known, copy_sources):  # left after the one rewrite: say so
+        notices.append(names_notice(names))
     length = post_length(text, profile.counting_rule)
     # Q31: the prompt keeps asking for the short limit; Premium only raises the block (FR-9).
     limit = effective_limit(user_id, profile)
