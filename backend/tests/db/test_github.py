@@ -4,7 +4,7 @@ import hashlib
 import hmac
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy import select, text
@@ -343,3 +343,20 @@ def test_disconnect_removes_everything_and_others_never_see_it(make_user, owner_
             assert (
                 c.scalar(text(f"SELECT count(*) FROM {table} WHERE user_id=:u"), {"u": user}) == 0
             )
+
+
+# ---- recent days, offered when a check-in is thin (FR-59)
+
+
+def test_recent_days_are_newest_first_without_noise_or_hidden_repos(make_user):
+    user = connected(make_user)
+    tuesday = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
+    thursday = datetime(2026, 11, 19, 9, 0, tzinfo=UTC)
+    add_item(user, "Add search", kind="pr", state="merged", when=tuesday)
+    add_item(user, "Add the login flow", kind="pr", state="opened", when=thursday)
+    add_item(user, "fix typo", when=thursday)  # noise
+    add_item(user, "Secret thing", when=thursday, private=True)  # not OK to mention
+    add_item(user, "Long ago", kind="pr", state="merged", when=tuesday - timedelta(days=30))
+    days = github.recent_days(user, FRIDAY_EVENING)
+    assert [d for d, _ in days] == [date(2026, 11, 19), date(2026, 11, 17)]
+    assert days[0][1] == ['Opened a pull request in app: "Add the login flow"']

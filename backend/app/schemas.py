@@ -459,6 +459,26 @@ class ThreadGenerateIn(BaseModel):
     hook_type: HookType | None = Field(
         None, description="FR-41: only shape examples that open this way; empty = any"
     )
+    answer: str | None = Field(
+        None, max_length=4000, description="FR-59: the answer to the question; joins the check-in"
+    )
+    anyway: bool = Field(False, description="FR-59: write from the profile without asking")
+
+
+class QuestionOut(BaseModel):
+    """FR-59: asked instead of writing drafts when the check-in is too thin."""
+
+    kind: Literal["shipped", "fixed", "learned", "general"]
+    text: str
+
+
+class GitHubDayOut(BaseModel):
+    day: date
+    lines: list[str]
+
+
+class GitHubRecentOut(BaseModel):
+    days: list[GitHubDayOut] = Field(description="Newest first, at most 3, the last 7 days")
 
 
 class ConvertIn(BaseModel):
@@ -533,6 +553,9 @@ class ThreadOut(BaseModel):
     )
     notices: list[GenerateNoticeOut] = Field(
         default_factory=list, description="Things to know about a new card (generate only)"
+    )
+    question: QuestionOut | None = Field(
+        None, description="FR-59: asked instead of drafts; nothing was written (generate only)"
     )
 
 
