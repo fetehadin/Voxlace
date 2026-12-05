@@ -27,6 +27,7 @@ from app.api import (
     profile,
     telegram,
     threads,
+    transcribe,
     uploads,
 )
 from app.core import errors
@@ -101,6 +102,7 @@ def create_app() -> FastAPI:
         guest,
         github,
         telegram,
+        transcribe,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     app.include_router(github.webhooks, prefix=API_PREFIX)

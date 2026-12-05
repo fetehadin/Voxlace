@@ -750,3 +750,12 @@ class TelegramChannelCheckIn(BaseModel):
 
 class TelegramLinkOut(BaseModel):
     url: str
+
+
+class TranscriptOut(BaseModel):
+    """FR-60: what was said, word for word, for the user to edit."""
+
+    text: str
+    note: str | None = Field(
+        None, description='e.g. "Transcribed with a backup. Check the Amharic."'
+    )
