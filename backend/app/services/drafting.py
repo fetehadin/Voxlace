@@ -279,7 +279,9 @@ def _facts(
     parts = []
     if about.strip():
         parts.append(
-            f"About the writer (their own summary card, approved by them):\n{about.strip()}"
+            "About the writer (their own summary card, approved by them). It is background, "
+            "never today's news: don't say they did any of it today or just now, and keep "
+            f"finished work in the past tense:\n{about.strip()}"
         )
     if topic.strip():
         parts.append(f"Today's check-in or topic:\n{topic.strip()}")
