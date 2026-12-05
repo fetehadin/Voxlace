@@ -581,6 +581,15 @@ Every draft row (`GET /drafts`, `GET /drafts/{id}`) gains `attachments`: `[{"id"
 - **Telegram:** `POST /drafts/{id}/publish` on a draft with attachments must be `multipart/form-data` with one `file` part per attachment, in order, each matching its SHA-256 → else `409 attachment_missing`. They go out with the text as the caption in one call (`sendPhoto`, `sendVideo`, `sendDocument`, or `sendMediaGroup` for 2–4 pictures). The background sender never posts a draft with attachments: at its time it is `due` (`GET /me/notifications`), like an X draft.
 - **Deleted** with the draft, and with the account (`DELETE /me`). `GET /me/export` lists them as above.
 
+## Idea starters (FR-61, ADR 0004)
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `GET /ideas/starters` | | `{chips: [{key, label}], options: [{key, label}]}`: `chips` are the user's under the box (their 4 built-ins, then up to 2 of their own as `custom:0`, `custom:1`); `options` are all 8 built-ins (`quote`, `fact`, `resource`, `tip`, `myth`, `book`, `tool`, `question`) |
+| `POST /ideas` | `{starter: "quote", platforms: ["x"]}` | `201` a new thread titled e.g. "Quote, with my take" (no check-in), one idea draft per platform, then an assistant message: "I wrote your take for you. Edit it so it sounds like you." plus what to check, and "I removed a link that didn't open: …" when one was removed. A platform that failed is in `failures`. `400 unknown_starter`; `429 daily_limit` |
+
+`PUT /profile` also takes `idea_starters` (1–4 of the built-in keys, else `422`) and `custom_starters` (0–2 strings of 1–120 characters); `GET /profile` returns both. `POST /guest/drafts` takes `starter: "quote" | "fact"` instead of a `topic` (a life quote or a general fact); one of the two is required (`422`).
+
 ## GitHub → daily dev drafts (FR-14)
 
 Optional; off on a server without `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` (`enabled: false`).
