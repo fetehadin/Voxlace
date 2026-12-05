@@ -128,7 +128,7 @@ def test_new_profile_fields_and_projects_reach_the_summary(api, ai):
     api.post("/api/v1/profile/summary")
     prompt = summary_prompt(ai)
     assert "Seniority: Mid-level" in prompt and "40 beta users" in prompt
-    assert "Project: Voxlace (posts in your voice, live)" in prompt
+    assert "Project: Voxlace (posts in your voice, status: live)" in prompt
 
 
 def test_a_project_needs_a_name(api):
