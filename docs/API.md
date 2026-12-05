@@ -581,6 +581,20 @@ Every draft row (`GET /drafts`, `GET /drafts/{id}`) gains `attachments`: `[{"id"
 - **Telegram:** `POST /drafts/{id}/publish` on a draft with attachments must be `multipart/form-data` with one `file` part per attachment, in order, each matching its SHA-256 → else `409 attachment_missing`. They go out with the text as the caption in one call (`sendPhoto`, `sendVideo`, `sendDocument`, or `sendMediaGroup` for 2–4 pictures). The background sender never posts a draft with attachments: at its time it is `due` (`GET /me/notifications`), like an X draft.
 - **Deleted** with the draft, and with the account (`DELETE /me`). `GET /me/export` lists them as above.
 
+## Voice input (FR-60)
+
+### `POST /transcribe` → `200`
+
+`multipart/form-data` with one `file` part: a recording from the browser (`audio/webm`, `audio/ogg`, `audio/mp4`, `audio/mpeg`, `audio/wav`, `audio/x-m4a`, `audio/m4a`, `audio/aac`; codec parameters are ignored), up to 2 minutes (the server refuses over 5 MB). Logged-in users only.
+
+```json
+{ "text": "Today I shipped the login page.", "note": null }
+```
+
+`text` is what was said, word for word, for the box; nothing is drafted. `note` is set when the user should check it: `"Transcribed with a backup. Check the Amharic."` The recording is never saved.
+
+Errors: `400 bad_audio` (not a recording we read), `400 empty_audio`, `413 too_long`, `429 daily_limit` (30 a day, UTC), `503 ai_unavailable` (both models busy).
+
 ## GitHub → daily dev drafts (FR-14)
 
 Optional; off on a server without `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` (`enabled: false`).
