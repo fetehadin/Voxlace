@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, vi } from 'vitest'
+import { beforeEach, describe, vi } from 'vitest'
 import type { DraftRow, Thread } from '../../api/types'
 import { detail, row } from '../../test/drafts'
 import { calls, routeApi, sent } from '../../test/fakeApi'
@@ -83,6 +83,9 @@ beforeEach(() => {
     'PATCH /drafts/:id': () => detail({ id: 'd1', status: 'published' }),
     'POST /drafts/:id/versions/:v/restore': () => detail({ id: 'd1' }),
     'GET /me/ai-keys': () => ({ enabled: false, providers: [], keys: [] }),
+    'GET /github/recent': () => ({
+      days: [{ day: '2026-11-19', lines: ['Merged a pull request in app: "Add search"'] }],
+    }),
     'POST /drafts/:id/schedule': () => {
       // Relative to now: a fixed date turns into "passed" once the calendar reaches it.
       const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString()
@@ -354,4 +357,63 @@ test('Post now approves the draft with no time and hands it off in the same clic
   await vi.waitFor(() =>
     expect(sent('PATCH /drafts/d1')[0]).toEqual({ status: 'approved', scheduled_for: null }),
   )
+})
+
+describe('a check-in too thin to write from (FR-59)', () => {
+  const asked = () => ({
+    ...makeThread([]),
+    question: { kind: 'shipped' as const, text: 'What did you ship, and who is it for?' },
+  })
+
+  beforeEach(() => {
+    thread = makeThread([])
+    routeApi({
+      'GET /threads/:id': () => thread,
+      'GET /me': () => ({ id: 'u1', email: 'fete@example.com', timezone: 'UTC' }),
+      'GET /platforms/telegram': () => ({ channel: null }),
+      'GET /me/ai-keys': () => ({ enabled: false, providers: [], keys: [] }),
+      'GET /github/recent': () => ({
+        days: [{ day: '2026-11-19', lines: ['Merged a pull request in app: "Add search"'] }],
+      }),
+      'POST /threads/:id/generate': (body) =>
+        (body as { answer?: string; anyway?: boolean }).answer ||
+        (body as { anyway?: boolean }).anyway
+          ? makeThread([row({ id: 'd1', platform: 'x' })])
+          : asked(),
+    })
+  })
+
+  test('asks one question instead of writing drafts that guess', async () => {
+    renderThread({ write: ['x'] })
+    expect(await screen.findByText('What did you ship, and who is it for?')).toBeInTheDocument()
+    expect(screen.queryByText('Your drafts appear here')).not.toBeInTheDocument()
+  })
+
+  test('the answer is sent with the same platforms', async () => {
+    renderThread({ write: ['x'] })
+    await userEvent.type(await screen.findByLabelText('Your answer'), 'The login page{Enter}')
+    await vi.waitFor(() =>
+      expect(sent('POST /threads/t1/generate').at(-1)).toEqual({
+        platforms: ['x'],
+        answer: 'The login page',
+      }),
+    )
+  })
+
+  test('a recent GitHub day answers it, with its date', async () => {
+    renderThread({ write: ['x'] })
+    await userEvent.click(await screen.findByRole('button', { name: 'Use GitHub · Thu 19 Nov' }))
+    expect(sent('POST /threads/t1/generate').at(-1)).toEqual({
+      platforms: ['x'],
+      answer: 'On GitHub on Thu 19 Nov:\n- Merged a pull request in app: "Add search"',
+    })
+  })
+
+  test('or write from the profile anyway', async () => {
+    renderThread({ write: ['x'] })
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Write from my profile anyway' }),
+    )
+    expect(sent('POST /threads/t1/generate').at(-1)).toEqual({ platforms: ['x'], anyway: true })
+  })
 })

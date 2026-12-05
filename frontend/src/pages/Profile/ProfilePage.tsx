@@ -10,6 +10,7 @@ import { useMedia } from '../../lib/useMedia'
 import { cn } from '../../lib/utils'
 import { AboutYou } from './AboutYou'
 import { Connections } from './Connections'
+import { IdeaStarters } from './IdeaStarters'
 import { AccountSettings } from './AccountSettings'
 import { StrengthCard } from './StrengthCard'
 import { RemindersPanel } from './RemindersPanel'
@@ -194,6 +195,7 @@ export function ProfilePage() {
               <div className="mt-4">
                 <YourPosts />
               </div>
+              <IdeaStarters />
             </TabsContent>
 
             <TabsContent value="connections">

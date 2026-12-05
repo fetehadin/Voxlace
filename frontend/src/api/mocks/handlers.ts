@@ -207,6 +207,8 @@ const profile: Profile = {
   hashtag_habit: '',
   portfolio_url: '',
   projects: [],
+  idea_starters: ['quote', 'fact', 'resource', 'tip'],
+  custom_starters: [],
 }
 
 const uploads: Upload[] = []
@@ -735,6 +737,14 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (keyMatch && init?.method === 'DELETE') {
     aiKeys.delete(keyMatch[1])
     return new Response(null, { status: 204 })
+  }
+
+  if (path === '/github/recent') return json(200, { days: [] })
+
+  if (path === '/ideas/starters') {
+    const all = ['Quote', 'Fact', 'Resource', 'Tip', 'Myth', 'Book', 'Tool', 'Question']
+    const options = all.map((label) => ({ key: label.toLowerCase(), label }))
+    return json(200, { chips: options.slice(0, 4), options })
   }
 
   if (path === '/github')

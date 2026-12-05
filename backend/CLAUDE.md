@@ -71,6 +71,7 @@ ruff check . --fix && ruff format .
 - `embed_query` caches vectors by text (same model, same vector), so one topic is embedded once for three platforms.
 - Never fall back to another embedding model. Only whose key pays changes. Raise `EmbeddingUnavailable`; the import job retries later.
 - Users' keys are sealed with `core/secrets.py` (Fernet, keys only in `AI_KEY_ENCRYPTION_KEYS`). Never log, return or export a key.
+- **Voice input (FR-60):** `transcribe(audio, mime, amharic)` on the app's free keys only. Amharic: `TRANSCRIBE_GEMINI_MODEL` first, Whisper (`TRANSCRIBE_GROQ_MODEL`, `language=am`) the backup with `BACKUP_NOTE`; anything else the other way round. Verbatim prompt in `prompts/transcribe.md`. Recorded in `ai_calls` as purpose `transcribe` (the 30-a-day count reads it). The audio is never written anywhere.
 - Tests mock the client. No test calls a real AI API.
 
 ## Local embeddings and the inspiration pool (`app/ai/local_embed.py`, `services/inspiration.py`)

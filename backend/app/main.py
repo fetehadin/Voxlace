@@ -20,6 +20,7 @@ from app.api import (
     github,
     guest,
     health,
+    ideas,
     imports,
     me,
     platforms,
@@ -27,6 +28,7 @@ from app.api import (
     profile,
     telegram,
     threads,
+    transcribe,
     uploads,
 )
 from app.core import errors
@@ -96,11 +98,13 @@ def create_app() -> FastAPI:
         posts,
         checkins,
         threads,
+        ideas,
         drafts,
         attachments,
         guest,
         github,
         telegram,
+        transcribe,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     app.include_router(github.webhooks, prefix=API_PREFIX)

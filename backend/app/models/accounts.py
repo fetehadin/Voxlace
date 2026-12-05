@@ -76,6 +76,13 @@ class Profile(CreatedAt, Base):
     portfolio_url: Mapped[str] = mapped_column(Text, default="", server_default="")
     # [{"name", "line", "link", "status"}], so the chat can ask which project (FR-40)
     projects: Mapped[list[dict]] = mapped_column(JSONB, default=list, server_default="[]")
+    # FR-61 idea starters: the 4 built-ins shown, up to 2 of their own, sources already used.
+    idea_starters: Mapped[list[str]] = mapped_column(
+        JSONB, default=lambda: ["quote", "fact", "resource", "tip"],
+        server_default='["quote", "fact", "resource", "tip"]',
+    )  # fmt: skip
+    custom_starters: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    idea_sources: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     # The hours they can post on their own clock; every hand-off needs them awake (FR-45).
     post_window_start: Mapped[time] = mapped_column(Time, server_default="08:00")
     post_window_end: Mapped[time] = mapped_column(Time, server_default="22:00")

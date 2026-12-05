@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     # or high. Less thinking is faster and uses less quota; check drafts with the ten topics.
     gemini_thinking_level: str = ""
     groq_api_key: str = ""
+    # FR-60 voice input, free tiers on the app's keys. Amharic: Gemini (Flash-Lite), Whisper the
+    # backup; everything else the other way round. Up to 2 minutes, 30 a day per user.
+    transcribe_gemini_model: str = "gemini-flash-lite-latest"
+    transcribe_groq_model: str = "whisper-large-v3-turbo"
+    transcribe_daily_limit: int = 30
+    transcribe_max_bytes: int = 5_000_000
     # FR-48: the model a user's own key writes with when they don't pick one, per provider.
     # Their key's provider must be one of: google, groq, openai, anthropic, openrouter, mistral.
     byok_default_models: str = (

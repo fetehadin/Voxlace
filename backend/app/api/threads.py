@@ -5,7 +5,7 @@ POST /drafts/{id}/revise; another platform's version is POST /drafts/{id}/conver
 
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.ai.client import AIClient
 from app.api.deps import get_ai
@@ -14,6 +14,7 @@ from app.core.auth import current_user
 from app.core.errors import AppError
 from app.schemas import (
     ClaimIn,
+    QuestionOut,
     ThreadDeletedOut,
     ThreadGenerateIn,
     ThreadIn,
@@ -118,13 +119,22 @@ def read_thread(thread_id: uuid.UUID, user_id: uuid.UUID = Depends(current_user)
 def generate(
     thread_id: uuid.UUID,
     body: ThreadGenerateIn,
+    response: Response,
     user_id: uuid.UUID = Depends(current_user),
     ai: AIClient = Depends(get_ai),
 ) -> ThreadOut:
     """One draft card per platform. A platform that can't be written comes back in
-    `failures`; the others still arrive."""
+    `failures`; the others still arrive. A new chat whose check-in is too thin gets one
+    `question` instead (200, no drafts), unless it carries the `answer` or says `anyway`."""
     notices: list[threads.Failure] = []
     try:
+        if body.answer is not None:
+            threads.answer(user_id, thread_id, body.answer)
+        elif not body.anyway and (q := threads.ask_first(user_id, thread_id)):
+            response.status_code = 200
+            out = thread_out(threads.detail(user_id, thread_id))
+            out.question = QuestionOut(kind=q.kind, text=q.text)
+            return out
         detail, failures = threads.generate(
             user_id, thread_id, body.platforms, ai=ai, hook_type=body.hook_type, notices=notices
         )
