@@ -8,7 +8,7 @@ ordered list of messages; a message that points at a draft version is a card.
 
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import delete, select
 
@@ -18,6 +18,7 @@ from app.models import Checkin, Draft, DraftMessage, DraftVersion, Thread
 from app.services import library, usage
 from app.services.clock import local_today
 from app.services.drafting import PLATFORM_NAMES, DraftError, generate_draft, thread_title
+from app.services.followup import Question, question_for
 
 AI_BUSY = "The AI service is busy right now. Try again in a minute."
 
@@ -138,6 +139,36 @@ def detail(user_id: uuid.UUID, thread_id: uuid.UUID) -> ThreadDetail:
         out.append((m, card))
     rows = [library._row(d, latest[d.id], rules, limits) for d in drafts if d.id in latest]
     return ThreadDetail(thread, checkin.text if checkin else thread.title, out, rows)
+
+
+def ask_first(user_id: uuid.UUID, thread_id: uuid.UUID) -> Question | None:
+    """FR-59: a new chat whose check-in is too thin to write from gets one question instead
+    of drafts that guess. A chat that already has drafts is never asked."""
+    current = detail(user_id, thread_id)
+    if current.drafts or any(m.role == "assistant" for m, _ in current.messages):
+        return None
+    return question_for(current.checkin_text)
+
+
+def answer(user_id: uuid.UUID, thread_id: uuid.UUID, text: str) -> None:
+    """The user's answer to the question: it joins the check-in (it's their own fact), and
+    the question and answer are kept in the chat so it reads in order."""
+    text = text.strip()
+    if not text:
+        raise DraftError("missing_text", "Write an answer first.")
+    question = ask_first(user_id, thread_id)
+    with user_session(user_id) as s:
+        thread = _own(s, thread_id)
+        checkin = s.get(Checkin, thread.checkin_id) if thread.checkin_id else None
+        if checkin is not None:
+            checkin.text = f"{checkin.text}\n{text}"
+        # One transaction shares one now(): a microsecond apart keeps question before answer.
+        now = datetime.now(UTC)
+        if question is not None:
+            s.add(DraftMessage(user_id=user_id, thread_id=thread_id, role="assistant",
+                               text=question.text, created_at=now))  # fmt: skip
+        s.add(DraftMessage(user_id=user_id, thread_id=thread_id, role="user", text=text,
+                           created_at=now + timedelta(microseconds=1)))  # fmt: skip
 
 
 def generate(

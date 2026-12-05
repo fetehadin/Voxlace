@@ -737,6 +737,8 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
     return new Response(null, { status: 204 })
   }
 
+  if (path === '/github/recent') return json(200, { days: [] })
+
   if (path === '/github')
     return json(200, {
       enabled: true,

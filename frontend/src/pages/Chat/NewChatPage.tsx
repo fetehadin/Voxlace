@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useLocation, useNavigate } from 'react-router'
+import { githubDayText, useGitHubRecent } from '../../api/github'
 import { useZone } from '../../api/me'
 import { useProfile } from '../../api/profile'
 import { useCreateThread, useThreads } from '../../api/threads'
@@ -12,7 +13,7 @@ import { holdForThread, release } from '../../lib/attachments'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { starterLabel, startersFor } from '../../lib/starters'
-import { dateIn } from '../../lib/time'
+import { dateIn, formatDay } from '../../lib/time'
 import { usePickedFiles } from '../../lib/usePickedFiles'
 import { chip } from '../../lib/ui'
 import { RecentActivity } from './RecentActivity'
@@ -31,6 +32,7 @@ export function NewChatPage() {
   const [text, setText] = useState(handed ?? '')
   const [platforms, setPlatforms] = useState<Platform[]>(savedPlatforms)
   const profession = useProfile().data?.discipline
+  const latest = useGitHubRecent().data?.[0]
   const threads = useThreads().data?.items
   const zone = useZone()
   const create = useCreateThread()
@@ -56,6 +58,11 @@ export function NewChatPage() {
         },
       },
     )
+  }
+
+  function fill(value: string) {
+    setText(value)
+    document.getElementById(BOX)?.focus()
   }
 
   const commands: Command[] = [
@@ -163,21 +170,29 @@ export function NewChatPage() {
           One line is enough. You'll get a draft to edit in seconds.
         </p>
       )}
+      {/* One quiet row (FR-59, 5 Dec 2026): the profession's starter; the GitHub line only
+          when there's recent work, dated so old work is never called today. */}
       {empty && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {startersFor(profession).map((s) => (
+        <div className="mt-4 flex flex-col items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {startersFor(profession)
+              .slice(0, 1)
+              .map((s) => (
+                <button key={s} type="button" onClick={() => fill(s)} className={chip}>
+                  {starterLabel(s)}
+                </button>
+              ))}
+          </div>
+          {latest && (
             <button
-              key={s}
               type="button"
-              onClick={() => {
-                setText(s)
-                document.getElementById(BOX)?.focus()
-              }}
-              className={chip}
+              onClick={() => fill(githubDayText(latest, formatDay(latest.day)))}
+              className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+              data-button
             >
-              {starterLabel(s)}
+              Write about your GitHub work on {formatDay(latest.day)}
             </button>
-          ))}
+          )}
         </div>
       )}
       <RecentActivity />

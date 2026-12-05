@@ -583,6 +583,27 @@ def _mentionable(s, user_id: uuid.UUID, start: datetime, end: datetime):
     return items, repos
 
 
+def recent_days(
+    user_id: uuid.UUID, now: datetime | None = None, days: int = 7, limit: int = 3
+) -> list[tuple[date, list[str]]]:
+    """The last few days with GitHub work worth naming, newest first, each with its lines:
+    offered when a check-in is too thin to write from (FR-59). Empty without GitHub."""
+    now = now or datetime.now(UTC)
+    with user_session(user_id) as s:
+        if s.get(GitHubConnection, user_id) is None:
+            return []
+        zone = _zone(s, user_id)
+        start = datetime.combine(now.astimezone(zone).date() - timedelta(days=days - 1),
+                                 datetime.min.time(), zone)  # fmt: skip
+        items, repos = _mentionable(s, user_id, start, now)
+        by_day: dict[date, list[GitHubItem]] = {}
+        for i in items:
+            if not is_noise(i):
+                by_day.setdefault(i.happened_at.astimezone(zone).date(), []).append(i)
+        days_ = sorted(by_day, reverse=True)[:limit]
+        return [(d, describe_items(by_day[d], repos, zone)) for d in days_]
+
+
 def _streak(s, user_id: uuid.UUID, zone: ZoneInfo, day: date) -> int:
     since = datetime.combine(day - timedelta(days=14), time(), zone).astimezone(UTC)
     rows = s.scalars(

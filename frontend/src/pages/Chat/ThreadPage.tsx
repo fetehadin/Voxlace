@@ -6,6 +6,7 @@ import { useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import { useQueryClient } from '@tanstack/react-query'
 import { attachWaiting, useDraftAttachments } from '../../api/attachments'
 import { useReviseAnyDraft } from '../../api/drafts'
+import { githubDayText, useGitHubRecent } from '../../api/github'
 import { useGenerateInThread, useThread } from '../../api/threads'
 import { joinNames, sameReason } from '../../lib/failures'
 import type {
@@ -35,7 +36,8 @@ import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { drop } from '../../lib/attachments'
 import { usePickedFiles } from '../../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
-import { ghost, iconButton, primary, secondary } from '../../lib/ui'
+import { formatDay } from '../../lib/time'
+import { chip, ghost, iconButton, primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ManualFallback, WritingCard } from './AiStatus'
 import { AGAIN, DraftCard, FoldedCard, QUICK } from './DraftCard'
@@ -98,17 +100,20 @@ function useWriter(thread: Thread) {
   const [failures, setFailures] = useState<GenerateFailure[]>([])
   const [notices, setNotices] = useState<GenerateNotice[]>([])
   const [stopped, setStopped] = useState(false)
+  const [question, setQuestion] = useState<{ text: string; platforms: Platform[] } | null>(null)
   const abort = useRef<AbortController | null>(null)
 
-  function write(platforms: Platform[]) {
+  function write(platforms: Platform[], reply: { answer?: string; anyway?: boolean } = {}) {
     if (!platforms.length || generate.isPending) return
     setStopped(false)
     setPending(platforms)
     abort.current = new AbortController()
     generate.mutate(
-      { threadId: thread.id, platforms, signal: abort.current.signal },
+      { threadId: thread.id, platforms, ...reply, signal: abort.current.signal },
       {
         onSuccess: (t) => {
+          // FR-59: too thin to write from, so one question came back instead of drafts.
+          setQuestion(t.question ? { text: t.question.text, platforms } : null)
           // Only what failed is offered again, so a retry never duplicates a draft.
           setFailures(t.failures ?? [])
           setNotices(t.notices ?? [])
@@ -133,6 +138,7 @@ function useWriter(thread: Thread) {
     pending,
     failures,
     notices,
+    question,
     stopped,
     error: stopped ? null : generate.error,
     dismissNotices: () => setNotices([]),
@@ -349,7 +355,12 @@ function DraftPanel({
         </div>
       )}
 
-      {empty && !writer.stopped && !writer.error && <EmptyPanel onWrite={writer.write} />}
+      {empty && !writer.stopped && !writer.error && writer.question && (
+        <AskPanel question={writer.question} writer={writer} />
+      )}
+      {empty && !writer.stopped && !writer.error && !writer.question && (
+        <EmptyPanel onWrite={writer.write} />
+      )}
 
       {live.length > 0 && current && (
         <Tabs value={current.id} onValueChange={onActive}>
@@ -529,6 +540,63 @@ function DraftPanel({
  * No drafts yet (an NN/g empty state): what appears here, how to start, one action. Shown
  * after "Save as a check-in" or once every draft is discarded.
  */
+/**
+ * Ask instead of guessing (FR-59): "Today I shipped" says nothing about what, so the chat
+ * asks one question. Answer it, use a recent GitHub day (dated, so old work is never called
+ * today), or write from the profile anyway.
+ */
+function AskPanel({
+  question,
+  writer,
+}: {
+  question: { text: string; platforms: Platform[] }
+  writer: Writer
+}) {
+  const [answer, setAnswer] = useState('')
+  const days = useGitHubRecent().data ?? []
+  const boxId = useId()
+  const send = (reply: { answer?: string; anyway?: boolean }) =>
+    writer.write(question.platforms, reply)
+  return (
+    <section aria-labelledby={`${boxId}-q`} className="flex flex-col gap-3">
+      <p id={`${boxId}-q`} className="flex items-start gap-2 text-md">
+        <Icon name="nib" className="mt-1 size-4 flex-none text-thread" />
+        {question.text}
+      </p>
+      <Composer
+        id={boxId}
+        label="Your answer"
+        value={answer}
+        onChange={setAnswer}
+        onSubmit={() => send({ answer: answer.trim() })}
+        canSubmit={Boolean(answer.trim())}
+        placeholder="Answer in a line or two…"
+        sendLabel="Write drafts"
+        rows={2}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        {days.map((d) => {
+          const label = formatDay(d.day)
+          return (
+            <button
+              key={d.day}
+              type="button"
+              className={chip}
+              onClick={() => send({ answer: githubDayText(d, label) })}
+            >
+              <Icon name="clock" className="size-4" />
+              Use GitHub · {label}
+            </button>
+          )
+        })}
+        <button type="button" className={ghost} onClick={() => send({ anyway: true })}>
+          Write from my profile anyway
+        </button>
+      </div>
+    </section>
+  )
+}
+
 function EmptyPanel({ onWrite }: { onWrite: (p: Platform[]) => void }) {
   const [platforms, setPlatforms] = useState<Platform[]>(savedPlatforms)
   return (

@@ -86,19 +86,28 @@ export const useGenerateInThread = () =>
     ({
       threadId,
       platforms,
+      answer,
+      anyway,
       signal,
     }: {
       threadId: string
       platforms: Platform[]
+      /** FR-59: the answer to the chat's question; it joins the check-in. */
+      answer?: string
+      /** FR-59: "Write from my profile anyway": no question. */
+      anyway?: boolean
       signal?: AbortSignal
     }) =>
-      api<Thread>(`/threads/${threadId}/generate`, { ...json('POST', { platforms }), signal }).then(
-        (thread) => {
-          // Here, not in the page: the request outlives the chat page if you move on.
+      api<Thread>(`/threads/${threadId}/generate`, {
+        ...json('POST', { platforms, answer, anyway }),
+        signal,
+      }).then((thread) => {
+        // Here, not in the page: the request outlives the chat page if you move on. A
+        // question wrote nothing, so there's nothing to announce.
+        if (!thread.question)
           announceDrafts(thread.id, platforms.length - (thread.failures?.length ?? 0))
-          return thread
-        },
-      ),
+        return thread
+      }),
   )
 
 /** POST /drafts/{id}/convert: "Make an X version" as a new draft in the same thread. */
