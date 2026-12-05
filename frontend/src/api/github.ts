@@ -31,6 +31,21 @@ export type GitHubStatus = {
 
 const KEY = ['github']
 
+/** GET /github/recent (FR-59): the last few days with GitHub work, newest first. */
+export type GitHubDay = { day: string; lines: string[] }
+
+export function useGitHubRecent() {
+  return useQuery({
+    queryKey: [...KEY, 'recent'],
+    queryFn: () => api<{ days: GitHubDay[] }>('/github/recent').then((r) => r.days),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** One GitHub day as check-in text: dated, so old work is never called today. */
+export const githubDayText = (d: GitHubDay, label: string) =>
+  `On GitHub on ${label}:\n${d.lines.map((l) => `- ${l}`).join('\n')}`
+
 export function useGitHub() {
   return useQuery({ queryKey: KEY, queryFn: () => api<GitHubStatus>('/github') })
 }

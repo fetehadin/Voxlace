@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useLocation, useNavigate } from 'react-router'
+import { githubDayText, useGitHubRecent } from '../../api/github'
+import { useStarters, useWriteIdea } from '../../api/ideas'
 import { useZone } from '../../api/me'
 import { useProfile } from '../../api/profile'
 import { useCreateThread, useThreads } from '../../api/threads'
 import type { Platform } from '../../api/types'
 import { type Command, Composer } from '../../components/Composer'
+import { Icon } from '../../components/Icon'
 import { PlatformMark } from '../../components/PlatformMark'
 import { DropdownMenuItem, DropdownMenuSeparator } from '../../components/ui/dropdown-menu'
 import { holdForThread, release } from '../../lib/attachments'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { starterLabel, startersFor } from '../../lib/starters'
-import { dateIn } from '../../lib/time'
+import { dateIn, formatDay } from '../../lib/time'
 import { usePickedFiles } from '../../lib/usePickedFiles'
 import { chip } from '../../lib/ui'
 import { RecentActivity } from './RecentActivity'
@@ -31,6 +34,9 @@ export function NewChatPage() {
   const [text, setText] = useState(handed ?? '')
   const [platforms, setPlatforms] = useState<Platform[]>(savedPlatforms)
   const profession = useProfile().data?.discipline
+  const latest = useGitHubRecent().data?.[0]
+  const ideas = useStarters().data?.chips ?? []
+  const idea = useWriteIdea()
   const threads = useThreads().data?.items
   const zone = useZone()
   const create = useCreateThread()
@@ -56,6 +62,18 @@ export function NewChatPage() {
         },
       },
     )
+  }
+
+  /** FR-61: one tap, one idea post for the picked platforms, in a new chat. */
+  function writeIdea(starter: string) {
+    if (!platforms.length || idea.isPending) return
+    savePlatforms(platforms)
+    idea.mutate({ starter, platforms }, { onSuccess: (t) => navigate(`/chat/${t.id}`) })
+  }
+
+  function fill(value: string) {
+    setText(value)
+    document.getElementById(BOX)?.focus()
   }
 
   const commands: Command[] = [
@@ -164,21 +182,49 @@ export function NewChatPage() {
           One line is enough. You'll get a draft to edit in seconds.
         </p>
       )}
+      {/* One quiet row (FR-59, FR-61, 5 Dec 2026): the profession's starter, then the idea
+          starters (one tap writes a post); the GitHub line only when there's recent work, dated
+          so old work is never called today. */}
       {empty && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {startersFor(profession).map((s) => (
+        <div className="mt-4 flex flex-col items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {startersFor(profession)
+              .slice(0, 1)
+              .map((s) => (
+                <button key={s} type="button" onClick={() => fill(s)} className={chip}>
+                  {starterLabel(s)}
+                </button>
+              ))}
+            {ideas.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => writeIdea(s.key)}
+                disabled={idea.isPending || !platforms.length}
+                className={chip}
+              >
+                <Icon name="sparkle" className="size-4 text-thread" />
+                {s.label}
+                <span className="sr-only">: write an idea post</span>
+              </button>
+            ))}
+          </div>
+          {idea.isPending && (
+            <p aria-live="polite" className="text-sm text-muted">
+              Writing your post…
+            </p>
+          )}
+          {idea.error && <ErrorNote>{idea.error.message}</ErrorNote>}
+          {latest && (
             <button
-              key={s}
               type="button"
-              onClick={() => {
-                setText(s)
-                document.getElementById(BOX)?.focus()
-              }}
-              className={chip}
+              onClick={() => fill(githubDayText(latest, formatDay(latest.day)))}
+              className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+              data-button
             >
-              {starterLabel(s)}
+              Write about your GitHub work on {formatDay(latest.day)}
             </button>
-          ))}
+          )}
         </div>
       )}
       <RecentActivity />
