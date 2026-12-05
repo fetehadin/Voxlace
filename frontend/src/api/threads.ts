@@ -59,7 +59,7 @@ export function useThread(id: string | undefined) {
  * Every thread change returns the whole thread: cache it, and refresh the history, the draft
  * lists and the calendar, which show the same drafts.
  */
-function useThreadMutation<I>(fn: (input: I) => Promise<Thread>) {
+export function useThreadMutation<I>(fn: (input: I) => Promise<Thread>) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: fn,

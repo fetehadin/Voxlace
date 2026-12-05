@@ -42,6 +42,9 @@ export type Profile = {
   hashtag_habit: string
   portfolio_url: string
   projects: Project[]
+  /** FR-61: the 4 built-in idea starters under the box, and up to 2 of their own. */
+  idea_starters: string[]
+  custom_starters: string[]
 }
 
 export type ProfileChange = Partial<Omit<Profile, 'summary_updated_at'>>
