@@ -552,7 +552,7 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (path === '/profile/summary') {
     profile.summary_card = `I'm a ${profile.role || 'developer'} working on ${profile.current_projects || 'my projects'}. I write for ${profile.audience || 'people who build things'}.`
     profile.summary_updated_at = new Date().toISOString()
-    return json(200, profile)
+    return json(200, { ...profile, unknown_names: [] })
   }
 
   if (path === '/uploads') return json(200, { items: uploads })

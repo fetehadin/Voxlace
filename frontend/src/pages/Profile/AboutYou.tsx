@@ -13,6 +13,7 @@ import {
   useProfile,
   useSaveProfile,
   useWriteSummary,
+  cardIsStale,
 } from '../../api/profile'
 
 type TextField = Exclude<
@@ -79,6 +80,7 @@ const STATUSES: Array<[Project['status'], string]> = [
   ['building', 'Building'],
   ['live', 'Live'],
   ['paused', 'Paused'],
+  ['done', 'Finished'],
 ]
 const NEW_PROJECT: Project = { name: '', line: '', link: '', status: '' }
 
@@ -91,10 +93,19 @@ const LANGUAGES: Array<[string, string]> = [
 /** Profile → About you: the answers, then the summary card every draft may use (FR-18). */
 export function AboutYou() {
   const profile = useProfile()
+  // Here, not in the form: the form starts over after a rewrite, and the names to check
+  // (FR-19) must outlive that.
+  const summary = useWriteSummary()
   if (profile.isPending) return <PanelSkeleton />
   if (profile.isError) return <ErrorNote className="mt-4">{profile.error.message}</ErrorNote>
   // Keyed by the saved time so the form starts from the server copy after each AI rewrite.
-  return <AboutForm key={profile.data.summary_updated_at ?? 'new'} saved={profile.data} />
+  return (
+    <AboutForm
+      key={profile.data.summary_updated_at ?? 'new'}
+      saved={profile.data}
+      summary={summary}
+    />
+  )
 }
 
 /** What the form would save: compared with the saved copy to tell whether anything changed. */
@@ -115,11 +126,16 @@ function answersOf(form: Profile, tags: string): ProfileChange {
   return change
 }
 
-function AboutForm({ saved }: { saved: Profile }) {
+function AboutForm({
+  saved,
+  summary,
+}: {
+  saved: Profile
+  summary: ReturnType<typeof useWriteSummary>
+}) {
   const [form, setForm] = useState(saved)
   const [tags, setTags] = useState(saved.excluded_hashtags.join(', '))
   const save = useSaveProfile()
-  const summary = useWriteSummary()
 
   // A profession typed but not yet turned into a chip still counts, and is saved with the rest.
   const [typedProfession, setTypedProfession] = useState('')
@@ -383,6 +399,18 @@ function AboutForm({ saved }: { saved: Profile }) {
           Drafts may only state facts from this card and what you tell Voxlace that day. Edit it
           freely.
         </p>
+        {!summary.data && cardIsStale(saved.summary_updated_at) && form.summary_card && (
+          <p className="mt-2 text-sm">
+            This card is over two months old. Check it still says what you do now, or rewrite it
+            from your answers.
+          </p>
+        )}
+        {summary.data?.unknown_names?.length ? (
+          <p role="status" className="mt-2 rounded-control bg-sunken p-3 text-sm">
+            Check these names: {summary.data.unknown_names.join(', ')}. They aren't in your answers,
+            so edit or remove them if they're wrong.
+          </p>
+        ) : null}
         <label htmlFor="summary-card" className="sr-only">
           Summary card text
         </label>
