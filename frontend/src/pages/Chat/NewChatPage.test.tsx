@@ -31,6 +31,11 @@ beforeEach(() => {
     'GET /threads': () => ({ items: [] }),
     'GET /drafts': () => ({ items: drafts }),
     'GET /github/recent': () => ({ days: githubDays }),
+    'GET /ideas/starters': () => ({
+      chips: ['Quote', 'Fact', 'Resource', 'Tip'].map((l) => ({ key: l.toLowerCase(), label: l })),
+      options: [],
+    }),
+    'POST /ideas': () => ({ id: 't7' }),
     'POST /threads': () => {
       if (fail) throw new ApiError(429, 'rate_limited', 'The AI is busy right now.')
       return { id: 't9' }
@@ -202,4 +207,14 @@ test('the GitHub line fills the box with that day, dated (FR-59)', async () => {
   expect(screen.getByLabelText('What happened today?')).toHaveValue(
     'On GitHub on Thu 19 Nov:\n- Merged a pull request in app: "Add search"',
   )
+})
+
+test('one tap on an idea starter writes that post for the picked platforms (FR-61)', async () => {
+  localStorage.setItem('voxlace-platforms', JSON.stringify(['x']))
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'Quote: write an idea post' }))
+  await vi.waitFor(() =>
+    expect(sent('POST /ideas')).toEqual([{ starter: 'quote', platforms: ['x'] }]),
+  )
+  expect(await screen.findByText(/at \/chat\/t7/)).toBeInTheDocument()
 })

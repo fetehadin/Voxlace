@@ -39,6 +39,8 @@ const empty: Profile = {
   hashtag_habit: '',
   portfolio_url: '',
   projects: [],
+  idea_starters: ['quote', 'fact', 'resource', 'tip'],
+  custom_starters: [],
 }
 
 let saved: Profile
