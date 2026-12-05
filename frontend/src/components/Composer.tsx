@@ -6,6 +6,7 @@ import { LABEL, PLATFORMS } from '../lib/platforms'
 import { iconButton } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { Icon } from './Icon'
+import { MicButton } from './MicButton'
 import { PlatformMark } from './PlatformMark'
 import { Spinner } from './Spinner'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
@@ -52,6 +53,7 @@ export function Composer({
   shortSendLabel,
   footer,
   attach,
+  voice = false,
 }: {
   /** The box's accessible name; render a visible label elsewhere with htmlFor={id}. */
   label?: string
@@ -81,6 +83,8 @@ export function Composer({
   /** A quiet line under the box, inside its frame: what Enter will do. */
   footer?: ReactNode
   attach?: AttachProps
+  /** FR-60: a mic that writes what you say into the box (logged-in screens only). */
+  voice?: boolean
 }) {
   const ownId = useId()
   const boxId = id ?? ownId
@@ -96,7 +100,8 @@ export function Composer({
   const showCommands = matches.length > 0 && !hideCommands
   const current = matches[Math.min(active, matches.length - 1)]
   // Nothing but Send: it sits beside the text, so the box stays one line tall.
-  const inline = !platforms && !options && !attach
+  const inline = !platforms && !options && !attach && !voice
+  const [voiceNote, setVoiceNote] = useState<string | null>(null)
 
   function run(c: Command) {
     onChange('')
@@ -223,9 +228,21 @@ export function Composer({
             {attach.note}
           </p>
         )}
+        {voiceNote && (
+          <p role="status" className="px-2 pt-1.5 text-xs text-signal">
+            {voiceNote}
+          </p>
+        )}
         <div className={cn('flex items-center gap-1.5', inline ? 'flex-none' : 'mt-1')}>
           {platforms && <PlatformChips {...platforms} />}
           <div className="ml-auto flex items-center gap-1">
+            {voice && (
+              <MicButton
+                // What was said joins what's already typed, for you to check and edit.
+                onText={(said) => onChange(value.trim() ? `${value.trimEnd()} ${said}` : said)}
+                onNote={setVoiceNote}
+              />
+            )}
             {attach && (
               <>
                 <input

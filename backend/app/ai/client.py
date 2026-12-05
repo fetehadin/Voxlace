@@ -25,6 +25,7 @@ import uuid
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import anthropic
 import httpx
@@ -69,6 +70,10 @@ TEMPERATURE_PROVIDERS = {"groq", "openrouter", "mistral", "google"}
 ANTHROPIC_MAX_TOKENS = 16000
 KEY_CHECK_SECONDS = 30
 OWN_KEY_FAILED = "Your key failed, used the free model instead."
+# FR-60: Gemini was busy, so Whisper wrote the Amharic; it's weaker there.
+BACKUP_NOTE = "Transcribed with a backup. Check the Amharic."
+TRANSCRIBE_PROMPT = (Path(__file__).parent / "prompts" / "transcribe.md").read_text().strip()
+TRANSCRIBE_ATTEMPTS = 2  # per model: a voice note is waited on, so move to the backup soon
 
 MODEL_SHARE = 0.6  # of the time left, for one model while backups remain
 BACKUP_ATTEMPTS = 2  # tries on one route while a backup remains; the last route gets them all
@@ -107,6 +112,16 @@ class KeyRejected(Exception):
 
 class KeyCheckUnavailable(Exception):
     """The provider couldn't be reached to check a key; nothing is decided."""
+
+
+@dataclass(frozen=True)
+class Transcript:
+    """FR-60: what was said, word for word. `note` asks the user to check it."""
+
+    text: str
+    provider: str
+    model: str
+    note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -473,6 +488,107 @@ class AIClient:
             )
         )  # fmt: skip
         raise AIUnavailable(reason)
+
+    # ---- voice input (FR-60) ----
+    def transcribe(
+        self,
+        audio: bytes,
+        mime: str,
+        amharic: bool,
+        user_id: uuid.UUID | None = None,
+        only: str | None = None,
+    ) -> Transcript:
+        """Speech to text, word for word, on the app's free tiers. Amharic: Gemini first
+        (better at it), Whisper as the backup with a note to check. Everything else: Whisper
+        first, Gemini as the quiet backup. The audio is only passed on, never kept. `only`
+        ("google" or "groq") tries that one alone: the Amharic test compares them."""
+        started = self._clock()
+        gemini = Route("google", self.settings.transcribe_gemini_model,
+                       self.settings.gemini_api_key, "default")  # fmt: skip
+        whisper = Route("groq", self.settings.transcribe_groq_model,
+                        self.settings.groq_api_key, "default")  # fmt: skip
+        tally, failures = Tally(), []
+        order = [gemini, whisper] if amharic else [whisper, gemini]
+        for route in [r for r in order if only in (None, r.provider)]:
+            if not route.key or not route.model:
+                failures.append(f"{route.provider}: not set")
+                continue
+            if paused := self.breaker.paused_for(route.breaker_key):
+                failures.append(f"{route.model} paused {paused:.0f}s")
+                continue
+            tally.tried += 1
+            try:
+                if route.provider == "google":
+                    text = self._transcribe_gemini(route, audio, mime, tally)
+                else:
+                    text = self._transcribe_whisper(route, audio, mime, amharic, tally)
+            except (errors.APIError, ProviderError, httpx.TransportError, AIUnavailable) as e:
+                logger.warning("transcription failed on %s: %s", route.model, describe(e))
+                self.breaker.failure(route.breaker_key, hold_for(e))
+                failures.append(f"{route.model} {describe(e)}")
+                continue
+            self.breaker.success(route.breaker_key)
+            self._record(
+                CallRecord(user_id, "transcribe", "transcribe", True, route.provider,
+                           route.model, route.model, "default", None, tally.attempts,
+                           tally.tried, self._ms(started))
+            )  # fmt: skip
+            note = BACKUP_NOTE if amharic and route.provider == "groq" else None
+            return Transcript(text.strip(), route.provider, route.model, note)
+        reason = "all transcription models failed: " + "; ".join(failures)
+        self._record(
+            CallRecord(user_id, "transcribe", "transcribe", False, None, None, None, None,
+                       reason[:300], tally.attempts, tally.tried, self._ms(started))
+        )  # fmt: skip
+        raise AIUnavailable(reason)
+
+    def _transcribe_gemini(self, route: Route, audio: bytes, mime: str, tally: Tally) -> str:
+        config = types.GenerateContentConfig(
+            temperature=0,
+            http_options=types.HttpOptions(timeout=self.settings.ai_timeout_seconds * 1000),
+        )
+        contents = [TRANSCRIBE_PROMPT, types.Part.from_bytes(data=audio, mime_type=mime)]
+        for attempt in range(1, TRANSCRIBE_ATTEMPTS + 1):
+            tally.attempts += 1
+            try:
+                resp = self._gemini(route).models.generate_content(
+                    model=route.model, contents=contents, config=config
+                )
+                return resp.text or ""
+            except (errors.APIError, httpx.TransportError) as e:
+                if not retryable(e) or attempt == TRANSCRIBE_ATTEMPTS:
+                    raise
+                self._backoff(attempt, e)
+        raise AIUnavailable("unreachable")
+
+    def _transcribe_whisper(
+        self, route: Route, audio: bytes, mime: str, amharic: bool, tally: Tally
+    ) -> str:
+        data = {"model": route.model, "temperature": "0", "response_format": "json"}
+        if amharic:
+            data["language"] = "am"  # without it, Whisper often hears Amharic as another language
+        ext = mime.split("/")[-1].split(";")[0] or "webm"
+        url = OPENAI_COMPATIBLE["groq"] + "/audio/transcriptions"
+        for attempt in range(1, TRANSCRIBE_ATTEMPTS + 1):
+            tally.attempts += 1
+            try:
+                resp = self.http.post(
+                    url,
+                    data=data,
+                    files={"file": (f"voice.{ext}", audio, mime)},
+                    headers={"Authorization": f"Bearer {route.key}"},
+                )
+                if resp.status_code != 200:
+                    raise _groq_error(resp)
+                try:
+                    return str(resp.json()["text"])
+                except (ValueError, KeyError, TypeError) as e:
+                    raise AIUnavailable(f"{route.model} sent a reply we couldn't read") from e
+            except (ProviderError, httpx.TransportError) as e:
+                if not retryable(e) or attempt == TRANSCRIBE_ATTEMPTS:
+                    raise
+                self._backoff(attempt, e)
+        raise AIUnavailable("unreachable")
 
     def _fail(self, route: Route, err: BaseException, tally: Tally) -> None:
         """Tell the breaker, and note a user's key that the provider refused."""
