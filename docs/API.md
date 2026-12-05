@@ -597,7 +597,7 @@ Optional; off on a server without `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` (`
 | Method and path | Body | Answer |
 |---|---|---|
 | `GET /github/recent` | | FR-59: `{days: [{day, lines: [string]}]}`, the last 3 days with GitHub work worth naming in the past 7 (the user's own dates, newest first; noise and repos not OK to mention left out). Empty without GitHub |
-| `GET /github` | | `{enabled, private_enabled, connected, login, private_repos, frequency, repos: [{id, full_name, private, mention_ok}], digests: [{id, day, kind, status, score, reason, angle, thread_id, based_on: [string]}]}`; the last 10 digests |
+| `GET /github` | | `{enabled, private_enabled, connected, login, private_repos, frequency, repos: [{id, full_name, private, mention_ok}], digests: [{id, day, kind, status, score, reason, angle, thread_id, based_on: [string]}]}`; the last 10 digests. Each `based_on` line carries its date in the user's time zone, e.g. `Merged a pull request in app on Fri 20 Nov: "Add the new login flow"` |
 | `POST /github/connect` | | `{url}`: GitHub's authorize page (no scopes, signed `state` for this user, 10 minutes) |
 | `POST /github/callback` | `{code, state}` | `GitHubOut`. `400 bad_state` when the state is expired or another user's; `400 github_refused` |
 | `POST /github/install` | | `{url}`: install the GitHub App. `409 not_connected` before connecting |
