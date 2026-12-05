@@ -2,7 +2,7 @@
 
 A running log so either of us can catch up: what was done, where, the result, and what's next. Newest first. Updated at the end of every task.
 
-**Where we are:** Phase 7, private beta prep. Phases 3–6 demos passed on 4 Nov 2026. Live at https://voxlace.fetehadin.com, deployed on every merge to `main`. Since 10 Nov anyone with the link can try it as a guest or sign up without an invite. Since 19 Nov Nezira is a full partner (GitHub `Jennah198`, write access, server SSH), so each PR is reviewed by the other person, as BUILD_PLAN §2 says.
+**Where we are:** Phase 7, private beta prep. Phases 3–6 demos passed on 4 Nov 2026. Live at https://voxlace.fetehadin.com, deployed on every merge to `main`. Since 10 Nov anyone with the link can try it as a guest or sign up without an invite. Since 19 Nov Nezira is a full partner (GitHub `Jennah198`, write access, server SSH), so each PR is reviewed by the other person, as BUILD_PLAN §2 says. Last logged: #128 (3 Dec): timing per platform, attachments kept in the browser, the weekly plan.
 
 ---
 
