@@ -361,6 +361,11 @@ def sync_public(user_id: uuid.UUID, api: GitHubAPI, now: datetime | None = None)
             full = "/".join(pr.get("repository_url", "").split("/")[-2:])
             if not full or (pr.get("user") or {}).get("login") != login:
                 continue
+            # The search finds PRs *touched* since the last sync (a bot comment, a label).
+            # Only one that was opened, closed or merged since then is news.
+            happened = _pr_date(pr | (pr.get("pull_request") or {}))
+            if happened and _when(happened) < since:
+                continue
             data = api.repo(full, token)
             if data.get("private"):
                 continue
@@ -370,6 +375,16 @@ def sync_public(user_id: uuid.UUID, api: GitHubAPI, now: datetime | None = None)
             count += 1
         s.get(GitHubConnection, user_id).last_synced_at = now
     return count
+
+
+def _pr_date(pr: dict) -> str | None:
+    """When the PR's news happened: merged, else closed, else opened. Never `updated_at`, which
+    moves whenever anything touches the PR, so old work would look new (FR-14)."""
+    if pr.get("merged_at"):
+        return pr["merged_at"]
+    if pr.get("state") == "closed" and pr.get("closed_at"):
+        return pr["closed_at"]
+    return pr.get("created_at")
 
 
 def _save_pr(s, user_id: uuid.UUID, repo: GitHubRepo, pr: dict) -> None:
@@ -386,7 +401,7 @@ def _save_pr(s, user_id: uuid.UUID, repo: GitHubRepo, pr: dict) -> None:
         str(pr["number"]),
         pr.get("title") or "",
         pr.get("body") or "",
-        _when(pr.get("merged_at") or pr.get("updated_at") or pr.get("created_at")),
+        _when(_pr_date(pr)),
         state=state,
         additions=pr.get("additions"),
         deletions=pr.get("deletions"),
@@ -587,19 +602,29 @@ class Judgement:
     angle: str
 
 
-def describe_items(items: list[GitHubItem], repos: dict[uuid.UUID, GitHubRepo]) -> list[str]:
-    """Plain lines of facts: what the AI sees, and what the thread shows as "based on"."""
+def _day(when: datetime | date, zone: ZoneInfo) -> str:
+    """'Fri 20 Nov' in the user's time zone."""
+    d = when.astimezone(zone) if isinstance(when, datetime) else when
+    return f"{d:%a} {d.day} {d:%b}"
+
+
+def describe_items(
+    items: list[GitHubItem], repos: dict[uuid.UUID, GitHubRepo], zone: ZoneInfo
+) -> list[str]:
+    """Plain lines of facts: what the AI sees, and what the thread shows as "based on". Each
+    line carries its date, so the AI can't call last month's work today's."""
     lines = []
     for i in items:
         repo = repos[i.repo_id].full_name.split("/")[-1]
+        where = f"{repo} on {_day(i.happened_at, zone)}"
         if i.kind == "pr":
             size = f" (+{i.additions}/-{i.deletions})" if i.additions is not None else ""
             verb = {"merged": "Merged", "closed": "Closed", "opened": "Opened"}.get(i.state, "PR")
-            lines.append(f'{verb} a pull request in {repo}: "{i.title}"{size}')
+            lines.append(f'{verb} a pull request in {where}: "{i.title}"{size}')
         elif i.kind == "release":
-            lines.append(f"Released {i.title} of {repo}")
+            lines.append(f"Released {i.title} of {where}")
         else:
-            lines.append(f'Commit in {repo}: "{i.title}"')
+            lines.append(f'Commit in {where}: "{i.title}"')
     return lines
 
 
@@ -628,13 +653,31 @@ def _platforms(s, user_id: uuid.UUID) -> list[str]:
 
 
 def write_suggestion(
-    user_id: uuid.UUID, lines: list[str], angle: str, kind: str, day: date, ai=None
+    user_id: uuid.UUID,
+    lines: list[str],
+    angle: str,
+    kind: str,
+    day: date,
+    ai=None,
+    today: date | None = None,
 ) -> tuple[uuid.UUID | None, int]:
     """The facts become the thread's check-in (so the user sees what it's based on), then one
-    draft per platform. Returns the thread and how many drafts were written."""
+    draft per platform. Returns the thread and how many drafts were written. A day that isn't
+    `today` (posting an older day anyway) is named by its date, never "today"."""
     from app.services import threads
 
-    head = "This week on GitHub" if kind == "weekly" else "Today on GitHub"
+    if kind == "weekly":
+        head = (
+            "This week on GitHub"
+            if today in (None, day)
+            else f"The week to {day:%a} {day.day} {day:%b} on GitHub"
+        )
+    else:
+        head = (
+            "Today on GitHub"
+            if today in (None, day)
+            else f"On GitHub on {day:%a} {day.day} {day:%b}"
+        )
     facts = f"{head}:\n" + "\n".join(f"- {line}" for line in lines)
     if angle:
         facts += f"\n\nAngle: {angle}"
@@ -722,7 +765,7 @@ def _digest(user_id, conn, kind, day, zone, now, ai) -> GitHubDigest | None:
     }[kind]
     result = score(items, repos, cfg.github_weights, start, first_ever, streak)
     kept_ids = [i.id for i in result.kept]
-    lines = describe_items(result.kept, repos)
+    lines = describe_items(result.kept, repos, zone)
     status, reason, angle, thread_id = "nothing", "", None, None
     if result.points < threshold:
         what = ", ".join(result.reasons) or "no activity in repos you allow"
@@ -756,9 +799,13 @@ def _digest(user_id, conn, kind, day, zone, now, ai) -> GitHubDigest | None:
     return digest
 
 
-def post_anyway(user_id: uuid.UUID, digest_id: uuid.UUID, ai=None) -> GitHubDigest:
-    """'Want to post anyway?' on a day judged not worth it."""
+def post_anyway(
+    user_id: uuid.UUID, digest_id: uuid.UUID, ai=None, now: datetime | None = None
+) -> GitHubDigest:
+    """'Want to post anyway?' on a day judged not worth it, possibly days later."""
+    now = now or datetime.now(UTC)
     with user_session(user_id) as s:
+        zone = _zone(s, user_id)
         digest = s.get(GitHubDigest, digest_id)
         if digest is None:
             raise GitHubFlowError("not_found", "Not found.", 404)
@@ -775,7 +822,9 @@ def post_anyway(user_id: uuid.UUID, digest_id: uuid.UUID, ai=None) -> GitHubDige
         kind, day = digest.kind, digest.day
     if not items:
         raise GitHubFlowError("nothing_to_post", "There's no GitHub activity to write about.", 409)
-    thread_id, written = write_suggestion(user_id, describe_items(items, repos), "", kind, day, ai)
+    lines = describe_items(items, repos, zone)
+    today = now.astimezone(zone).date()
+    thread_id, written = write_suggestion(user_id, lines, "", kind, day, ai, today=today)
     with user_session(user_id) as s:
         digest = s.get(GitHubDigest, digest_id)
         digest.thread_id, digest.status = thread_id, "suggested" if written else "skipped"
@@ -811,6 +860,7 @@ class Status:
 def status(user_id: uuid.UUID) -> Status:
     with user_session(user_id) as s:
         conn = s.get(GitHubConnection, user_id)
+        zone = _zone(s, user_id)
         repos = list(
             s.scalars(
                 select(GitHubRepo)
@@ -828,7 +878,7 @@ def status(user_id: uuid.UUID) -> Status:
         ):
             items = list(s.scalars(select(GitHubItem).where(GitHubItem.id.in_(d.item_ids))))
             shown = [i for i in items if i.repo_id in by_id and by_id[i.repo_id].mention_ok]
-            digests.append((d, describe_items(shown, by_id)))
+            digests.append((d, describe_items(shown, by_id, zone)))
         for x in [*repos, *(d for d, _ in digests)]:
             s.expunge(x)
         if conn is not None:
