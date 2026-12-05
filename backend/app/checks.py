@@ -51,6 +51,7 @@ EVERYDAY = set(
     i i'm i've i'll monday tuesday wednesday thursday friday saturday sunday january february
     march april may june july august september october november december x linkedin telegram
     ai api apis ui ux ceo cto pm faq ok okay q&a diy
+    the a an and or but of in on at to for from by with my our your their this that these
     """.split()
 )
 
@@ -66,7 +67,9 @@ def _looks_named(token: str, first: bool) -> bool:
 def new_names(text: str, facts: str) -> list[str]:
     """Names in `text` that `facts` never gave: capitalised words mid-sentence (joined when
     they follow each other, "React Native") and tech-shaped words. Free and rule-based; any
-    case matches a given name. Other scripts are left alone."""
+    case matches a given name. Other scripts are left alone. Links, #hashtags and @handles
+    are not names of things: #SoftwareEngineering is a tag, not a made-up fact."""
+    text = NOT_FACTS.sub(" ", text)
     given = {w.lower() for w in TOKEN.findall(facts)} | {w.lower() for w in WORD.findall(facts)}
     found: list[str] = []
     for part in SENTENCE.split(text):

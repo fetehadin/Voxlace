@@ -55,3 +55,8 @@ def test_given_names_pass_in_any_case_and_everyday_words_are_fine():
 
 def test_amharic_is_left_alone():
     assert new_names("ዛሬ አዲስ ገጽ ሰራሁ", "") == []
+
+
+def test_hashtags_links_and_lone_small_words_are_not_names():
+    draft = "Shipped it, The end. #SoftwareEngineering #BuildInPublic @fetedev https://x.com/a"
+    assert new_names(draft, "shipped it") == []
