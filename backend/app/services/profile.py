@@ -1,22 +1,25 @@
 """The About-you form and the summary card (FR-17, FR-18, FR-24, FR-33, FR-44).
 
-The summary card is written by the AI from the user's own answers (and a few of their posts,
-for topics and tone), then shown to the user, who can edit it. Drafts may state facts only
-from this card and the day's topic (FR-19).
+The summary card is written by the AI only from what the user told us (their answers, their
+projects with each one's status, and resume or portfolio text they reviewed), never from their
+posts: an old post isn't today's truth. A name the answers never gave gets one rewrite; any
+left come back for the user to check. Drafts read the card as background, never as today's
+news (FR-18, FR-19).
 """
 
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from string import Template
 
-from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.ai.client import AIClient, default_client, for_user
+from app.checks import new_names
 from app.core.db import user_session
 from app.importers.common import DEFAULT_EXCLUDED_HASHTAGS
-from app.models import Profile, SourcePost
+from app.models import Profile
 from app.services.uploads import reviewed_texts
 
 TEMPLATE = Template((Path(__file__).parents[1] / "ai" / "prompts" / "summary.md").read_text())
@@ -45,8 +48,6 @@ FIELDS = {
 }
 UPLOAD_CHARS = 4000  # per reviewed upload in the summary prompt
 UPLOAD_LABELS = {"resume": "Resume", "portfolio": "Portfolio page"}
-SAMPLE_POSTS = 5
-SAMPLE_CHARS = 300
 
 
 def get_profile(user_id: uuid.UUID) -> Profile:
@@ -77,44 +78,62 @@ def excluded_hashtags(user_id: uuid.UUID) -> list[str]:
     return list(DEFAULT_EXCLUDED_HASHTAGS) if tags is None else tags
 
 
-def summary_prompt(
-    profile: Profile, posts: list[str], uploads: list[tuple[str, str]] | None = None
-) -> str:
+STATUS_WORDS = {"done": "finished", "live": "live", "building": "building", "idea": "idea",
+                "paused": "paused"}  # fmt: skip
+SUMMARY_CHECKS = 1  # one rewrite when the card names something nobody gave
+
+
+@dataclass(frozen=True)
+class Summary:
+    profile: Profile
+    unknown_names: list[str]  # still in the card after the rewrite: the user checks them
+
+
+def summary_answers(profile: Profile, uploads: list[tuple[str, str]] | None = None) -> str:
+    """Everything the card may say: the answers, the projects with their status, and reviewed
+    uploads (FR-20, FR-21). Never their posts: an old post isn't today's truth."""
     lines = [
         f"- {label}: {getattr(profile, name).strip()}"
         for name, label in FIELDS.items()
         if getattr(profile, name).strip()
     ]
     for p in profile.projects or []:
-        details = ", ".join(x for x in (p.get("line"), p.get("status"), p.get("link")) if x)
+        status = STATUS_WORDS.get(p.get("status") or "")
+        details = ", ".join(x for x in (p.get("line"), status and f"status: {status}",
+                                        p.get("link")) if x)  # fmt: skip
         lines.append(f"- Project: {p['name']}" + (f" ({details})" if details else ""))
-    sample = "\n\n".join(p if len(p) <= SAMPLE_CHARS else p[:SAMPLE_CHARS] + "…" for p in posts)
-    # FR-20, FR-21: reviewed resume/portfolio text, contacts already removed. With none, the
-    # prompt is exactly as before.
+    # Reviewed resume/portfolio text, contacts already removed.
     extra = "".join(
         f"\n\n## From their {UPLOAD_LABELS.get(kind, kind).lower()} "
         f"(contact details removed, reviewed by them)\n{text[:UPLOAD_CHARS]}"
         for kind, text in uploads or []
     )
-    return TEMPLATE.substitute(
-        answers=("\n".join(lines) or "(nothing yet)") + extra,
-        posts=sample or "(no posts imported yet)",
-    )
+    return ("\n".join(lines) or "(nothing yet)") + extra
 
 
-def write_summary(user_id: uuid.UUID, ai: AIClient | None = None) -> Profile:
-    """FR-18: draft the ~150-word card from the answers and a few of the user's best posts."""
-    profile = get_profile(user_id)
-    with user_session(user_id) as s:
-        posts = s.scalars(
-            select(SourcePost.text)
-            .where(SourcePost.user_id == user_id, SourcePost.excluded.is_(False))
-            .order_by(
-                SourcePost.pinned.desc(), SourcePost.likes.desc(), SourcePost.posted_at.desc()
-            )
-            .limit(SAMPLE_POSTS)
-        ).all()
-    result = for_user(ai or default_client(), user_id).generate(
-        summary_prompt(profile, list(posts), reviewed_texts(user_id)), purpose="summary"
+def summary_prompt(answers: str, unknown: list[str] | None = None) -> str:
+    fix = (
+        "\n## Fix this\nYour last card named things that aren't in what they told us: "
+        + ", ".join(unknown)
+        + ". Take them out, or say what is given instead.\n"
+        if unknown
+        else ""
     )
-    return update_profile(user_id, {"summary_card": result.text.strip()})
+    return TEMPLATE.substitute(answers=answers, fix=fix)
+
+
+def write_summary(user_id: uuid.UUID, ai: AIClient | None = None) -> Summary:
+    """FR-18: the ~150-word card, only from what the user told us (answers, projects, reviewed
+    uploads). Every draft treats it as facts, so a name nobody gave gets one rewrite; any left
+    after that come back for the user to check."""
+    ai = for_user(ai or default_client(), user_id)
+    answers = summary_answers(get_profile(user_id), reviewed_texts(user_id))
+    card = ai.generate(summary_prompt(answers), purpose="summary").text.strip()
+    unknown = new_names(card, answers)
+    for _ in range(SUMMARY_CHECKS):
+        if not unknown:
+            break
+        retry = ai.generate(summary_prompt(answers, unknown), purpose="summary").text.strip()
+        if retry:
+            card, unknown = retry, new_names(retry, answers)
+    return Summary(update_profile(user_id, {"summary_card": card}), unknown)

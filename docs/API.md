@@ -216,7 +216,7 @@ Everything the user told Voxlace (FR-17, FR-18, FR-24, FR-33, FR-44). Created wi
 ```
 
 - `facts`: things the user is happy for drafts to state (numbers, results, dates). They go into the summary card like every other answer (FR-19).
-- `projects`: up to 20, each `{name, line, link, status}` (`status`: `idea`, `building`, `live` or `paused`; only `name` is required). A list, so the chat can ask which project (FR-40).
+- `projects`: up to 20, each `{name, line, link, status}` (`status`: `idea`, `building`, `live`, `paused` or `done`, finished work; only `name` is required). A list, so the chat can ask which project (FR-40).
 - `audiences` (FR-16, FR-33; 3 Dec 2026): who reads them, asked once for every platform. Chips (`developers`, `designers`, `founders`, `marketers`, `students`, `teachers`, `health_workers`) or their own words; up to 10, each 1–40 characters. `PUT` trims them and keeps each once (case aside). Each answer picks the audience curve that shapes the best hours (a chip, else a keyword such as "engineer", else general); several are averaged. Drafts use them too: up to five, named in the prompt's "Who is writing" (FR-33).
 - `language`: `"auto"` writes in the same language mix as the user's posts; any other value adds "Write the post in <language>." to the prompt.
 - `excluded_hashtags`: the user's list (lower-case, with `#`), used by every import. The default list until the user edits it.
@@ -230,7 +230,7 @@ Send only the fields that change (same names as above, except `summary_updated_a
 
 ### `POST /profile/summary`
 
-The AI writes a ~150-word first-person card **only from the user's answers**, the resume and portfolio text they marked reviewed (see Uploads below), and up to 5 of their own top posts (for topics and tone). It saves the card and returns `GET /profile`'s shape. The user can edit it with `PUT`. Error: `503 ai_unavailable` (answers are kept).
+The AI writes a ~150-word first-person card **only from the user's answers**, their projects (with status) and the resume and portfolio text they marked reviewed (see Uploads below). Posts are not used (FR-18, since 5 Dec 2026). If the card names something the answers don't, the AI rewrites it once; names still left come back in `unknown_names` for the user to check. It saves the card and returns `GET /profile`'s shape plus `unknown_names` (a list, usually empty). The user can edit it with `PUT`. Error: `503 ai_unavailable` (answers are kept).
 
 ### Uploads: resume and portfolio (FR-20, FR-21, NFR-11, NFR-12)
 

@@ -196,7 +196,7 @@ class Project(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     line: str = Field("", max_length=300)
     link: str = Field("", max_length=500)
-    status: Literal["", "idea", "building", "live", "paused"] = ""
+    status: Literal["", "idea", "building", "live", "paused", "done"] = ""
 
     @field_validator("name", "line", "link", mode="before")
     @classmethod
@@ -262,6 +262,13 @@ class ProfileOut(BaseModel):
     projects: list[Project]
     idea_starters: list[IdeaKey] = Field(description="FR-61: the 4 built-ins under the box")
     custom_starters: list[str] = Field(description="FR-61: up to 2 of their own")
+
+
+class SummaryOut(ProfileOut):
+    """POST /profile/summary: the profile with the new card, and any name in it that the
+    answers never gave, for the user to check (FR-18)."""
+
+    unknown_names: list[str] = Field(default_factory=list)
 
 
 class ProfileIn(BaseModel):
