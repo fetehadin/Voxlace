@@ -38,3 +38,48 @@ def longest_shared_run(draft: str, example: str) -> int:
 def longest_copy(draft: str, examples: list[str]) -> list[str]:
     """The longest copied run across all examples (empty when nothing is shared)."""
     return max((shared_run(draft, e) for e in examples), key=len, default=[])
+
+
+# ---- made-up names (FR-18 summary card, FR-62 drafts) ---------------------------------------
+
+# A word, with the joiners tech names use: Node.js, C++, C#, gpt-4, CI/CD.
+TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[.+#/-][A-Za-z0-9+#]*)*")
+SENTENCE = re.compile(r"[.!?:;](?=\s|$)\s*|\n\s*|\s[–—-]\s+")
+# Capitalised words that aren't names of things: days, months, platforms, everyday acronyms.
+EVERYDAY = set(
+    """
+    i i'm i've i'll monday tuesday wednesday thursday friday saturday sunday january february
+    march april may june july august september october november december x linkedin telegram
+    ai api apis ui ux ceo cto pm faq ok okay q&a diy
+    """.split()
+)
+
+
+def _looks_named(token: str, first: bool) -> bool:
+    if token.lower() in EVERYDAY:
+        return False
+    if re.search(r"[0-9.+#/]", token) or re.search(r"[a-z][A-Z]", token):
+        return True  # tech-shaped: next.js, gpt-4, C++, camelCase
+    return token[0].isupper() and not first
+
+
+def new_names(text: str, facts: str) -> list[str]:
+    """Names in `text` that `facts` never gave: capitalised words mid-sentence (joined when
+    they follow each other, "React Native") and tech-shaped words. Free and rule-based; any
+    case matches a given name. Other scripts are left alone."""
+    given = {w.lower() for w in TOKEN.findall(facts)} | {w.lower() for w in WORD.findall(facts)}
+    found: list[str] = []
+    for part in SENTENCE.split(text):
+        run: list[str] = []
+        for i, m in enumerate(TOKEN.finditer(part)):
+            token = m.group(0).rstrip(".-/")
+            named = token and _looks_named(token, first=i == 0)
+            if named and token.lower() not in given:
+                run.append(token)
+                continue
+            if run:
+                found.append(" ".join(run))
+                run = []
+        if run:
+            found.append(" ".join(run))
+    return sorted(dict.fromkeys(found), key=str.lower)
