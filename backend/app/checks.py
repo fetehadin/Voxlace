@@ -86,3 +86,35 @@ def new_names(text: str, facts: str) -> list[str]:
         if run:
             found.append(" ".join(run))
     return sorted(dict.fromkeys(found), key=str.lower)
+
+
+LEAK_MIN = 5  # letters: shorter words are too often everyday ones
+
+
+def leaked_names(text: str, facts: str, examples: list[str]) -> list[str]:
+    """Names from the example posts that turned up in the draft but aren't in the facts: the
+    example's project or employer written into today's post. Caught in any position or case,
+    since the model may start a sentence with it or lowercase it."""
+    named = {
+        token.lower()
+        for example in examples
+        for part in SENTENCE.split(example)
+        for i, m in enumerate(TOKEN.finditer(part))
+        if len(token := m.group(0).rstrip(".-/")) >= LEAK_MIN and _looks_named(token, i == 0)
+    }
+    given = {w.lower() for w in TOKEN.findall(facts)} | {w.lower() for w in WORD.findall(facts)}
+    found = [
+        token
+        for m in TOKEN.finditer(text)
+        if (token := m.group(0).rstrip(".-/")).lower() in named and token.lower() not in given
+    ]
+    return list(dict.fromkeys(found))
+
+
+def made_up_names(text: str, facts: str, examples: list[str] = ()) -> list[str]:
+    """FR-62: every name in a draft that the facts never gave, new or leaked from an example,
+    each once (a leaked word already inside a new name like "Acme Cloud" isn't repeated)."""
+    names = new_names(text, facts)
+    inside = {w.lower() for n in names for w in n.split()}
+    names += [w for w in leaked_names(text, facts, list(examples)) if w.lower() not in inside]
+    return sorted(dict.fromkeys(names), key=str.lower)
