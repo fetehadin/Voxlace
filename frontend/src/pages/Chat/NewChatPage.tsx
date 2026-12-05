@@ -119,6 +119,7 @@ export function NewChatPage() {
           }}
           commands={commands}
           menu="below"
+          voice
           rows={2}
           // The logos already say who it's for, and the tooltips give the keys (product owner,
           // 3 Dec 2026): the line under the box only speaks up when no platform is picked.

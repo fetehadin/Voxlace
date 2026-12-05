@@ -800,6 +800,7 @@ function ReplyBox({
         placeholder={posted ? `The ${name} draft is posted` : 'Ask for a change…'}
         sendLabel="Send"
         commands={commands}
+        voice={!posted}
         attach={
           canAttach
             ? {
