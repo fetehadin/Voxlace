@@ -35,7 +35,8 @@ export const RECENT_CHATS = 5
  * are names only, with no "⋯": a chat's actions live on its title at the top of the chat.
  * All chats and the archived ones are on the Chats page.
  */
-export function ChatList({ id }: { id?: string }) {
+/** `bare`: no indent under a heading (the phone's ☰ menu). */
+export function ChatList({ id, bare = false }: { id?: string; bare?: boolean }) {
   const list = useThreads()
   const items = list.data?.items ?? []
   const active = items.filter((t) => !t.archived)
@@ -44,7 +45,7 @@ export function ChatList({ id }: { id?: string }) {
     'flex min-h-8 items-center gap-2 rounded-control px-2.5 text-xs text-muted hover:bg-sunken hover:text-ink'
 
   return (
-    <div id={id} className="mt-0.5 pl-[30px]">
+    <div id={id} className={bare ? undefined : 'mt-0.5 pl-[30px]'}>
       {list.isPending ? (
         <ul aria-busy="true" aria-label="Loading chats" className="flex flex-col gap-2 px-2.5 py-2">
           {['w-4/5', 'w-3/5', 'w-1/2'].map((w) => (

@@ -18,14 +18,16 @@ import { starterLabel, startersFor } from '../../lib/starters'
 import { dateIn, formatDay } from '../../lib/time'
 import { usePickedFiles } from '../../lib/usePickedFiles'
 import { chip } from '../../lib/ui'
+import { useMedia } from '../../lib/useMedia'
+import { cn } from '../../lib/utils'
 import { RecentActivity } from './RecentActivity'
 
 const BOX = 'new-chat-box'
 
 /**
  * A new chat, and the first run (DESIGN.md §4.1, §4.5, FR-6, FR-46): "Every day has a story." Enter writes drafts for
- * the platforms picked in the box, straight away; Options → "Save as a check-in" only saves
- * it. A failure keeps the text exactly where it was (NFR-4).
+ * the platforms picked in the box, straight away; with no app picked, "Save note" only saves
+ * it (also Options → "Save as a check-in" on wide screens). A failure keeps the text exactly where it was (NFR-4).
  */
 export function NewChatPage() {
   // The welcome's last step may hand over a suggested first topic.
@@ -43,6 +45,7 @@ export function NewChatPage() {
   const files = usePickedFiles()
   const navigate = useNavigate()
   const empty = !text.trim()
+  const wide = useMedia('(min-width: 768px)')
   const firstTime = threads !== undefined && threads.length === 0
 
   function start(write: Platform[] | null) {
@@ -91,62 +94,68 @@ export function NewChatPage() {
     if (handed) navigate(location.pathname, { replace: true, state: null })
   }, [handed, location.pathname, navigate])
 
+  // No app picked: the button saves the note as a check-in, with no drafts (owner, 6 Dec 2026;
+  // it replaces Options → "Save as a check-in" on phones).
+  const noApps = platforms.length === 0
   const sendLabel =
     platforms.length === 1
       ? `Write a ${LABEL[platforms[0]]} draft`
       : platforms.length > 1
         ? `Write ${platforms.length} drafts`
-        : 'Write drafts'
+        : 'Save note'
 
-  return (
-    <div className="mx-auto max-w-column px-4 pt-10 pb-16 md:px-6 md:pt-[18vh]">
+  const heading = (
+    <>
       <h1 className="text-center text-2xl font-semibold tracking-tight text-balance">
         Every day has a story.
       </h1>
       <p className="mt-2 text-center text-balance text-muted">
         Let's turn yours into something worth sharing.
       </p>
-      <div className="mt-8">
-        <label htmlFor={BOX} className="sr-only">
-          What happened today?
-        </label>
-        <Composer
-          id={BOX}
-          value={text}
-          onChange={setText}
-          onSubmit={() => start(platforms)}
-          canSubmit={!empty && platforms.length > 0}
-          busy={create.isPending}
-          placeholder="Tell Voxlace what happened today…"
-          sendLabel={sendLabel}
-          showSendLabel
-          shortSendLabel="Write"
-          platforms={{ value: platforms, onChange: setPlatforms }}
-          attach={{
-            onFiles: (f) => void files.add(f),
-            items: files.picked,
-            onRemove: files.remove,
-            note:
-              files.note ??
-              (platforms.length === 1 &&
-              platforms[0] === 'x' &&
-              files.picked.some((f) => f.meta.kind === 'pdf')
-                ? 'X can’t post PDFs: the X draft won’t carry it.'
-                : null),
-            label: 'Add pictures, a video or a PDF',
-          }}
-          commands={commands}
-          menu="below"
-          voice
-          rows={2}
-          // The logos already say who it's for, and the tooltips give the keys (product owner,
-          // 3 Dec 2026): the line under the box only speaks up when no platform is picked.
-          footer={
-            platforms.length ? undefined : (
-              <span className="text-signal">Pick at least one platform.</span>
-            )
-          }
-          options={
+    </>
+  )
+
+  const box = (
+    <div className={wide ? 'mt-8' : undefined}>
+      <label htmlFor={BOX} className="sr-only">
+        What happened today?
+      </label>
+      <Composer
+        id={BOX}
+        value={text}
+        onChange={setText}
+        onSubmit={() => start(noApps ? null : platforms)}
+        canSubmit={!empty}
+        busy={create.isPending}
+        placeholder={wide ? 'Tell Voxlace what happened today…' : 'What happened today?'}
+        sendLabel={sendLabel}
+        showSendLabel
+        shortSendLabel={noApps ? undefined : 'Write'}
+        platforms={{ value: platforms, onChange: setPlatforms }}
+        attach={{
+          onFiles: (f) => void files.add(f),
+          items: files.picked,
+          onRemove: files.remove,
+          note:
+            files.note ??
+            (platforms.length === 1 &&
+            platforms[0] === 'x' &&
+            files.picked.some((f) => f.meta.kind === 'pdf')
+              ? 'X can’t post PDFs: the X draft won’t carry it.'
+              : null),
+          label: 'Add pictures, a video or a PDF',
+        }}
+        commands={commands}
+        menu="below"
+        voice
+        rows={2}
+        // The logos already say who it's for, and the tooltips give the keys (product owner,
+        // 3 Dec 2026): the line under the box only speaks up when no platform is picked.
+        footer={noApps ? 'No app picked: your note is saved for later, with no drafts.' : undefined}
+        // Phones keep the box bare: no Options (owner, 6 Dec 2026). Past check-ins is in the
+        // ☰ menu and each app's voice in Profile.
+        options={
+          wide && (
             <>
               <DropdownMenuItem disabled={empty} onSelect={() => start(null)}>
                 Save as a check-in, no drafts
@@ -166,9 +175,14 @@ export function NewChatPage() {
                 </DropdownMenuItem>
               ))}
             </>
-          }
-        />
-      </div>
+          )
+        }
+      />
+    </div>
+  )
+
+  const notes = (
+    <>
       {create.isPending && (
         <p aria-live="polite" className="mt-3 text-center text-sm text-muted">
           Saving your check-in…
@@ -177,6 +191,75 @@ export function NewChatPage() {
       {create.error && (
         <ErrorNote className="mt-3">{create.error.message} Your text is still here.</ErrorNote>
       )}
+    </>
+  )
+
+  /** FR-59, FR-61: one tap on an idea writes a post; GitHub fills the box with that day. */
+  const ideaButtons = ideas.map((s) => (
+    <button
+      key={s.key}
+      type="button"
+      onClick={() => writeIdea(s.key)}
+      disabled={idea.isPending || noApps}
+      className={cn(chip, 'flex-none')}
+    >
+      <Icon name="sparkle" className="size-4 text-thread" />
+      {s.label}
+      <span className="sr-only">: write an idea post</span>
+    </button>
+  ))
+  const ideaStatus = (
+    <>
+      {idea.isPending && (
+        <p aria-live="polite" className="text-sm text-muted">
+          Writing your post…
+        </p>
+      )}
+      {idea.error && <ErrorNote>{idea.error.message}</ErrorNote>}
+    </>
+  )
+
+  // Phones (owner, 6 Dec 2026): the heading in the middle, the box at the bottom where the
+  // thumb is, one row of idea buttons you swipe sideways just above it. No recent drafts and
+  // no Options; your chats and Past check-ins are in the ☰ menu.
+  if (!wide)
+    return (
+      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col px-3 pb-3">
+        <div className="flex flex-1 flex-col justify-center px-4 py-8">
+          {empty && heading}
+          {firstTime && empty && (
+            <p className="mt-4 text-center text-sm text-muted">
+              One line is enough. You'll get a draft to edit in seconds.
+            </p>
+          )}
+        </div>
+        {empty && (
+          <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+            {latest && (
+              <button
+                type="button"
+                onClick={() => fill(githubDayText(latest, formatDay(latest.day)))}
+                className={cn(chip, 'flex-none')}
+              >
+                <Icon name="branch" className="size-4" />
+                GitHub · {formatDay(latest.day)}
+                <span className="sr-only">: write about that day's work</span>
+              </button>
+            )}
+            {ideaButtons}
+          </div>
+        )}
+        <div className="mb-2 text-center">{ideaStatus}</div>
+        {box}
+        {notes}
+      </div>
+    )
+
+  return (
+    <div className="mx-auto max-w-column px-4 pt-10 pb-16 md:px-6 md:pt-[18vh]">
+      {heading}
+      {box}
+      {notes}
       {firstTime && empty && (
         <p className="mt-4 text-center text-sm text-muted">
           One line is enough. You'll get a draft to edit in seconds.
@@ -195,26 +278,9 @@ export function NewChatPage() {
                   {starterLabel(s)}
                 </button>
               ))}
-            {ideas.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => writeIdea(s.key)}
-                disabled={idea.isPending || !platforms.length}
-                className={chip}
-              >
-                <Icon name="sparkle" className="size-4 text-thread" />
-                {s.label}
-                <span className="sr-only">: write an idea post</span>
-              </button>
-            ))}
+            {ideaButtons}
           </div>
-          {idea.isPending && (
-            <p aria-live="polite" className="text-sm text-muted">
-              Writing your post…
-            </p>
-          )}
-          {idea.error && <ErrorNote>{idea.error.message}</ErrorNote>}
+          {ideaStatus}
           {latest && (
             <button
               type="button"

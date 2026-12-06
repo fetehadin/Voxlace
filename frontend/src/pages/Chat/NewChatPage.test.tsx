@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { beforeEach, vi } from 'vitest'
+import { afterAll, beforeEach, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import type { DraftRow } from '../../api/types'
 import { row } from '../../test/drafts'
@@ -14,11 +14,25 @@ vi.mock('../../api/client', async (importOriginal) => ({
   api: vi.fn(),
 }))
 
+const realMatchMedia = window.matchMedia
+/** A computer (768px and wider) or a phone: the page lays out differently (6 Dec 2026). */
+function screenIs(kind: 'computer' | 'phone') {
+  window.matchMedia = (query: string) => ({
+    ...realMatchMedia(query),
+    matches: kind === 'computer' && query.startsWith('(min-width'),
+  })
+}
+
+afterAll(() => {
+  window.matchMedia = realMatchMedia
+})
+
 let fail = false
 let profession = ''
 let drafts: DraftRow[] = []
 let githubDays: Array<{ day: string; lines: string[] }> = []
 beforeEach(() => {
+  screenIs('computer')
   fail = false
   githubDays = []
   profession = ''
@@ -129,7 +143,7 @@ test('a new account goes straight to the box: no setup first (§4.5)', async () 
   ).toBeInTheDocument()
 })
 
-test('the button says what Enter writes; the line under the box only warns when nothing is picked', async () => {
+test('the button says what Enter writes; with no app picked it saves a note, no drafts', async () => {
   renderPage()
   // Telegram is the remembered default here.
   expect(screen.getByRole('button', { name: 'Write a Telegram draft' })).toBeInTheDocument()
@@ -139,9 +153,35 @@ test('the button says what Enter writes; the line under the box only warns when 
   expect(screen.queryByText(/For Telegram and X/)).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   await userEvent.click(screen.getByRole('button', { name: 'Telegram' }))
-  expect(screen.getByText('Pick at least one platform.')).toBeInTheDocument()
+  expect(screen.getByText(/No app picked: your note is saved for later/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Save note' })).toBeInTheDocument()
   await userEvent.type(screen.getByLabelText('What happened today?'), 'Hi{Enter}')
-  expect(sent('POST /threads')).toEqual([])
+  expect(await screen.findByText('at /chat/t9 null')).toBeInTheDocument()
+  expect(sent('POST /threads')[0]).toMatchObject({ text: 'Hi' })
+})
+
+test('phone: the box is bare (no Options) and there are no recent drafts', async () => {
+  screenIs('phone')
+  drafts = [row({ id: 'd1', text: 'A recent one', status: 'draft' })]
+  renderPage()
+  expect(
+    await screen.findByRole('button', { name: 'Quote: write an idea post' }),
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Options' })).not.toBeInTheDocument()
+  expect(screen.queryByText(/Recent drafts/)).not.toBeInTheDocument()
+  expect(screen.getByPlaceholderText('What happened today?')).toBeInTheDocument()
+})
+
+test('phone: GitHub is the first idea button and fills the box with that day', async () => {
+  screenIs('phone')
+  githubDays = [{ day: '2026-11-19', lines: ['Merged a pull request in app: "Add search"'] }]
+  renderPage()
+  await userEvent.click(
+    await screen.findByRole('button', { name: "GitHub · Thu 19 Nov: write about that day's work" }),
+  )
+  expect(screen.getByLabelText('What happened today?')).toHaveValue(
+    'On GitHub on Thu 19 Nov:\n- Merged a pull request in app: "Add search"',
+  )
 })
 
 test('Options links to each platform’s voice in Profile', async () => {

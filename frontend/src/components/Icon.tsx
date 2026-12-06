@@ -52,6 +52,10 @@ const PATHS = {
     'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z',
   /** The AI's one honest mark: a pen nib, not the sparkle cliché. */
   nib: 'M12 3l6 8-6 10-6-10zM12 11v4M12 11a1 1 0 1 0 0 .01',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  // Lucide's git-branch (ISC licence): your GitHub work on the new chat (6 Dec 2026).
+  branch:
+    'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9',
 } as const
 
 export type IconName = keyof typeof PATHS

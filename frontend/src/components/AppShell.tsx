@@ -221,17 +221,18 @@ export function AppShell() {
         </div>
       </aside>
 
-      {/* Mobile: the wordmark (in a chat, its title and menu), the bell and the theme toggle. */}
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-paper px-4 py-2 md:hidden">
+      {/* Mobile (owner, 6 Dec 2026): ☰ (your chats), the wordmark (in a chat, its title and
+          menu), the bell when something needs you, and search. The theme toggle is in ☰. */}
+      <header className="sticky top-0 z-10 flex items-center gap-1 bg-paper py-2 pr-4 pl-2 md:hidden">
+        <PhoneMenu theme={current} onSwitchTheme={switchTheme} />
         {chatId ? (
-          <ChatTitleMenu chatId={chatId} className="-ml-2" />
+          <ChatTitleMenu chatId={chatId} className="min-w-0" />
         ) : (
-          <Wordmark className="h-5 w-auto text-ink" />
+          <Wordmark className="ml-1 h-5 w-auto text-ink" />
         )}
-        <div className="flex flex-none items-center gap-1">
+        <div className="ml-auto flex flex-none items-center gap-1">
           {count > 0 && <Bell notifications={notifications} />}
           {goButton}
-          {themeButton}
         </div>
       </header>
 
@@ -508,6 +509,62 @@ function ChatsGroup({ collapsed }: { collapsed: boolean }) {
       </div>
       {open && <ChatList id="chats-recent" />}
     </div>
+  )
+}
+
+/**
+ * The phone's ☰ (DESIGN.md §2, owner, 6 Dec 2026): phones have no sidebar, so this slides in
+ * from the left with New chat, your five latest chats, All chats, Past check-ins and the theme.
+ * It closes when you go somewhere.
+ */
+function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () => void }) {
+  const [open, setOpen] = useState(false)
+  const where = useLocation()
+  const page = where.pathname + where.search
+  const last = useRef(page)
+  useEffect(() => {
+    if (last.current !== page) setOpen(false)
+    last.current = page
+  }, [page])
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger aria-label="Menu" className={cn(iconButtonSm, 'size-10 text-ink')}>
+        <Icon name="menu" />
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        className="w-[80%] max-w-xs gap-0 bg-sidebar p-3 pt-4"
+        // Focus the panel, not its first link, so nothing lights up the moment it opens.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+      >
+        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <SheetDescription className="sr-only">
+          New chat, your chats and past check-ins.
+        </SheetDescription>
+        <Wordmark className="mb-4 ml-2 h-5 w-auto self-start text-ink" />
+        <NavLink
+          to="/"
+          end
+          className="flex min-h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-on-primary"
+        >
+          <Icon name="plus" className="size-[18px]" />
+          New chat
+        </NavLink>
+        <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
+        <ChatList bare />
+        <NavLink to="/checkins" className={cn(navItem, 'mt-3')}>
+          <Icon name="clock" className="size-[18px] flex-none" />
+          Past check-ins
+        </NavLink>
+        <button type="button" onClick={onSwitchTheme} className={cn(navItem, 'mt-auto')}>
+          <Icon name={THEME_ICON[theme]} className="size-[18px] flex-none" />
+          {theme === 'light' ? 'Dark mode' : 'Light mode'}
+        </button>
+      </SheetContent>
+    </Sheet>
   )
 }
 

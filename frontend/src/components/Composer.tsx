@@ -4,6 +4,7 @@ import { ACCEPT } from '../lib/attachments'
 import type { Picked } from '../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../lib/platforms'
 import { iconButton } from '../lib/ui'
+import { useMedia } from '../lib/useMedia'
 import { cn } from '../lib/utils'
 import { Icon } from './Icon'
 import { MicButton } from './MicButton'
@@ -102,6 +103,7 @@ export function Composer({
   // Nothing but Send: it sits beside the text, so the box stays one line tall.
   const inline = !platforms && !options && !attach && !voice
   const [voiceNote, setVoiceNote] = useState<string | null>(null)
+  const wide = useMedia('(min-width: 640px)')
 
   function run(c: Command) {
     onChange('')
@@ -165,6 +167,12 @@ export function Composer({
           if (canSubmit && !busy) onSubmit()
         }}
       >
+        {/* Phones: the app logos get their own row on top, so nothing stacks (owner, 6 Dec 2026). */}
+        {platforms && !wide && (
+          <div className="px-1 pb-1">
+            <PlatformChips {...platforms} />
+          </div>
+        )}
         <textarea
           id={boxId}
           // Ctrl/⌘+J finds the page's message box by this (CommandBar, FR-51).
@@ -234,7 +242,7 @@ export function Composer({
           </p>
         )}
         <div className={cn('flex items-center gap-1.5', inline ? 'flex-none' : 'mt-1')}>
-          {platforms && <PlatformChips {...platforms} />}
+          {platforms && wide && <PlatformChips {...platforms} />}
           <div className="ml-auto flex items-center gap-1">
             {voice && (
               <MicButton
@@ -386,6 +394,12 @@ export function FileChip({ file, onRemove }: { file: Picked; onRemove?: () => vo
 }
 
 /** X / LinkedIn / Telegram toggles inside the box; remembers nothing itself. */
+const PICKED: Record<Platform, string> = {
+  x: 'bg-sunken',
+  linkedin: 'bg-linkedin/15',
+  telegram: 'bg-telegram/15',
+}
+
 export function PlatformChips({
   value,
   onChange,
@@ -410,7 +424,8 @@ export function PlatformChips({
               // its focus ring too.
               className={cn(
                 'group relative grid size-9 place-items-center rounded-full transition-colors duration-(--duration) ease-(--ease)',
-                on ? 'bg-sunken' : 'hover:bg-sunken',
+                // A soft wash of the app's own colour when it's picked (owner, 6 Dec 2026).
+                on ? PICKED[p] : 'hover:bg-sunken',
               )}
             >
               <PlatformMark
