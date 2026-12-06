@@ -431,6 +431,7 @@ Also:
 
 - **Desktop-first** for writing and planning (1280px). **Mobile must handle the quick jobs:** check a due post, approve, publish, copy. Test at 390px.
 - Breakpoints: below 768px the sidebar becomes a bottom bar and the editor becomes one column with an Edit / Preview switch.
+- **Every browser, every phone (owner, 6 Dec 2026):** the same look in the last two versions of Chrome, Safari, Firefox, Samsung Internet and Edge. The page is never wider than the screen: `main` clips sideways overflow (`overflow-x: clip`, so sticky bars still work) and every row that scrolls sideways carries the `scroll-row` class, which positions it (absolute screen-reader text inside can't widen the page), hides its scrollbar and fades the edge that has more (`useScrollFade`). On touch screens typing boxes are at least 16px, so iPhones don't zoom in on tap. Text follows the phone's own text-size setting (rem units, no fixed root size). Writing boxes grow with their text: `field-sizing: content` where the browser has it, a small script (`lib/autoGrow.ts`) in Firefox.
 - **Motion only in response to the user,** and one signature moment: the draft text streaming in. No fade-ins on every section, no hover animation on every card.
 - **One exception (29 Nov 2026):** the homepage's app window replays that same moment once on load (§4.6). Never with reduced motion, never on any other page.
 

@@ -41,6 +41,7 @@ import { chip, ghost, iconButton, primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ManualFallback, WritingCard } from './AiStatus'
 import { AGAIN, DraftCard, FoldedCard, QUICK } from './DraftCard'
+import { useScrollFade } from '../../lib/useScrollFade'
 
 const TAB_BAR = 64 // the mobile tab bar under the composer, in px
 
@@ -312,6 +313,7 @@ function DraftPanel({
   onSelectText: (text: string) => void
 }) {
   const own = activeKey(useAIKeys().data)
+  const fade = useScrollFade<HTMLDivElement>()
   const missing = PLATFORMS.filter((p) => !live.some((d) => d.platform === p))
   const writing = writer.pending
   // Cards that were here when the chat opened don't replay the reveal.
@@ -369,7 +371,8 @@ function DraftPanel({
               <TabsList
                 variant="line"
                 aria-label="Drafts"
-                className="min-w-0 flex-1 justify-start overflow-x-auto"
+                ref={fade}
+                className="scroll-row min-w-0 flex-1 justify-start"
               >
                 {live.map((d, i) => (
                   <TabsTrigger key={d.id} value={d.id} className="flex-none px-3">
