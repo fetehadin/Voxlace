@@ -58,6 +58,8 @@ Collapsed, it's a 64px **icon rail**: the logo mark on top, the Workspace icons 
 
 **Notification center (30 Nov 2026, redesigned after the owner's reference the same day):** the bell opens a side panel, 360px from 640px up and full width on a phone, compact (owner, 30 Nov 2026: 12–14px type, nothing bold, small logos and 32px buttons; only the "Notifications" title stays large; touch screens still get 44px buttons), sliding in over 200ms (none with reduced motion); focus goes to the panel, not its first button. Top: a bell and "Notifications"; **All (n)** and **Unread (n)** as a pill switch, and **Mark all as read**. Then, from real data only (`GET /me/notifications` and `GET /drafts`): **Today** (the check-in reminder, Write it); **Needs attention (n)**: posts the bot couldn't send ("Couldn't post", the only red: a faint red card and pill; Retry when the bot can post, otherwise Send now), then missed and due-now posts; **Upcoming (n)**: approved posts in the next 7 days, five then "Show n more"; **Completed (n)**: posted in the last 24 hours. Each card: the platform logo in a circle, "Telegram · Sat 13:11", a status pill (word and icon; neutral except failures, never amber or green), the post's first line in bold, one sentence from real data ("Not marked as posted yet · 2 days late", "Scheduled for tomorrow at 13:06.", "Scheduled for Wed at 16:49.", "The bot couldn't post it: …"), then actions on one row: **Send now**, **Reschedule** and **Open draft →** for posts that need you; **Edit** and **Change time** for upcoming ones; **View draft →** for completed ones. Its ⋯ menu has Mark as read / unread and, for upcoming posts, **Unschedule** (asks first; it stays approved with no time). **Read is remembered in this browser only** (the API has no read state): using a card's action, its menu or Mark all as read marks it read; read never hides anything from All. The bell's number counts unread items that need you; the bell itself stays while anything needs you. Send now and Retry show a turning ring and "Posting…" and can't be pressed twice; the result is said in place ("Copied.", "Posted to …", or the error), and moves are announced to screen readers. At the foot, **Notification settings** opens the reminders in Profile. With nothing: "You're all caught up" ("Nothing unread" on Unread).
 
+**Admin (FR-57, 6 Dec 2026):** admins also get an **Admin** row at the end of Workspace (§4.8).
+
 **Credit (owners, 30 Nov 2026):** "Built by Fetehadin.com and nezira.work" (`BuiltBy`, each name linking to its site in a new tab) appears only in the formal places: the homepage footer, the Privacy · Terms line under the log-in, sign-up and guest pages, the foot of the Privacy and Terms pages, and the foot of Profile → Account; the page's `<meta name="author">` names both. Never inside the working screens.
 
 On mobile, Chat · Drafts · Calendar · Profile become a bottom tab bar.
@@ -244,6 +246,21 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 - Under the box, one quiet line: no account needed, nothing saved, and guest drafts use a general style until you import your posts.
 - Writing shows the app's writing card per platform with **Stop** (§7); a guest's late answer after Stop is dropped, because nothing is saved.
 - Logged in, `/try` opens the app.
+
+### 4.8 Admin (`/admin`, FR-57)
+
+**Added 6 Dec 2026 (product owner, after Hidl's admin panel):** the same layout as Hidl's, in Voxlace's own colours. Only admins see it; for anyone else `/admin` is a page that doesn't exist, and the API answers 404.
+
+- **Where:** an **Admin** row with a shield icon at the end of the sidebar's Workspace list, and in the phone menu, for admins only. The top bar says "Admin" with the role in a small outlined pill on the right ("Admin" or "Super admin").
+- **Tabs** under the bar, as a row of links in a thin bordered box (the current one tinted and semibold): **Overview · Audit log · System**. Users, Feedback and AI arrive in later PRs; PostHog analytics comes later.
+- **Overview:** stat cards, four across from 1024px and two on a phone, each a big number (`--text-2xl`, tabular) over what it counts and a small grey line. Groups: **People** (accounts, used it today, 7 days, 30 days), **Coming back** (returning, week-1 retention, drafts posted in 7 days), two 30-day charts (people each day, new accounts each day), **Made with Voxlace so far** (chats, drafts by platform, posted, check-ins), **Running it** (AI calls today, failed calls, the bot's failures, admins).
+- **Charts:** plain bars in `--ink-2` at 45%, today's in `--ink` and named under it ("today (UTC)"), so it never rests on colour alone; each bar has its number as a tooltip, the chart has a one-sentence label for screen readers, and **Show as a table** opens every number. Days are UTC days.
+- **Colour:** red only for something that needs you (failed AI calls, the bot couldn't post); green only for a System check that's fine, always with a check icon. No other colour.
+- **Audit log:** a table, newest first: when (your time zone), who, what in words ("Gave admin access (super admin)"), to whom, "(account deleted)" when it's gone.
+- **System:** bordered groups (App, Sign-in and access, AI, Connections) of label → value rows, each with its setting's name in mono. Secrets say only Set or Not set; a missing required one is red with an alert icon and "(needs attention)" for screen readers.
+- **Never anyone's words:** admins see counts, never post text, check-ins or prompts.
+
+## 5. Visual direction
 
 ### Themes
 

@@ -117,6 +117,7 @@ class MeOut(BaseModel):
     admitted: bool  # invite redeemed or email allowed (FR-28)
     privacy_accepted: bool  # uploads are blocked until true (FR-37)
     timezone: str = Field("UTC", description='IANA name, e.g. "Africa/Addis_Ababa" (NFR-16)')
+    admin_role: Literal["admin", "super"] | None = None  # FR-57: shows the Admin page
 
 
 class StrengthItemOut(BaseModel):
@@ -839,3 +840,69 @@ class TranscriptOut(BaseModel):
     note: str | None = Field(
         None, description='e.g. "Transcribed with a backup. Check the Amharic."'
     )
+
+
+# --- Admin (FR-57): numbers only, never post text ---
+
+
+class AdminDayOut(BaseModel):
+    day: date  # a UTC day
+    people: int
+    visits: int
+    signups: int
+
+
+class AdminOverviewOut(BaseModel):
+    accounts: int
+    new_7d: int
+    active_today: int
+    active_7d: int
+    active_30d: int
+    visits_30d: int
+    returning_30d: int
+    retention_cohort: int  # joined 8–37 days ago
+    retention_d7: int  # …and came back 7–13 days after joining
+    chats: int
+    checkins: int
+    drafts: int
+    drafts_by_platform: dict[str, int]
+    posted: int
+    drafts_7d: int
+    posted_7d: int
+    ai_calls_today: int
+    ai_failed_today: int
+    bot_failed_7d: int
+    admins: int
+    daily: list[AdminDayOut]
+
+
+class AuditEntryOut(BaseModel):
+    id: int
+    admin_email: str
+    action: str
+    target_user: uuid.UUID | None
+    target_email: str | None
+    target_exists: bool
+    details: dict
+    created_at: datetime
+
+
+class AuditLogOut(BaseModel):
+    entries: list[AuditEntryOut]
+    next_before: int | None  # pass as ?before= for the next page
+
+
+class SystemCheckOut(BaseModel):
+    label: str
+    ok: bool | None  # None: neither good nor bad, just how it's set up
+    value: str
+    hint: str | None = None
+
+
+class SystemGroupOut(BaseModel):
+    title: str
+    checks: list[SystemCheckOut]
+
+
+class SystemOut(BaseModel):
+    groups: list[SystemGroupOut]

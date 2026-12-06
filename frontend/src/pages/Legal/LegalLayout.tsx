@@ -7,7 +7,7 @@ import { Wordmark } from '../../components/Logo'
 export const CONTACT_EMAIL = 'voxlacesupport@gmail.com'
 
 /** The day these pages last changed. Bump it whenever a word of either page changes. */
-export const LEGAL_UPDATED = '26 November 2026'
+export const LEGAL_UPDATED = '6 December 2026'
 
 /**
  * The public /privacy and /terms pages (FR-37). No login: Google's consent screen and anyone

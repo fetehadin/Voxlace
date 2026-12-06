@@ -101,3 +101,13 @@ _Avoid_: Inspiration, exemplars, templates
 **Own key**:
 An AI key the user brings, free or paid, that writes their drafts first and lifts the daily limit.
 _Avoid_: API key, BYOK, token, free key (except as a button label for the free providers)
+
+## Running Voxlace
+
+**Admin**:
+A person the team trusts to run Voxlace: sees the numbers, the audit log and the server's setup, never anyone's writing. A **super admin** can also give and take admin access.
+_Avoid_: Moderator, staff, owner, root
+
+**Audit log**:
+The list of every action an admin took, kept even after the account it touched is deleted.
+_Avoid_: History, activity log

@@ -11,6 +11,7 @@
     python -m app.dev amharic-score RUN_DIR SHEET.csv [SHEET.csv ...]   # names the winner
     python -m app.dev check-models                  # one tiny prompt per model (daily cron)
     python -m app.dev ai-report [--days 7]          # AI calls per day and purpose (as owner)
+    python -m app.dev make-admin EMAIL [--super | --remove]   # FR-57, on the server
     python -m app.dev new-secret-key                # a key for AI_KEY_ENCRYPTION_KEYS
     python -m app.dev import-inspiration DIR        # creators' posts, for structure only
     python -m app.dev backfill-inspiration          # tag with the free LLM, embed locally
@@ -214,6 +215,44 @@ def make_invite(email: str | None) -> None:
     print(f"invite code: {code}" + (f" (only for {email})" if email else ""))
 
 
+def make_admin(email: str, role: str | None) -> None:
+    """FR-57: the first admin, by hand on the server; after that, admins add each other.
+    Runs as the table owner (the app role can't touch `admins`) and leaves an audit line."""
+    from sqlalchemy import create_engine, text
+
+    engine = create_engine(get_settings().migrations_database_url)
+    with engine.begin() as conn:
+        user = conn.execute(
+            text("SELECT id, email FROM users WHERE lower(email) = lower(:e)"), {"e": email}
+        ).first()
+        if user is None:
+            print(f"No account with {email}. They need to sign in to Voxlace once first.")
+            return
+        if role is None:
+            conn.execute(text("DELETE FROM admins WHERE user_id = :u"), {"u": user.id})
+        else:
+            conn.execute(
+                text(
+                    "INSERT INTO admins (user_id, role) VALUES (:u, :r) "
+                    "ON CONFLICT (user_id) DO UPDATE SET role = :r"
+                ),
+                {"u": user.id, "r": role},
+            )
+        conn.execute(
+            text(
+                "INSERT INTO admin_audit (admin_email, action, target_user, target_email, details) "
+                "VALUES ('server command', :a, :u, :e, CAST(:d AS jsonb))"
+            ),
+            {
+                "a": "admin.revoke" if role is None else "admin.grant",
+                "u": user.id,
+                "e": user.email,
+                "d": "{}" if role is None else f'{{"role": "{role}"}}',
+            },
+        )
+    print(f"{user.email}: " + ("no longer an admin" if role is None else f"now {role}"))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m app.dev")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -246,6 +285,11 @@ def main() -> None:
     sub.add_parser("check-models", help="send one tiny prompt to each model in the chain")
     rep = sub.add_parser("ai-report", help="AI calls per day, purpose and key (numbers only)")
     rep.add_argument("--days", type=int, default=7)
+    mk = sub.add_parser("make-admin", help="FR-57: make an account an admin (as owner)")
+    mk.add_argument("email")
+    level = mk.add_mutually_exclusive_group()
+    level.add_argument("--super", action="store_true", help="a super admin")
+    level.add_argument("--remove", action="store_true", help="take admin access away")
     sub.add_parser("new-secret-key", help="print a new key for AI_KEY_ENCRYPTION_KEYS")
     ins = sub.add_parser("import-inspiration", help="creators' posts into the pool (structure)")
     ins.add_argument("folder", type=Path)
@@ -286,6 +330,8 @@ def main() -> None:
         check_models()
     elif args.command == "ai-report":
         ai_report(args.days)
+    elif args.command == "make-admin":
+        make_admin(args.email, None if args.remove else "super" if args.super else "admin")
     elif args.command == "new-secret-key":
         new_secret_key()
     elif args.command == "import-inspiration":

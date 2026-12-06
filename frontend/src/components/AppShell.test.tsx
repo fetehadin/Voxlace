@@ -6,6 +6,7 @@ import { beforeEach, vi } from 'vitest'
 import type { DraftRow } from '../api/types'
 import { row } from '../test/drafts'
 import { routeApi } from '../test/fakeApi'
+import { api } from '../api/client'
 import { AppShell } from './AppShell'
 import { resetReadNotices } from '../lib/seenNotices'
 
@@ -205,4 +206,35 @@ test("the phone's ☰ opens New chat, your chats and the theme, and closes when 
   expect(menu.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
   await userEvent.click(await menu.findByRole('link', { name: 'Finished the importer' }))
   expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
+})
+
+test('Admin shows in the sidebar only for admins, and each tab counts one visit (FR-57)', async () => {
+  sessionStorage.clear()
+  vi.mocked(api).mockClear()
+  const { unmount } = renderShell()
+  await within(sidebar()).findByRole('link', { name: 'Finished the importer' })
+  expect(within(sidebar()).queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+  unmount()
+
+  routeApi({
+    'GET /me': () => ({
+      id: 'u1',
+      email: 'fetehadin@example.com',
+      admitted: true,
+      privacy_accepted: true,
+      admin_role: 'super',
+    }),
+    'POST /me/visit': () => null,
+    'GET /me/notifications': () => ({ due: [], missed: [], checkin_reminder: false }),
+    'GET /threads': () => ({ items: [] }),
+    'GET /telegram': () => ({ channel: null }),
+    'GET /drafts': () => ({ items: [] }),
+  })
+  renderShell()
+  expect(await within(sidebar()).findByRole('link', { name: 'Admin' })).toHaveAttribute(
+    'href',
+    '/admin',
+  )
+  const visits = vi.mocked(api).mock.calls.filter((c) => String(c[0]) === '/me/visit')
+  expect(visits).toHaveLength(1) // once per tab: the second render didn't count again
 })

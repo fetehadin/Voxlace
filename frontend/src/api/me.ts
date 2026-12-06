@@ -9,6 +9,8 @@ export type Me = {
   admitted: boolean
   privacy_accepted: boolean
   timezone?: string
+  /** FR-57: 'admin' or 'super' shows the Admin page; null for everyone else. */
+  admin_role?: 'admin' | 'super' | null
 }
 
 export function useMe(enabled = true) {

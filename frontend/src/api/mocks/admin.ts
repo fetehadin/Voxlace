@@ -1,0 +1,78 @@
+import type { AdminOverview, AuditEntry, SystemGroup } from '../admin'
+
+/** Plausible admin numbers for `VITE_USE_MOCKS=true` (FR-57). */
+const today = new Date()
+const daily = Array.from({ length: 30 }, (_, i) => {
+  const d = new Date(today.getTime() - (29 - i) * 86_400_000)
+  const people = Math.round(3 + i * 0.3 + (i === 9 ? 8 : 0) + (i % 4))
+  return {
+    day: d.toISOString().slice(0, 10),
+    people,
+    visits: people * 2,
+    signups: i === 9 ? 5 : i % 6 === 0 ? 1 : 0,
+  }
+})
+
+export const adminOverview: AdminOverview = {
+  accounts: 14,
+  new_7d: 3,
+  active_today: 5,
+  active_7d: 9,
+  active_30d: 12,
+  visits_30d: daily.reduce((n, d) => n + d.visits, 0),
+  returning_30d: 8,
+  retention_cohort: 7,
+  retention_d7: 3,
+  chats: 61,
+  checkins: 41,
+  drafts: 214,
+  drafts_by_platform: { x: 92, linkedin: 70, telegram: 52 },
+  posted: 73,
+  drafts_7d: 122,
+  posted_7d: 38,
+  ai_calls_today: 318,
+  ai_failed_today: 12,
+  bot_failed_7d: 1,
+  admins: 2,
+  daily,
+}
+
+export const adminAudit: AuditEntry[] = [
+  {
+    id: 2,
+    admin_email: 'server command',
+    action: 'admin.grant',
+    target_user: '00000000-0000-4000-8000-000000000002',
+    target_email: 'tester@example.com',
+    target_exists: true,
+    details: { role: 'admin' },
+    created_at: new Date(today.getTime() - 3_600_000).toISOString(),
+  },
+  {
+    id: 1,
+    admin_email: 'server command',
+    action: 'admin.grant',
+    target_user: '00000000-0000-4000-8000-000000000001',
+    target_email: 'dev@voxlace.local',
+    target_exists: true,
+    details: { role: 'super' },
+    created_at: new Date(today.getTime() - 86_400_000).toISOString(),
+  },
+]
+
+export const adminSystem: SystemGroup[] = [
+  {
+    title: 'App',
+    checks: [
+      { label: 'Environment', ok: null, value: 'development', hint: 'APP_ENV' },
+      { label: 'Database answered in', ok: true, value: '14 ms', hint: null },
+    ],
+  },
+  {
+    title: 'AI',
+    checks: [
+      { label: 'Gemini key', ok: true, value: 'Set', hint: 'GEMINI_API_KEY' },
+      { label: 'Groq key (backup)', ok: null, value: 'Not set', hint: 'GROQ_API_KEY' },
+    ],
+  },
+]

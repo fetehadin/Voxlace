@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-ro
 import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
+import { recordVisitOnce } from '../api/admin'
 import { useThreads } from '../api/threads'
 import type { Notifications } from '../api/types'
 import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
@@ -52,6 +53,11 @@ export function AppShell() {
   useSendTimezoneOnce(me.data?.id, me.data?.timezone)
   // Old attachment files in this browser go: 30 days, or a day if never sent (FR-58).
   useEffect(() => void sweep().catch(() => {}), [])
+  // One visit per tab, so admins can count active people (FR-57).
+  const admitted = me.data?.admitted
+  useEffect(() => {
+    if (admitted) recordVisitOnce()
+  }, [admitted])
   const behind = usePageBehindProfile()
   const chatId = useChatId(behind?.pathname)
   const [goOpen, setGoOpen] = useState(false)
@@ -175,6 +181,11 @@ export function AppShell() {
               <li>
                 <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
               </li>
+              {me.data?.admin_role && (
+                <li>
+                  <NavItem to="/admin" icon="shield" label="Admin" collapsed={collapsed} />
+                </li>
+              )}
             </ul>
           </nav>
 
@@ -521,6 +532,7 @@ function ChatsGroup({ collapsed }: { collapsed: boolean }) {
  */
 function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () => void }) {
   const [open, setOpen] = useState(false)
+  const admin = Boolean(useMe().data?.admin_role)
   const where = useLocation()
   const page = where.pathname + where.search
   const last = useRef(page)
@@ -555,6 +567,12 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
           <Icon name="plus" className="size-[18px]" />
           New chat
         </NavLink>
+        {admin && (
+          <NavLink to="/admin" className={cn(navItem, 'mt-2')}>
+            <Icon name="shield" className="size-[18px] flex-none" />
+            Admin
+          </NavLink>
+        )}
         <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
         <ChatList bare />
         <button type="button" onClick={onSwitchTheme} className={cn(navItem, 'mt-auto')}>

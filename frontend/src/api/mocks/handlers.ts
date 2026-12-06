@@ -2,6 +2,7 @@
  * A fake backend for building screens before (or without) the API: VITE_USE_MOCKS=true.
  * Shapes match docs/API.md. Imports "learn" 120 posts per poll, so progress is visible.
  */
+import { adminAudit, adminOverview, adminSystem } from './admin'
 import type { Profile } from '../profile'
 import type { Upload } from '../uploads'
 import type {
@@ -317,6 +318,7 @@ let me = {
   admitted: true,
   privacy_accepted: true,
   timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  admin_role: 'super' as 'admin' | 'super' | null,
 }
 
 const json = (status: number, body: unknown) =>
@@ -375,6 +377,10 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
     return json(200, me)
   }
   if (path === '/me' && init?.method !== 'DELETE') return json(200, me)
+  if (path === '/me/visit') return new Response(null, { status: 204 })
+  if (path === '/admin/overview') return json(200, adminOverview)
+  if (path === '/admin/audit') return json(200, { entries: adminAudit, next_before: null })
+  if (path === '/admin/system') return json(200, { groups: adminSystem })
   if (path === '/me/reminders') {
     if (init?.method === 'PUT') reminders = JSON.parse(String(init.body)) as Reminders
     return json(200, reminders)

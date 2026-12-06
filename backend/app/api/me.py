@@ -25,7 +25,7 @@ from app.schemas import (
     WeekPlanOut,
     WeekPlanPlatformOut,
 )
-from app.services import account, notifications, strength, usage, week_plan
+from app.services import account, admin, notifications, strength, usage, week_plan
 from app.services.clock import valid_zone
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -33,8 +33,9 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 def _me(who: Identity) -> MeOut:
     admitted = admit_if_allowed(who)
-    accepted, timezone = False, "UTC"
+    accepted, timezone, role = False, "UTC", None
     if admitted:
+        role = admin.role_of(who.user_id)
         with user_session(who.user_id) as s:
             user = s.get(User, who.user_id)
             accepted, timezone = user.privacy_accepted_at is not None, user.timezone
@@ -44,12 +45,20 @@ def _me(who: Identity) -> MeOut:
         admitted=admitted,
         privacy_accepted=accepted,
         timezone=timezone,
+        admin_role=role,
     )
 
 
 @router.get("", response_model=MeOut)
 def get_me(who: Identity = Depends(identity)) -> MeOut:
     return _me(who)
+
+
+@router.post("/visit", status_code=204)
+def post_visit(user_id=Depends(current_user)) -> Response:
+    """FR-57: the app calls this once per browser tab, so admins can count active people."""
+    admin.record_visit(user_id)
+    return Response(status_code=204)
 
 
 @router.patch("", response_model=MeOut)

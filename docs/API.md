@@ -145,8 +145,10 @@ Login itself happens in the browser with Supabase; the API only verifies the tok
 Works for any valid token, admitted or not.
 
 ```json
-{ "id": "6f1c…", "email": "sam@example.com", "admitted": true, "privacy_accepted": false, "timezone": "UTC" }
+{ "id": "6f1c…", "email": "sam@example.com", "admitted": true, "privacy_accepted": false, "timezone": "UTC", "admin_role": null }
 ```
+
+`admin_role` is `"admin"`, `"super"` or `null` (FR-57): it shows the Admin page.
 
 ### `POST /me/invite`
 
@@ -648,6 +650,19 @@ Optional: off until `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` and `TELEGRAM_
 | `DELETE /telegram/channel` | | `204`. Forgets the channel (the bot stays an admin there until the user removes it). `404 not_connected` |
 | `POST /drafts/{id}/publish` | | `DraftDetail` with `status: "published"`: sends the text to the connected channel as plain text (with attachments: the files sent in the same request, posted with the text as the caption, FR-58), then marks it Posted (as `PATCH status: published` does, including learning from it). The draft row is locked while sending, so a second click can't post twice. Errors: `409 not_approved`, `409 already_published`, `409 over_limit`, `409 no_channel`, `409 cannot_post` (no "Post messages" right), `409 telegram_refused` (Telegram said no, e.g. the bot was removed; the draft stays approved), `409 attachment_missing` (a file wasn't sent or doesn't match: add it again on this device), `503 telegram_unavailable`, `400 not_telegram`, `404 telegram_off` |
 | `POST /webhooks/telegram` | a Telegram update | No login: checked with the `X-Telegram-Bot-Api-Secret-Token` header (constant-time; `401 bad_secret` without it). Always `200 {ok: true}` otherwise, so Telegram doesn't resend. Handles `message` (`/start <token>` pairs accounts; `/start`, `/connect`, `/help`) in private chats, and `my_chat_member` in channels (`administrator` → connect to whoever added the bot, matched by their Telegram id; `left`/`kicked` → disconnect). Register it once with `setWebhook`, `allowed_updates=["message","my_chat_member"]` |
+
+## Admin (FR-57, ADR 0006)
+
+Admins only. For anyone else every `/admin/*` route answers `404 not_found`, as if it didn't exist. The database checks the role again inside each admin function, so a missing check in the API still can't leak anything. Counts only: no route here returns anyone's posts, check-ins or prompts. Days are UTC days.
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `POST /me/visit` | | `204`. Any logged-in user: one more visit today in `usage_daily` (capped at 500 a day). The app calls it once per browser tab |
+| `GET /admin/overview` | | `{accounts, new_7d, active_today, active_7d, active_30d, visits_30d, returning_30d, retention_cohort, retention_d7, chats, checkins, drafts, drafts_by_platform: {x, linkedin, telegram}, posted, drafts_7d, posted_7d, ai_calls_today, ai_failed_today, bot_failed_7d, admins, daily: [{day, people, visits, signups}] × 30}`. `retention_cohort`: accounts made 8–37 days ago; `retention_d7`: those of them who used Voxlace 7–13 days after joining. `drafts` and the 7-day numbers leave out guest drafts |
+| `GET /admin/audit?before=&target=&limit=100` | | `{entries: [{id, admin_email, action, target_user, target_email, target_exists, details, created_at}], next_before}`, newest first; pass `next_before` as `before` for the next page (`null` at the end). Actions so far: `admin.grant` (`details.role`), `admin.revoke`. A line made on the server says `admin_email: "server command"` |
+| `GET /admin/system` | | `{groups: [{title, checks: [{label, ok, value, hint}]}]}`. `ok`: `true` fine, `false` needs attention, `null` just how it's set up. A secret's `value` is only `"Set"` or `"Not set"`; `hint` names the setting |
+
+The first super admin is made on the server: `python -m app.dev make-admin you@example.com --super` (the account must have signed in once). `--remove` takes admin access away.
 
 ## Later phases (shape to be agreed at the start of each phase)
 

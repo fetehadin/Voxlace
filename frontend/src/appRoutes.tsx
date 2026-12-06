@@ -1,4 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router'
+import { AdminLayout } from './pages/Admin/AdminLayout'
+import { AuditTab } from './pages/Admin/AuditTab'
+import { OverviewTab } from './pages/Admin/OverviewTab'
+import { SystemTab } from './pages/Admin/SystemTab'
 import { CalendarPage } from './pages/Calendar/CalendarPage'
 import { ChatsPage } from './pages/Chats/ChatsPage'
 import { CheckinsPage } from './pages/Checkins/CheckinsPage'
@@ -33,6 +37,15 @@ export const appPages: RouteObject[] = [
   { path: '/voice', element: <Navigate to={PROFILE} replace /> },
   { path: '/status', element: <StatusPage /> },
   { path: '/github/callback', element: <GitHubCallbackPage /> },
+  {
+    path: '/admin',
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <OverviewTab /> },
+      { path: 'audit', element: <AuditTab /> },
+      { path: 'system', element: <SystemTab /> },
+    ],
+  },
 ]
 
 /** The same pages without Profile: what can sit behind it. */
