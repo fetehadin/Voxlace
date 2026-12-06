@@ -10,8 +10,8 @@ import type { Platform } from '../../api/types'
 import { type Command, Composer } from '../../components/Composer'
 import { Icon } from '../../components/Icon'
 import { PlatformMark } from '../../components/PlatformMark'
-import { DropdownMenuItem, DropdownMenuSeparator } from '../../components/ui/dropdown-menu'
-import { holdForThread, release } from '../../lib/attachments'
+import { DropdownMenuItem } from '../../components/ui/dropdown-menu'
+import { holdForThread } from '../../lib/attachments'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { starterLabel, startersFor } from '../../lib/starters'
@@ -27,8 +27,9 @@ const BOX = 'new-chat-box'
 
 /**
  * A new chat, and the first run (DESIGN.md §4.1, §4.5, FR-6, FR-46): "Every day has a story." Enter writes drafts for
- * the platforms picked in the box, straight away; with no app picked, "Save note" only saves
- * it (also Options → "Save as a check-in" on wide screens). A failure keeps the text exactly where it was (NFR-4).
+ * the platforms picked in the box, straight away. A chat always writes drafts (owner, 6 Dec 2026):
+ * with no app picked the button waits ("Pick an app"). A failure keeps the text exactly where it
+ * was (NFR-4).
  */
 export function NewChatPage() {
   // The welcome's last step may hand over a suggested first topic.
@@ -50,20 +51,21 @@ export function NewChatPage() {
   const fade = useScrollFade<HTMLDivElement>()
   const firstTime = threads !== undefined && threads.length === 0
 
-  function start(write: Platform[] | null) {
-    if (empty || create.isPending) return
-    if (write) savePlatforms(write)
+  function start(write: Platform[]) {
+    if (empty || !write.length || create.isPending) return
+    savePlatforms(write)
     create.mutate(
       { text: text.trim(), day: dateIn(new Date(), zone) },
       // The chat writes the drafts as it opens: no second "which platforms?" step. Picked
       // files wait under the chat until its drafts arrive (FR-58).
       {
         onSuccess: async (t) => {
-          const ids = files.picked.map((f) => f.meta.id)
-          if (write) await holdForThread(t.id, ids)
-          else await release(ids) // saved as a check-in: no draft to carry them
+          await holdForThread(
+            t.id,
+            files.picked.map((f) => f.meta.id),
+          )
           files.clear()
-          navigate(`/chat/${t.id}`, { state: write ? { write } : null })
+          navigate(`/chat/${t.id}`, { state: { write } })
         },
       },
     )
@@ -88,7 +90,6 @@ export function NewChatPage() {
       run: () => setPlatforms([p]),
     })),
     { name: 'all', hint: 'Write for every platform', run: () => setPlatforms([...PLATFORMS]) },
-    { name: 'save', hint: 'Save as a check-in, no drafts', run: () => start(null) },
   ]
 
   // Used once: drop it from history, so Back or a reload doesn't suggest it again.
@@ -96,15 +97,14 @@ export function NewChatPage() {
     if (handed) navigate(location.pathname, { replace: true, state: null })
   }, [handed, location.pathname, navigate])
 
-  // No app picked: the button saves the note as a check-in, with no drafts (owner, 6 Dec 2026;
-  // it replaces Options → "Save as a check-in" on phones).
+  // No app picked: nothing to write for, so the button waits (owner, 6 Dec 2026).
   const noApps = platforms.length === 0
   const sendLabel =
     platforms.length === 1
       ? `Write a ${LABEL[platforms[0]]} draft`
       : platforms.length > 1
         ? `Write ${platforms.length} drafts`
-        : 'Save note'
+        : 'Pick an app'
 
   const heading = (
     <>
@@ -126,8 +126,8 @@ export function NewChatPage() {
         id={BOX}
         value={text}
         onChange={setText}
-        onSubmit={() => start(noApps ? null : platforms)}
-        canSubmit={!empty}
+        onSubmit={() => start(platforms)}
+        canSubmit={!empty && !noApps}
         busy={create.isPending}
         placeholder={wide ? 'Tell Voxlace what happened today…' : 'What happened today?'}
         sendLabel={sendLabel}
@@ -153,19 +153,12 @@ export function NewChatPage() {
         rows={2}
         // The logos already say who it's for, and the tooltips give the keys (product owner,
         // 3 Dec 2026): the line under the box only speaks up when no platform is picked.
-        footer={noApps ? 'No app picked: your note is saved for later, with no drafts.' : undefined}
-        // Phones keep the box bare: no Options (owner, 6 Dec 2026). Past check-ins is in the
-        // ☰ menu and each app's voice in Profile.
+        footer={noApps ? 'Pick X, LinkedIn or Telegram to write drafts for.' : undefined}
+        // Phones keep the box bare: no Options (owner, 6 Dec 2026); each app's voice is in
+        // Profile.
         options={
           wide && (
             <>
-              <DropdownMenuItem disabled={empty} onSelect={() => start(null)}>
-                Save as a check-in, no drafts
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => navigate('/checkins')}>
-                Past check-ins
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
               {/* Each platform's voice and tone live in Profile → Voice & posts (FR-5, FR-26). */}
               {PLATFORMS.map((p) => (
                 <DropdownMenuItem
@@ -223,7 +216,7 @@ export function NewChatPage() {
 
   // Phones (owner, 6 Dec 2026): the heading in the middle, the box at the bottom where the
   // thumb is, one row of idea buttons you swipe sideways just above it. No recent drafts and
-  // no Options; your chats and Past check-ins are in the ☰ menu.
+  // no Options; your chats are in the ☰ menu.
   if (!wide)
     return (
       <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col px-3 pb-3">

@@ -5,7 +5,7 @@ Voxlace learns how a person writes from their own posts and drafts new posts for
 ## What the user brings
 
 **Check-in**:
-Something the user did or learned, with its date, typed by them or arriving from their GitHub activity; drafts are written from it now or it is kept for later.
+Something the user did or learned, with its date, typed by them or arriving from their GitHub activity. A typed check-in always starts a chat that writes drafts; a GitHub one can wait as a suggestion until the user picks platforms.
 _Avoid_: Topic, idea, prompt, note
 
 **Fact**:
