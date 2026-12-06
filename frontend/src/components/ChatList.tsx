@@ -15,6 +15,7 @@ import { formatEdited } from '../lib/time'
 import { iconButtonSm } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { ConfirmDialog } from './ConfirmDialog'
+import { FadeName } from './FadeName'
 import { Icon } from './Icon'
 import { PlatformMark } from './PlatformMark'
 import {
@@ -31,9 +32,9 @@ export const RECENT_CHATS = 5
 
 /**
  * The sidebar's Chats list (FR-46, FR-55; DESIGN.md §2, 6 Dec 2026): the five most recent
- * chats, pinned first, then newest first, so a chat you just started shows up at once. Rows
- * are names only, with no "⋯": a chat's actions live on its title at the top of the chat.
- * All chats and the archived ones are on the Chats page.
+ * chats, pinned first, then newest first, so a chat you just started shows up at once. Each
+ * row has a "⋯" with the chat's actions, like the chat's title at the top of the chat. All
+ * chats and the archived ones are on the Chats page.
  */
 /** `bare`: no indent under a heading (the phone's ☰ menu). */
 export function ChatList({ id, bare = false }: { id?: string; bare?: boolean }) {
@@ -77,28 +78,61 @@ export function ChatList({ id, bare = false }: { id?: string; bare?: boolean }) 
   )
 }
 
-/** One sidebar chat: just its name (and a pin if pinned). The full name shows on hover. */
+/**
+ * One sidebar chat (owner, 6 Dec 2026): its name, fading out if it's long, and a "⋯" with the
+ * chat's actions. With a mouse the ⋯ shows on hover, on the open chat and while its menu is
+ * open; on touch screens it is always there. The full name shows on hover.
+ */
 function SidebarChat({ chat }: { chat: ThreadRow }) {
+  const update = useUpdateThread()
+  const [renaming, setRenaming] = useState(false)
+
+  if (renaming)
+    return (
+      <li className="py-0.5">
+        <RenameField
+          initial={chat.title}
+          onDone={(name) => {
+            setRenaming(false)
+            if (name && name !== chat.title) update.mutate({ id: chat.id, title: name })
+          }}
+        />
+      </li>
+    )
+
   return (
-    <li>
+    <li className="group/chat relative">
       <Tooltip content={chat.title} side="right">
         <span className="block min-w-0">
           <NavLink
             to={`/chat/${chat.id}`}
             className={({ isActive }) =>
               cn(
-                'flex min-h-9 items-center gap-1.5 rounded-control px-2.5 py-2 text-sm transition-colors duration-(--duration) ease-(--ease)',
-                isActive ? 'bg-sunken font-semibold' : 'hover:bg-sunken',
+                'flex min-h-9 items-center gap-1.5 rounded-control py-2 pl-2.5 text-sm transition-colors duration-(--duration) ease-(--ease)',
+                // Room for the ⋯ whenever it shows, so the name fades before it.
+                'pr-2.5 group-focus-within/chat:pr-10 group-hover/chat:pr-10 [@media(hover:none)]:pr-10',
+                isActive ? 'bg-sunken pr-10 font-semibold' : 'hover:bg-sunken',
               )
             }
           >
             {chat.pinned && (
               <Icon name="pin" className="size-3.5 flex-none text-muted" aria-label="Pinned" />
             )}
-            <span className="truncate">{chat.title}</span>
+            <FadeName className="flex-1">{chat.title}</FadeName>
           </NavLink>
         </span>
       </Tooltip>
+      <ChatMenu chat={chat} onRename={() => setRenaming(true)} align="end" side="bottom">
+        <DropdownMenuTrigger
+          aria-label={`More for ${chat.title}`}
+          className={cn(
+            iconButtonSm,
+            'absolute top-1/2 right-0.5 -translate-y-1/2 text-ink opacity-0 focus-visible:opacity-100 group-hover/chat:opacity-100 group-has-[[aria-current=page]]/chat:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100',
+          )}
+        >
+          <Icon name="more" className="size-4 [stroke-width:3]" />
+        </DropdownMenuTrigger>
+      </ChatMenu>
     </li>
   )
 }
@@ -136,7 +170,7 @@ export function ChatRow({ chat }: { chat: ThreadRow }) {
           <Icon name="pin" className="size-3.5 flex-none text-muted" aria-label="Pinned" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-md">{chat.title}</span>
+          <FadeName className="block text-md">{chat.title}</FadeName>
           <span className="mt-0.5 flex items-center gap-2 text-xs font-normal text-muted">
             {chat.platforms.map((p) => (
               <PlatformMark key={p} platform={p} className="size-3.5" />
@@ -152,7 +186,7 @@ export function ChatRow({ chat }: { chat: ThreadRow }) {
           // Ink, not muted: the dots must be easy to see (owner, 6 Dec 2026).
           className={cn(iconButtonSm, 'absolute top-1/2 right-2 -translate-y-1/2 text-ink')}
         >
-          <Icon name="more" className="size-4" />
+          <Icon name="more" className="size-4 [stroke-width:3]" />
         </DropdownMenuTrigger>
       </ChatMenu>
     </li>
@@ -200,7 +234,7 @@ export function ChatTitleMenu({ chatId, className }: { chatId: string; className
         {chat.pinned && !chat.archived && (
           <Icon name="pin" className="size-3.5 flex-none text-muted" aria-label="Pinned" />
         )}
-        <span className="truncate">{title}</span>
+        <FadeName>{title}</FadeName>
         <Icon name="chevron-down" className="size-4 flex-none" />
       </DropdownMenuTrigger>
     </ChatMenu>
@@ -218,7 +252,7 @@ function fromThread(t: { id: string; title: string; updated_at: string }): Threa
   }
 }
 
-/** The chat actions, shared by the Chats page's "⋯" and the chat's title. */
+/** The chat actions, shared by the sidebar's and Chats page's "⋯" and the chat's title. */
 function ChatMenu({
   chat,
   onRename,

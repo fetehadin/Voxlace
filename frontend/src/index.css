@@ -345,3 +345,9 @@ html {
     animation: home-approve 0.5s var(--ease) var(--at, 0s) both;
   }
 }
+
+/* A name too long for its row fades out before the row's end, with no "…" (FadeName). */
+.fade-name[data-cut] {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);
+}
