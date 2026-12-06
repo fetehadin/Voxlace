@@ -61,13 +61,13 @@ const menuFor = async (title: string) => {
   return screen.findByRole('menu')
 }
 
-test('the sidebar shows the five latest chats by name, with no menu on them', async () => {
+test('the sidebar shows the five latest chats, each with its menu', async () => {
   items = Array.from({ length: 7 }, (_, i) => chat(`t${i}`, `Chat ${i}`))
   renderList()
   expect(await screen.findByRole('link', { name: 'Chat 0' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Chat 4' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Chat 5' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /More for/ })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /More for/ })).toHaveLength(5)
   expect(screen.getByRole('link', { name: 'All chats' })).toHaveAttribute('href', '/chats')
 })
 
@@ -135,4 +135,14 @@ test('delete asks first and says scheduled drafts stay', async () => {
   expect(calls()).not.toContain('DELETE /threads/t2')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete chat' }))
   expect(calls()).toContain('DELETE /threads/t2')
+})
+
+test("a sidebar chat's menu renames it in place", async () => {
+  renderList()
+  await userEvent.click(await screen.findByRole('button', { name: 'More for Importer week' }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }))
+  const field = screen.getByRole('textbox', { name: 'Chat name' })
+  await userEvent.clear(field)
+  await userEvent.type(field, 'Importer done{Enter}')
+  expect(sent('PATCH /threads/t2')).toEqual([{ title: 'Importer done' }])
 })
