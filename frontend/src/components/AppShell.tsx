@@ -516,7 +516,7 @@ function ChatsGroup({ collapsed }: { collapsed: boolean }) {
 
 /**
  * The phone's ☰ (DESIGN.md §2, owner, 6 Dec 2026): phones have no sidebar, so this slides in
- * from the left with New chat, your five latest chats, All chats, Past check-ins and the theme.
+ * from the left with New chat, your five latest chats, All chats and the theme.
  * It closes when you go somewhere.
  */
 function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () => void }) {
@@ -557,10 +557,6 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
         </NavLink>
         <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
         <ChatList bare />
-        <NavLink to="/checkins" className={cn(navItem, 'mt-3')}>
-          <Icon name="clock" className="size-[18px] flex-none" />
-          Past check-ins
-        </NavLink>
         <button type="button" onClick={onSwitchTheme} className={cn(navItem, 'mt-auto')}>
           <Icon name={THEME_ICON[theme]} className="size-[18px] flex-none" />
           {theme === 'light' ? 'Dark mode' : 'Light mode'}

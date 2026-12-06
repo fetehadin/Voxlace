@@ -243,7 +243,9 @@ export function ItemDetails({
   const time = timeFormat.format(new Date(draft.scheduled_for!))
   const error = patch.error
   const quiet =
-    'inline-flex min-h-9 items-center rounded-full border border-edge px-3 text-sm hover:bg-sunken disabled:opacity-50'
+    'inline-flex min-h-9 items-center rounded-full border border-edge px-3 text-sm transition-[background-color,scale] duration-(--duration) ease-(--ease) hover:bg-sunken active:scale-[0.97] disabled:opacity-50'
+  const textButton =
+    'inline-flex min-h-9 items-center rounded-full px-2.5 text-sm text-muted transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken hover:text-ink disabled:opacity-50'
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -325,30 +327,32 @@ export function ItemDetails({
                 Change time
               </button>
             )}
-            <Link to={`/drafts/${draft.id}`} className={quiet}>
+            {state !== 'posted' && (
+              <button
+                type="button"
+                disabled={patch.isPending}
+                onClick={() => patch.mutate({ id: draft.id, status: 'published' })}
+                className={quiet}
+              >
+                Posted
+              </button>
+            )}
+            {/* The rarer actions are text buttons, so a narrow card wraps into one clear row of
+                actions and a quiet row under it, not a lone button on the right (6 Dec 2026). */}
+            <Link to={`/drafts/${draft.id}`} className={textButton} data-button>
               Edit
             </Link>
             {state !== 'posted' && (
-              <>
-                <button
-                  type="button"
-                  disabled={patch.isPending}
-                  onClick={() =>
-                    patch.mutate({ id: draft.id, status: 'draft' }, { onSuccess: () => onDone?.() })
-                  }
-                  className={quiet}
-                >
-                  Back to drafts
-                </button>
-                <button
-                  type="button"
-                  disabled={patch.isPending}
-                  onClick={() => patch.mutate({ id: draft.id, status: 'published' })}
-                  className={cn(quiet, 'ml-auto')}
-                >
-                  Posted
-                </button>
-              </>
+              <button
+                type="button"
+                disabled={patch.isPending}
+                onClick={() =>
+                  patch.mutate({ id: draft.id, status: 'draft' }, { onSuccess: () => onDone?.() })
+                }
+                className={textButton}
+              >
+                Back to drafts
+              </button>
             )}
           </div>
         </>

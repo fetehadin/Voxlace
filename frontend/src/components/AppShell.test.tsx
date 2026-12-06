@@ -196,12 +196,12 @@ test('the bell counts unread only and stays while something needs you', async ()
   ).toBeInTheDocument()
 })
 
-test("the phone's ☰ opens New chat, your chats, Past check-ins and the theme, and closes when you go", async () => {
+test("the phone's ☰ opens New chat, your chats and the theme, and closes when you go", async () => {
   renderShell()
   await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
   const menu = within(await screen.findByRole('dialog', { name: 'Menu' }))
   expect(menu.getByRole('link', { name: 'New chat' })).toHaveAttribute('href', '/')
-  expect(menu.getByRole('link', { name: 'Past check-ins' })).toHaveAttribute('href', '/checkins')
+  expect(menu.queryByRole('link', { name: 'Past check-ins' })).not.toBeInTheDocument()
   expect(menu.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
   await userEvent.click(await menu.findByRole('link', { name: 'Finished the importer' }))
   expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()

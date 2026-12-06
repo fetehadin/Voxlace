@@ -32,7 +32,10 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn('fixed inset-0 z-50 bg-scrim', className)}
+      className={cn(
+        'fixed inset-0 z-50 bg-scrim data-[state=open]:animate-[sheet-fade-in_var(--duration-reveal)_var(--ease)]',
+        className,
+      )}
       {...props}
     />
   )
@@ -52,7 +55,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-panel border border-line bg-surface p-6 shadow-float outline-none sm:max-w-lg',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-panel border border-line bg-surface p-6 shadow-float outline-none sm:max-w-lg data-[state=open]:animate-[pop-in_var(--duration-reveal)_var(--ease)]',
           className,
         )}
         {...props}
