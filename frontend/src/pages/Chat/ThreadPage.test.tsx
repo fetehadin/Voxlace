@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, vi } from 'vitest'
+import { ApiError } from '../../api/client'
 import type { DraftRow, Thread } from '../../api/types'
 import { detail, row } from '../../test/drafts'
 import { calls, routeApi, sent, type Handler } from '../../test/fakeApi'
@@ -183,17 +184,27 @@ test('asking the AI to change an approved post moves it back to drafts first (ru
   thread = makeThread([
     row({ id: 'd1', platform: 'x', status: 'approved', scheduled_for: tomorrow }),
   ])
-  routeApi({ ...base(), 'PATCH /drafts/:id': () => detail({ id: 'd1', status: 'draft' }) })
+  let status = 'approved'
+  routeApi({
+    ...base(),
+    // A question would be answered; a change to an approved post comes back refused.
+    'POST /drafts/:id/revise': () => {
+      if (status === 'approved') throw new ApiError(409, 'not_editable', 'Move it back first.')
+      return detail({ id: 'd1' })
+    },
+    'PATCH /drafts/:id': () => {
+      status = 'draft'
+      return detail({ id: 'd1', status: 'draft' })
+    },
+  })
   renderThread()
   const box = await screen.findByLabelText('Tell it what to change in the X draft')
   await userEvent.type(box, 'Shorter{Enter}')
   expect(await screen.findByText(/Changing it moves it back to drafts/)).toBeInTheDocument()
-  expect(sent('POST /drafts/d1/revise')).toHaveLength(0)
+  expect(screen.queryByText(/Move it back first/)).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Move to drafts and change it' }))
   await vi.waitFor(() => expect(sent('PATCH /drafts/d1')).toEqual([{ status: 'draft' }]))
-  await vi.waitFor(() =>
-    expect(sent('POST /drafts/d1/revise')).toEqual([{ instruction: 'Shorter' }]),
-  )
+  await vi.waitFor(() => expect(sent('POST /drafts/d1/revise')).toHaveLength(2))
 })
 
 test('edited after approving: one tap approves it again for the time it had', async () => {

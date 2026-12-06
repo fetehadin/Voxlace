@@ -117,6 +117,32 @@ def test_a_version_for_another_platform_is_a_new_draft_in_the_same_thread(api, a
     assert same.status_code == 400
 
 
+def test_typing_a_platform_version_in_the_chat_makes_that_draft(api, ai):
+    upload(api)
+    upload(api, name="linkedin/Shares.csv", platform="linkedin")
+    t = start(api)
+    source = generate(api, t["id"], ["telegram"])["drafts"][0]
+    ai.replies.append("NEW: linkedin")
+    r = api.post(f"{API}/drafts/{source['id']}/revise", json={"instruction": "a LinkedIn one too"})
+    assert r.status_code == 200, r.text
+    thread = api.get(f"{API}/threads/{t['id']}").json()
+    assert [d["platform"] for d in thread["drafts"]] == ["telegram", "linkedin"]
+    # The person's own words stay in the chat, then the new draft's card.
+    assert thread["messages"][-2]["text"] == "a LinkedIn one too"
+    assert thread["messages"][-1]["card"]["number"] == 1
+    assert len(r.json()["versions"]) == 1  # the source draft is untouched
+
+
+def test_asking_for_the_same_platform_says_so_and_changes_nothing(api, ai):
+    upload(api)
+    t = start(api)
+    source = generate(api, t["id"], ["telegram"])["drafts"][0]
+    ai.replies.append("NEW: telegram")
+    d = api.post(f"{API}/drafts/{source['id']}/revise", json={"instruction": "telegram one"}).json()
+    assert len(d["versions"]) == 1
+    assert d["messages"][-1]["text"] == "This is the Telegram draft. Tell me what to change."
+
+
 def test_threads_are_listed_newest_first_with_their_platforms(api, ai):
     upload(api)
     first = start(api, "Finished the Telegram importer")
