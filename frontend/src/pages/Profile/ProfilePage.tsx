@@ -10,6 +10,7 @@ import { useMedia } from '../../lib/useMedia'
 import { cn } from '../../lib/utils'
 import { AboutYou } from './AboutYou'
 import { Connections } from './Connections'
+import { FixAfterEdit } from './FixAfterEdit'
 import { IdeaStarters } from './IdeaStarters'
 import { AccountSettings } from './AccountSettings'
 import { StrengthCard } from './StrengthCard'
@@ -199,6 +200,7 @@ export function ProfilePage() {
                 <YourPosts />
               </div>
               <IdeaStarters />
+              <FixAfterEdit />
             </TabsContent>
 
             <TabsContent value="connections">

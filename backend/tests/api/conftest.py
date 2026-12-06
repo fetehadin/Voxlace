@@ -39,6 +39,8 @@ class FakeAI:
     def generate(self, prompt, purpose="draft", temperature=0.9):
         if self.fail_generate:
             raise AIUnavailable("all models failed")
+        if purpose == "proofread":  # a hand edit's mistake check: nothing to fix by default
+            return GenerationResult("NO MISTAKES", "gemini-flash-latest", "google", "v")
         return GenerationResult(
             "Shipped it 🚀\n@sam", "gemini-flash-latest", "google", "gemini-3.8-flash"
         )

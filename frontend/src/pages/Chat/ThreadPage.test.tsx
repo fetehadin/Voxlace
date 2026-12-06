@@ -502,3 +502,15 @@ describe('a check-in too thin to write from (FR-59)', () => {
     expect(sent('POST /threads/t1/generate').at(-1)).toEqual({ platforms: ['x'], anyway: true })
   })
 })
+
+test('a hand edit with fixed mistakes says how many, shows them, and can be undone', async () => {
+  const fixed = { ...card(2, 'I shipped the importer'), typed_text: 'I shiped teh importer' }
+  thread.messages[3] = { ...thread.messages[3], card: { ...fixed, fix: 'fixed' as const } }
+  routeApi({ ...base(), 'POST /drafts/:id/versions/:v/undo-fixes': () => detail({ id: 'd1' }) })
+  renderThread()
+  expect(await screen.findByText(/Fixed 2 mistakes$/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Show changes' }))
+  expect(screen.getByText('shiped', { selector: 'del' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Undo fixes' }))
+  await vi.waitFor(() => expect(calls()).toContain('POST /drafts/d1/versions/v2/undo-fixes'))
+})

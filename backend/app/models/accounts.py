@@ -83,6 +83,8 @@ class Profile(CreatedAt, Base):
     )  # fmt: skip
     custom_starters: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     idea_sources: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # "Fix mistakes after I edit" (6 Dec 2026): on by default.
+    fix_after_edit: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
     # The hours they can post on their own clock; every hand-off needs them awake (FR-45).
     post_window_start: Mapped[time] = mapped_column(Time, server_default="08:00")
     post_window_end: Mapped[time] = mapped_column(Time, server_default="22:00")

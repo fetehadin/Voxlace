@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { DraftFiles } from '../../components/DraftFiles'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed, StatusPill } from '../../components/StatusPill'
-import { usePatchAnyDraft, useRestoreVersion } from '../../api/drafts'
+import { usePatchAnyDraft, useRestoreVersion, useUndoFixes } from '../../api/drafts'
+import { useProfile } from '../../api/profile'
+import { fixCount, wordDiff } from '../../lib/wordDiff'
 import { useMe, useZone } from '../../api/me'
 import { useTelegram } from '../../api/telegram'
 import { useConvertDraft, useScheduleDraft } from '../../api/threads'
@@ -138,6 +140,8 @@ export function DraftCard({
   // (API.md, 6 Dec 2026): only approved text goes out. AI changes and Undo: drafts only.
   const editable = draft.status === 'draft' || draft.status === 'approved'
   const revisable = draft.status === 'draft'
+  // Save edit fixes spelling, grammar and spacing when the Profile toggle is on (6 Dec 2026).
+  const checks = useProfile().data?.fix_after_edit ?? true
   const [copied, setCopied] = useState(false)
   async function copy() {
     if (!(await copyText(card.text))) return
@@ -305,7 +309,7 @@ export function DraftCard({
               disabled={patch.isPending || !edited.trim() || edited === card.text}
               className={primary}
             >
-              Save edit
+              {patch.isPending ? (checks ? 'Checking for mistakes…' : 'Saving…') : 'Save edit'}
             </button>
           </div>
           {draft.status === 'approved' && (
@@ -330,6 +334,8 @@ export function DraftCard({
           {reveal.text}
         </p>
       )}
+
+      {mode === 'read' && <FixNote card={card} draft={draft} editable={editable} />}
 
       <DraftFiles draft={draft} />
 
@@ -639,4 +645,81 @@ function BotWillPost({ draft }: { draft: DraftRow }) {
   return (
     <p className="mt-2 text-sm text-muted">The bot posts it to {channel.title} at that time.</p>
   )
+}
+
+/**
+ * What the mistake check after your edit did (6 Dec 2026): "Fixed 2 mistakes" with Show
+ * changes and Undo fixes (your exact words, same version), or why it couldn't check.
+ */
+function FixNote({
+  card,
+  draft,
+  editable,
+}: {
+  card: ThreadCard
+  draft: DraftRow
+  editable: boolean
+}) {
+  const [show, setShow] = useState(false)
+  const undo = useUndoFixes(draft.id)
+  if (card.fix === 'fixed' && card.typed_text) {
+    const pieces = wordDiff(card.typed_text, card.text)
+    const n = fixCount(pieces)
+    return (
+      <div className="mt-3 text-sm text-muted">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>
+            Edited by you · Fixed {n} {n === 1 ? 'mistake' : 'mistakes'}
+          </span>
+          <button
+            type="button"
+            aria-expanded={show}
+            onClick={() => setShow(!show)}
+            className="underline underline-offset-4 hover:text-ink"
+          >
+            {show ? 'Hide changes' : 'Show changes'}
+          </button>
+          {editable && (
+            <button
+              type="button"
+              disabled={undo.isPending}
+              onClick={() => undo.mutate(card.version_id)}
+              className="underline underline-offset-4 hover:text-ink"
+            >
+              Undo fixes
+            </button>
+          )}
+        </p>
+        {show && (
+          <p className="mt-2 rounded-control bg-sunken p-3 leading-writing whitespace-pre-wrap text-ink">
+            {pieces.map((p, i) =>
+              p.kind === 'same' ? (
+                <span key={i}>{p.text}</span>
+              ) : p.kind === 'removed' ? (
+                <del key={i} className="text-danger">
+                  <span className="sr-only">removed: </span>
+                  {p.text}
+                </del>
+              ) : (
+                <ins key={i} className="font-semibold no-underline">
+                  <span className="sr-only">added: </span>
+                  {p.text}
+                </ins>
+              ),
+            )}
+          </p>
+        )}
+        {undo.error && <ErrorNote className="mt-1">{undo.error.message}</ErrorNote>}
+      </div>
+    )
+  }
+  const note =
+    card.fix === 'clean'
+      ? 'Edited by you · No mistakes found'
+      : card.fix === 'limit'
+        ? "Couldn't check for mistakes: daily limit reached."
+        : card.fix === 'busy'
+          ? "Couldn't check for mistakes right now. Your words are saved as you wrote them."
+          : null
+  return note ? <p className="mt-3 text-sm text-muted">{note}</p> : null
 }

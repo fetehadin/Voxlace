@@ -156,6 +156,10 @@ class DraftVersion(CreatedAt, Base):
     text: Mapped[str] = mapped_column(Text)
     instruction: Mapped[str | None] = mapped_column(Text)  # e.g. "shorter"; NULL for the first
     model: Mapped[str | None] = mapped_column(String(64))  # the model version that wrote it
+    # Fix mistakes after a hand edit: the exact typed words when the text was corrected, and
+    # what the check did (fixed, clean, kept, limit, busy). NULL when no check ran.
+    typed_text: Mapped[str | None] = mapped_column(Text)
+    fix: Mapped[str | None] = mapped_column(String(16))
 
 
 class PromptLog(CreatedAt, Base):

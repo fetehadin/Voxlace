@@ -370,7 +370,7 @@ A row plus the editor's data: `topic`, `checkin_id`, `versions` (`[{"id", "numbe
 
 `{"text"?, "status"?, "scheduled_for"?}`, any subset. Returns `GET /drafts/{id}`'s shape. The rules:
 
-- `text`: a hand edit becomes a new version (no change, no version). Allowed while `status` is `draft` or `approved`; an edited approved post goes back to `draft` and keeps its `scheduled_for`, so the app can offer to approve it again for that time (only approved text goes out, rule 4; 6 Dec 2026, replacing the 28 Nov rule). The bot, the calendar and due/missed reminders only act on approved posts. `published` or `discarded` → `409 not_editable`.
+- `text`: a hand edit becomes a new version (no change, no version). Allowed while `status` is `draft` or `approved`; an edited approved post goes back to `draft` and keeps its `scheduled_for`, so the app can offer to approve it again for that time (only approved text goes out, rule 4; 6 Dec 2026, replacing the 28 Nov rule). The bot, the calendar and due/missed reminders only act on approved posts. `published` or `discarded` → `409 not_editable`. **Fix mistakes (6 Dec 2026):** when the profile's `fix_after_edit` is on (the default), the text first goes through one small AI call (purpose `proofread`, counted in the daily limit, prompt logged) that may fix only spelling, grammar, punctuation and spacing. The new version stores the corrected text, with `typed_text` (the words as sent) and `fix: "fixed"`; a fix that changes a hashtag, @mention, link, number or line break, or keeps less than 85% of the text, is dropped (`fix: "kept"`, the words as typed). Otherwise `fix` is `"clean"` (nothing to fix), `"limit"` (daily limit: saved as typed) or `"busy"` (AI down: saved as typed); `null` when no check ran. Versions in `DraftDetail` and cards in a thread carry `typed_text` and `fix`.
 - `status: "approved"`: refused while the text is over the limit → `409 over_limit` ("Cut N characters…").
 - `status: "draft"` or `"discarded"`: also takes it off the calendar (`scheduled_for` → null).
 - `status: "published"` (the calendar's **Posted** button): only from `approved` → else `409 not_approved`; sets `published_at`. Final: any later status change → `409 already_published`.
@@ -403,6 +403,10 @@ Approve and put on the calendar in one step (FR-45). `{"day": "2026-10-26", "at"
 ### `POST /drafts/{id}/versions/{version_id}/restore`
 
 Copies an earlier version as the newest one ("Restored v2"). Only while `draft`.
+
+### `POST /drafts/{id}/versions/{version_id}/undo-fixes`
+
+"Undo fixes" (6 Dec 2026): the newest version goes back to its `typed_text`; it stays the same version (`fix: "undone"`), nothing is added to the chat. Only the newest version (`409 not_newest`), only one with fixes (`409 nothing_to_undo`), only while `draft` or `approved` (`409 not_editable`).
 
 ---
 
@@ -602,7 +606,7 @@ Errors: `400 bad_audio` (not a recording we read), `400 empty_audio`, `413 too_l
 | `GET /ideas/starters` | | `{chips: [{key, label}], options: [{key, label}]}`: `chips` are the user's under the box (their 4 built-ins, then up to 2 of their own as `custom:0`, `custom:1`); `options` are all 8 built-ins (`quote`, `fact`, `resource`, `tip`, `myth`, `book`, `tool`, `question`) |
 | `POST /ideas` | `{starter: "quote", platforms: ["x"]}` | `201` a new thread titled e.g. "Quote, with my take" (no check-in), one idea draft per platform, then an assistant message: "I wrote your take for you. Edit it so it sounds like you." plus what to check, and "I removed a link that didn't open: …" when one was removed. A platform that failed is in `failures`. `400 unknown_starter`; `429 daily_limit` |
 
-`PUT /profile` also takes `idea_starters` (1–4 of the built-in keys, else `422`) and `custom_starters` (0–2 strings of 1–120 characters); `GET /profile` returns both. `POST /guest/drafts` takes `starter: "quote" | "fact"` instead of a `topic` (a life quote or a general fact); one of the two is required (`422`).
+`PUT /profile` also takes `fix_after_edit` (boolean, default `true`: Save edit fixes mistakes, 6 Dec 2026), `idea_starters` (1–4 of the built-in keys, else `422`) and `custom_starters` (0–2 strings of 1–120 characters); `GET /profile` returns both. `POST /guest/drafts` takes `starter: "quote" | "fact"` instead of a `topic` (a life quote or a general fact); one of the two is required (`422`).
 
 ## GitHub → daily dev drafts (FR-14)
 

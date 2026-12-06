@@ -185,7 +185,9 @@ class Settings(BaseSettings):
 
 
 # AI jobs that don't write a post: they can run on a cheaper model.
-LIGHT_PURPOSES = frozenset({"voice_card", "summary", "tag_inspiration", "github_judge"})
+LIGHT_PURPOSES = frozenset(
+    {"voice_card", "summary", "tag_inspiration", "github_judge", "proofread"}
+)
 
 
 def _chain(spec: str) -> list[tuple[str, str]]:

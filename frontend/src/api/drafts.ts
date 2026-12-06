@@ -134,6 +134,12 @@ export const useRestoreVersion = (id: string) =>
     api<DraftDetail>(`/drafts/${id}/versions/${versionId}/restore`, { method: 'POST' }),
   )
 
+/** "Undo fixes": the newest version goes back to the words as typed (same version). */
+export const useUndoFixes = (id: string) =>
+  useDraftMutation(id, (versionId: string) =>
+    api<DraftDetail>(`/drafts/${id}/versions/${versionId}/undo-fixes`, { method: 'POST' }),
+  )
+
 /** PATCH from a list row (the calendar's drag and Posted), by any id. */
 export function usePatchAnyDraft() {
   const client = useQueryClient()

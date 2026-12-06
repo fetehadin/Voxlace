@@ -28,6 +28,7 @@ type TextField = Exclude<
   | 'audiences'
   | 'idea_starters'
   | 'custom_starters'
+  | 'fix_after_edit'
 >
 
 /** The About-you questions, grouped the way people think about themselves (FR-17, FR-33). */
