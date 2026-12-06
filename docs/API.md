@@ -559,7 +559,7 @@ The weekly plan (FR-54). `GET` returns every platform:
 
 - `week_start` is this week's Monday on the user's clock. `posted` counts drafts marked Posted (`published_at`) from that Monday 00:00 to the next Monday, on the user's clock.
 - `target` is a standing number of posts a week; `null` = no plan for that platform.
-- `PUT` with `{"platform": "telegram", "target": 3}` sets one platform's target and returns `GET`'s shape. `0` or `null` clears it. Over 21, under 0 or an unknown platform → `422`.
+- `PUT` with `{"platform": "telegram", "target": 3}` sets one platform's target and returns `GET`'s shape. `0` or `null` clears it. There is no real cap (6 Dec 2026): over 9,999 (what the column holds, with room), under 0 or an unknown platform → `422`.
 
 ### Publishing what you posted
 

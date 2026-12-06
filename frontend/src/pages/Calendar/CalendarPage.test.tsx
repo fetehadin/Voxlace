@@ -37,7 +37,8 @@ const matchMediaStub = window.matchMedia.bind(window)
 function screenIs(kind: 'computer' | 'phone') {
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
     ...matchMediaStub(query),
-    matches: kind === 'computer' && query === '(min-width: 1024px)',
+    matches:
+      kind === 'computer' && (query === '(min-width: 1024px)' || query === '(min-width: 768px)'),
   }))
 }
 
@@ -368,4 +369,14 @@ test('weekly plan: down to zero clears it; later weeks do not show it', async ()
   await userEvent.keyboard('{Escape}')
   await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
   expect(screen.queryByRole('button', { name: 'Plan your week' })).toBeNull()
+})
+
+test('weekly plan: on a phone it opens as a sheet; type any number, Enter saves (FR-54)', async () => {
+  screenIs('phone')
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'Plan your week' }))
+  expect(await screen.findByRole('dialog', { name: 'Posts a week' })).toBeInTheDocument()
+  const box = screen.getByRole('textbox', { name: 'LinkedIn posts a week' })
+  await userEvent.type(box, '4x0{Enter}')
+  expect(sent('PUT /me/week-plan')).toEqual([{ platform: 'linkedin', target: 40 }])
 })

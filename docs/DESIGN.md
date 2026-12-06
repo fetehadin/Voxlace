@@ -168,7 +168,7 @@ Wireframes show layout and hierarchy, not final styling.
 
 ### 4.3 Calendar
 
-**Changed 3 Dec 2026 (FR-54): the weekly plan.** On this week (Today or Week), under the header, "Your plan this week" lists each planned platform as its logo, "2 of 3 posted" and a short bar (semibold when the target is reached), with **Edit plan** at the end. With no plan set there is only a quiet "Plan your week" link. Both open one small editor: a − and + per platform for posts a week (0 = no plan); every tap saves. Later weeks don't show it.
+**Changed 3 Dec 2026 (FR-54): the weekly plan.** On this week (Today or Week), under the header, "Your plan this week" lists each planned platform as its logo, "2 of 3 posted" and a short bar (semibold when the target is reached), with **Edit plan** at the end. With no plan set there is only a quiet "Plan your week" link. Both open one editor: per platform, a number box you can type into with a − and + beside it (plain grey squares, no outline; owner, 6 Dec 2026). A tap saves at once; a typed number saves on leaving the box or Enter; 0 or empty = no plan; no real top limit (the API stops at 9,999). A small box on wide screens, a sheet from the bottom on a phone, which doesn't open the keyboard by itself. "Saving…" then "Saved" under the rows. Later weeks don't show it.
 
 **Changed 27 Nov 2026 (product owner, after a grilling session): the calendar is your plan, nothing else.** It answers one question: which post goes out on which platform, and when. No best-hours row or shading (the hour is picked on Approve, and timing lives in Profile), no month or day view, no platform filter.
 

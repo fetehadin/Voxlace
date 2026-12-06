@@ -45,7 +45,7 @@ def test_a_target_stays_until_cleared(api):
 
 def test_bad_targets_are_refused(api):
     url = f"{API}/me/week-plan"
-    assert api.put(url, json={"platform": "x", "target": 22}).status_code == 422
+    assert api.put(url, json={"platform": "x", "target": 10000}).status_code == 422
     assert api.put(url, json={"platform": "x", "target": -1}).status_code == 422
     assert api.put(url, json={"platform": "myspace", "target": 1}).status_code == 422
 

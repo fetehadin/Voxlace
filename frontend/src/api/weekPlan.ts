@@ -8,7 +8,8 @@ export type WeekPlan = {
   platforms: Array<{ platform: Platform; target: number | null; posted: number }>
 }
 
-export const MAX_TARGET = 21 // docs/API.md
+/** No real limit (owner, 6 Dec 2026); this only keeps a typo inside what the database holds. */
+export const MAX_TARGET = 9999 // docs/API.md
 
 export function useWeekPlan() {
   return useQuery({ queryKey: ['week-plan'], queryFn: () => api<WeekPlan>('/me/week-plan') })
