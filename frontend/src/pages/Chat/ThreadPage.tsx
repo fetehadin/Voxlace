@@ -6,6 +6,7 @@ import { useZone } from '../../api/me'
 import { useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import { useQueryClient } from '@tanstack/react-query'
 import { attachWaiting, useDraftAttachments } from '../../api/attachments'
+import { ApiError } from '../../api/client'
 import { usePatchAnyDraft, useReviseAnyDraft } from '../../api/drafts'
 import { githubDayText, useGitHubRecent } from '../../api/github'
 import { useGenerateInThread, useThread } from '../../api/threads'
@@ -834,8 +835,10 @@ function useReviseFor() {
     selection?: string,
     done?: () => void,
     failed?: () => void,
+    /** An approved post came back with a change: it needs moving back to drafts (rule 4). */
+    held?: () => void,
   ) {
-    if (busyFor || !instruction.trim() || draft.status === 'published') return
+    if (busyFor || !instruction.trim()) return
     setLast({ draft, instruction, selection })
     setBusyFor(draft.id)
     setErrorFor(null)
@@ -852,7 +855,14 @@ function useReviseFor() {
         onSuccess: () => done?.(),
         onError: (e) => {
           failed?.()
-          if (abort.current?.signal.aborted) setStoppedFor(draft.id)
+          if (
+            held &&
+            draft.status === 'approved' &&
+            e instanceof ApiError &&
+            e.code === 'not_editable'
+          )
+            held()
+          else if (abort.current?.signal.aborted) setStoppedFor(draft.id)
           else {
             setError(`${e.message} Your text is still here.`)
             setErrorFor(draft.id)
@@ -1033,12 +1043,19 @@ function ReplyBox({
 
   function send(instruction: string, target: DraftRow = draft) {
     if (!instruction.trim()) return
-    if (target.status === 'approved') return setHeld(instruction)
     setHeld(null)
     // Your message moves into the chat while it's written; it comes back here if it fails.
+    // Questions work on any post; a change to an approved one asks first (rule 4).
     const typed = text
     setText('')
-    revise.send(target, instruction, selection || undefined, onClearSelection, () => setText(typed))
+    revise.send(
+      target,
+      instruction,
+      selection || undefined,
+      onClearSelection,
+      () => setText(typed),
+      () => setHeld(instruction),
+    )
   }
 
   async function unapproveAndSend(instruction: string) {
@@ -1135,13 +1152,13 @@ function ReplyBox({
         value={text}
         onChange={setText}
         onSubmit={() => send(text)}
-        canSubmit={Boolean(text.trim()) && !posted}
+        canSubmit={Boolean(text.trim())}
         busy={busy}
         onStop={revise.stop}
-        placeholder={posted ? `The ${name} draft is posted` : 'Ask for a change…'}
+        placeholder={posted ? `Ask about the posted ${name} draft…` : 'Ask for a change…'}
         sendLabel="Send"
         commands={commands}
-        voice={!posted}
+        voice
         attach={
           canAttach
             ? {
