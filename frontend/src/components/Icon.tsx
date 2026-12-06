@@ -33,6 +33,7 @@ const PATHS = {
   alert: 'M12 3l9.5 17h-19zM12 10v4M12 17h.01',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 7v5l3 2',
   'arrow-up': 'M12 19V5M6 11l6-6 6 6',
+  'arrow-down': 'M12 5v14M6 13l6 6 6-6',
   /** The composer's options. */
   sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
   /** Stop waiting for the AI. */

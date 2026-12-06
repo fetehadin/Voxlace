@@ -180,12 +180,16 @@ def update(user_id: uuid.UUID, draft_id: uuid.UUID, changes: dict) -> DraftDetai
         if text is not None and not text.strip():
             raise DraftError("missing_text", "A post can't be empty.")
         if text is not None and text.strip() != current.text:
-            # An approved post stays approved and keeps its time: the owner's own edit is their
-            # approval of the new text (decided 28 Nov 2026). Posted and discarded posts are final.
+            # Only text the owner approved goes out (rule 4, 6 Dec 2026): an edited approved post
+            # goes back to draft. Its time is kept, so approving it again is one tap; the bot and
+            # the calendar only act on approved posts. Posted and discarded posts are final.
             if d.status not in ("draft", "approved"):
                 raise DraftError(
                     "not_editable", "Restore it as a draft before you change the text.", 409
                 )
+            if d.status == "approved":
+                d.status = "draft"
+                d.bot_failed_at = d.bot_error = None
             add_card(s, user_id, d, add_version(s, user_id, d, text.strip(), HAND_EDIT), HAND_EDIT)
 
         status = changes.get("status")

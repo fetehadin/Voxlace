@@ -22,7 +22,7 @@ import {
 import { Tooltip } from '../../components/ui/tooltip'
 import { isMissed } from '../../lib/calendar'
 import { LABEL, PLATFORMS, RULES } from '../../lib/platforms'
-import { formatShort, formatWhen } from '../../lib/time'
+import { dateIn, formatShort, formatWhen } from '../../lib/time'
 import { copyText } from '../../lib/handoff'
 import { useHandOff, type HandOff } from '../../lib/useHandOff'
 import { chip, ghost, iconButton, primary, secondary, send } from '../../lib/ui'
@@ -37,8 +37,25 @@ const LANGUAGES = ['English', 'Amharic', 'French', 'Spanish', 'Arabic', 'German'
 export const translate = (lang: string) =>
   `Translate it into ${lang}. Keep the meaning, the tone and about the same length.`
 
+/** A chat note in the words the user clicked, not the instruction sent to the AI. */
+export function noteText(text: string): string {
+  if (text === AGAIN) return 'Another version'
+  if (text === 'Edited by hand') return 'Edited by you'
+  const lang = /^Translate it into (.+?)\. Keep the meaning/.exec(text)
+  return lang ? `Translate into ${lang[1]}` : text
+}
+
 /** An older version, folded to its first line (DESIGN.md §4.1). Opens to read or restore. */
-export function FoldedCard({ card, draft }: { card: ThreadCard; draft: DraftRow }) {
+export function FoldedCard({
+  card,
+  draft,
+  onRestored,
+}: {
+  card: ThreadCard
+  draft: DraftRow
+  /** Restored: the new version is added at the bottom of the chat. */
+  onRestored?: () => void
+}) {
   const [open, setOpen] = useState(false)
   const restore = useRestoreVersion(draft.id)
   const name = `${LABEL[draft.platform]} draft · v${card.number}`
@@ -63,7 +80,7 @@ export function FoldedCard({ card, draft }: { card: ThreadCard; draft: DraftRow 
             <button
               type="button"
               disabled={restore.isPending}
-              onClick={() => restore.mutate(card.version_id)}
+              onClick={() => restore.mutate(card.version_id, { onSuccess: onRestored })}
               className={cn(secondary, 'mt-2 min-h-9')}
             >
               Restore v{card.number}
@@ -90,6 +107,7 @@ export function DraftCard({
   busy = false,
   onRevise,
   onSelectText,
+  onChanged,
 }: {
   card: ThreadCard
   draft: DraftRow
@@ -101,6 +119,8 @@ export function DraftCard({
   busy?: boolean
   onRevise: (instruction: string) => void
   onSelectText: (text: string) => void
+  /** A hand edit or Undo saved a new version (it is added at the bottom of the chat). */
+  onChanged?: () => void
 }) {
   const [mode, setMode] = useState<'read' | 'preview' | 'edit' | 'approve' | 'time'>('read')
   const [edited, setEdited] = useState(card.text)
@@ -114,8 +134,8 @@ export function DraftCard({
   const label = `${LABEL[draft.platform]} draft`
   const textRef = useRef<HTMLParagraphElement>(null)
   const reveal = useReveal(card.text, fresh)
-  // Your own edit works on an approved post too and keeps it approved and on time (API.md,
-  // 28 Nov 2026). AI changes and Undo make text you haven't approved: drafts only.
+  // Your own edit works on an approved post too, and sends it back to draft with its time kept
+  // (API.md, 6 Dec 2026): only approved text goes out. AI changes and Undo: drafts only.
   const editable = draft.status === 'draft' || draft.status === 'approved'
   const revisable = draft.status === 'draft'
   const [copied, setCopied] = useState(false)
@@ -254,7 +274,15 @@ export function DraftCard({
           className="mt-3"
           onSubmit={(e) => {
             e.preventDefault()
-            patch.mutate({ id: draft.id, text: edited }, { onSuccess: () => setMode('read') })
+            patch.mutate(
+              { id: draft.id, text: edited },
+              {
+                onSuccess: () => {
+                  setMode('read')
+                  onChanged?.()
+                },
+              },
+            )
           }}
         >
           <label className="sr-only" htmlFor={`edit-${draft.id}`}>
@@ -280,6 +308,11 @@ export function DraftCard({
               Save edit
             </button>
           </div>
+          {draft.status === 'approved' && (
+            <p className="mt-2 text-sm text-muted">
+              Saving moves it back to drafts, so you approve the new text.
+            </p>
+          )}
         </form>
       ) : mode === 'preview' ? (
         <div className="mt-3">
@@ -350,7 +383,7 @@ export function DraftCard({
               <button
                 type="button"
                 disabled={busy || restore.isPending}
-                onClick={() => restore.mutate(previous.version_id)}
+                onClick={() => restore.mutate(previous.version_id, { onSuccess: onChanged })}
                 className={cn(chip, 'text-muted hover:text-ink')}
               >
                 <Icon name="undo" className="size-4" />
@@ -413,18 +446,39 @@ function Status({
   if (draft.status === 'discarded')
     return <p className="mt-4 text-sm text-muted">Discarded. Restore it from the ⋯ menu.</p>
 
+  // Edited after approval (6 Dec 2026): the old time is kept, so approving again is one tap.
+  const kept =
+    draft.status === 'draft' && draft.scheduled_for && Date.parse(draft.scheduled_for) > Date.now()
+      ? draft.scheduled_for
+      : null
+
   if (draft.status === 'draft')
     return (
       <div className="mt-4 border-t border-line pt-4">
+        {kept && (
+          <p className="mb-3 text-sm text-muted">
+            You changed it after approving. Approve it again to keep {formatWhen(kept, zone)}.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
+          {kept && mode !== 'approve' && (
+            <button
+              type="button"
+              disabled={over || busy}
+              onClick={() => onPick(dateIn(new Date(kept), zone), kept)}
+              className={primary}
+            >
+              Approve for {formatShort(kept, zone)}
+            </button>
+          )}
           <button
             type="button"
             disabled={over}
             aria-expanded={mode === 'approve'}
             onClick={onApprove}
-            className={primary}
+            className={kept ? secondary : primary}
           >
-            Approve
+            {kept ? 'Pick another time' : 'Approve'}
           </button>
           {mode !== 'approve' && (
             <Tooltip content={`Approve, then ${quick.detail.toLowerCase()}`}>
@@ -445,6 +499,7 @@ function Status({
             id={draft.id}
             zone={zone}
             busy={busy}
+            initial={kept}
             submit="Approve for this time"
             onPick={onPick}
             onCancel={onCancel}

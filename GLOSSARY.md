@@ -31,8 +31,8 @@ One post for one platform, from its first words until it is posted or discarded.
 _Avoid_: Card, post (before it is posted), variant
 
 **Version**:
-One text of a draft; every change, hand edit or "another version" makes a new one, and older ones can be restored.
-_Avoid_: Revision, card, iteration
+One text of a draft; every change, hand edit or "another version" makes a new one, and older ones can be restored. Only the newest version can be approved or posted.
+_Avoid_: Revision, card, iteration, response, answer
 
 ## Posting
 
