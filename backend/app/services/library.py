@@ -24,6 +24,7 @@ from app.models import (
     DraftMessage,
     DraftVersion,
     PlatformProfile,
+    PromptLog,
     SourcePost,
     Thread,
 )
@@ -171,8 +172,9 @@ def add_card(s, user_id: uuid.UUID, draft: Draft, version: DraftVersion, note: s
         s.get(Thread, draft.thread_id).updated_at = datetime.now(UTC)
 
 
-def update(user_id: uuid.UUID, draft_id: uuid.UUID, changes: dict) -> DraftDetail:
-    """PATCH /drafts/{id}: text, status and scheduled_for, with the rules in the docstring."""
+def update(user_id: uuid.UUID, draft_id: uuid.UUID, changes: dict, proof=None) -> DraftDetail:
+    """PATCH /drafts/{id}: text, status and scheduled_for, with the rules in the docstring.
+    `proof` (proofreading.Proof): the hand edit was checked for mistakes; save its text."""
     current = detail(user_id, draft_id)  # 404 first
     with user_session(user_id) as s:
         d = s.get(Draft, draft_id)
@@ -190,7 +192,25 @@ def update(user_id: uuid.UUID, draft_id: uuid.UUID, changes: dict) -> DraftDetai
             if d.status == "approved":
                 d.status = "draft"
                 d.bot_failed_at = d.bot_error = None
-            add_card(s, user_id, d, add_version(s, user_id, d, text.strip(), HAND_EDIT), HAND_EDIT)
+            version = add_version(s, user_id, d, proof.text if proof else text.strip(), HAND_EDIT)
+            if proof is not None:
+                version.fix = proof.status
+                if proof.status == "fixed":
+                    version.typed_text = text.strip()
+                if proof.result is not None:  # rule 9: every AI call's prompt is logged
+                    s.add(
+                        PromptLog(
+                            user_id=user_id,
+                            draft_id=d.id,
+                            draft_version_id=version.id,
+                            prompt=proof.prompt,
+                            model=proof.result.model,
+                            model_version=proof.result.model_version,
+                            provider=proof.result.provider,
+                            key_source=proof.result.key_source,
+                        )
+                    )
+            add_card(s, user_id, d, version, HAND_EDIT)
 
         status = changes.get("status")
         if status and status != d.status:
@@ -267,6 +287,23 @@ def delete_forever(user_id: uuid.UUID, draft_id: uuid.UUID) -> None:
         if d.status != "discarded":
             raise DraftError("not_discarded", "Discard the draft first.", 409)
         s.delete(d)
+
+
+def undo_fixes(user_id: uuid.UUID, draft_id: uuid.UUID, version_id: uuid.UUID) -> DraftDetail:
+    """ "Undo fixes": the newest version goes back to the words the person typed. It stays the
+    same version; nothing is added to the chat."""
+    current = detail(user_id, draft_id)
+    if not current.versions or current.versions[-1].id != version_id:
+        raise DraftError("not_newest", "Only the newest version's fixes can be undone.", 409)
+    with user_session(user_id) as s:
+        d = s.get(Draft, draft_id)
+        if d.status not in ("draft", "approved"):
+            raise DraftError("not_editable", "Restore it as a draft before you change it.", 409)
+        v = s.get(DraftVersion, version_id)
+        if v.typed_text is None:
+            raise DraftError("nothing_to_undo", "This version has no fixes to undo.", 409)
+        v.text, v.typed_text, v.fix = v.typed_text, None, "undone"
+    return detail(user_id, draft_id)
 
 
 def restore(user_id: uuid.UUID, draft_id: uuid.UUID, version_id: uuid.UUID) -> DraftDetail:

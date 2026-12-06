@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.ai.client import GenerationResult
+from app.ai.client import AIUnavailable, GenerationResult
 from tests.api.conftest import FakeAI
 from tests.api.test_api import upload
 
@@ -233,3 +233,79 @@ def test_another_user_cant_see_or_change_a_draft(api, ai, draft, make_user):
     assert api.patch(f"{API}/drafts/{draft}", json={"status": "approved"}).status_code == 404
     ai.replies.append("hijacked")
     assert api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "x"}).status_code == 404
+
+
+# Fix mistakes after a hand edit (6 Dec 2026)
+
+
+class ProofAI(ScriptedAI):
+    """Drafts as usual; the mistake check answers from its own queue."""
+
+    def __init__(self):
+        super().__init__()
+        self.fixes: list[str] = []
+
+    def generate(self, prompt, purpose="draft", temperature=0.9):
+        if purpose == "proofread":
+            self.prompts.append((purpose, prompt))
+            if not self.fixes:
+                raise AIUnavailable("down")
+            return GenerationResult(self.fixes.pop(0), "m", "google", "v")
+        return super().generate(prompt, purpose, temperature)
+
+
+@pytest.fixture
+def proof_ai(api):
+    api.state["ai"] = ProofAI()
+    return api.state["ai"]
+
+
+@pytest.fixture
+def proof_draft(api, proof_ai):
+    upload(api)
+    r = api.post(f"{API}/drafts/generate", json={"platform": "telegram", "topic": "ship"})
+    return r.json()["id"]
+
+
+def test_a_hand_edit_is_saved_with_its_mistakes_fixed_and_the_typed_words_kept(
+    api, proof_ai, proof_draft
+):
+    proof_ai.fixes.append("I shipped the importer today. #voxlace")
+    typed = "I shiped teh importer today. #voxlace"
+    d = api.patch(f"{API}/drafts/{proof_draft}", json={"text": typed}).json()
+    assert d["text"] == "I shipped the importer today. #voxlace"
+    newest = d["versions"][-1]
+    assert (newest["fix"], newest["typed_text"]) == ("fixed", typed)
+    purpose, prompt = proof_ai.prompts[-1]
+    assert purpose == "proofread" and typed in prompt and "Never" in prompt
+    # Undo fixes: the same version goes back to the words as typed.
+    r = api.post(f"{API}/drafts/{proof_draft}/versions/{newest['id']}/undo-fixes").json()
+    assert r["text"] == typed and len(r["versions"]) == len(d["versions"])
+    assert r["versions"][-1]["fix"] == "undone" and r["versions"][-1]["typed_text"] is None
+
+
+def test_a_fix_that_changes_a_hashtag_or_number_is_dropped(api, proof_ai, proof_draft):
+    proof_ai.fixes.append("We shipped 3 features. #release")
+    typed = "We shiped 4 features. #voxlace"
+    d = api.patch(f"{API}/drafts/{proof_draft}", json={"text": typed}).json()
+    assert d["text"] == typed and d["versions"][-1]["fix"] == "kept"
+
+
+def test_no_mistakes_saves_the_words_as_typed(api, proof_ai, proof_draft):
+    proof_ai.fixes.append("NO MISTAKES")
+    d = api.patch(f"{API}/drafts/{proof_draft}", json={"text": "all good here"}).json()
+    assert d["text"] == "all good here" and d["versions"][-1]["fix"] == "clean"
+
+
+def test_with_the_ai_down_the_edit_still_saves(api, proof_ai, proof_draft):
+    d = api.patch(f"{API}/drafts/{proof_draft}", json={"text": "my own words"}).json()
+    assert d["text"] == "my own words" and d["versions"][-1]["fix"] == "busy"
+
+
+def test_the_toggle_turns_the_check_off(api, proof_ai, proof_draft):
+    assert api.get(f"{API}/profile").json()["fix_after_edit"] is True
+    api.put(f"{API}/profile", json={"fix_after_edit": False})
+    proof_ai.fixes.append("Changed by the AI")
+    d = api.patch(f"{API}/drafts/{proof_draft}", json={"text": "lowercase on purpose"}).json()
+    assert d["text"] == "lowercase on purpose" and d["versions"][-1]["fix"] is None
+    assert not [p for p, _ in proof_ai.prompts if p == "proofread"]

@@ -32,6 +32,7 @@ def _out(p: Profile) -> ProfileOut:
         projects=p.projects or [],
         idea_starters=[k for k in (p.idea_starters or []) if k in IDEA_KEYS],
         custom_starters=list(p.custom_starters or []),
+        fix_after_edit=p.fix_after_edit,
     )
 
 

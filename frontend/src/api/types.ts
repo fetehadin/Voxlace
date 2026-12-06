@@ -91,6 +91,8 @@ export type DraftVersion = {
   text: string
   instruction: string | null
   created_at: string
+  typed_text?: string | null
+  fix?: FixStatus | null
 }
 
 export type DraftMessage = {
@@ -134,7 +136,18 @@ export type ThreadRow = {
 }
 
 /** A draft version shown as a card in the thread. */
-export type ThreadCard = { version_id: string; number: number; text: string; length: Length }
+/** What the mistake check after a hand edit did (6 Dec 2026); null when none ran. */
+export type FixStatus = 'fixed' | 'clean' | 'kept' | 'limit' | 'busy' | 'undone'
+
+export type ThreadCard = {
+  version_id: string
+  number: number
+  text: string
+  length: Length
+  /** The words as typed, when Save edit corrected mistakes in them. */
+  typed_text?: string | null
+  fix?: FixStatus | null
+}
 
 export type ThreadMessage = {
   id: string

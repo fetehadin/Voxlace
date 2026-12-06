@@ -37,6 +37,8 @@ class Card:
     number: int
     text: str
     length: library.Length
+    typed_text: str | None = None  # the words as typed, when "fix mistakes" corrected them
+    fix: str | None = None  # what the mistake check did: fixed, clean, kept, limit, busy
 
 
 @dataclass(frozen=True)
@@ -135,7 +137,7 @@ def detail(user_id: uuid.UUID, thread_id: uuid.UUID) -> ThreadDetail:
         if m.draft_version_id in numbered and m.draft_id in by_draft:
             number, v = numbered[m.draft_version_id]
             row = library._row(by_draft[m.draft_id], v, rules, limits)
-            card = Card(v.id, number, v.text, row.length)
+            card = Card(v.id, number, v.text, row.length, v.typed_text, v.fix)
         out.append((m, card))
     rows = [library._row(d, latest[d.id], rules, limits) for d in drafts if d.id in latest]
     return ThreadDetail(thread, checkin.text if checkin else thread.title, out, rows)

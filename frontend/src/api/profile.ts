@@ -45,6 +45,8 @@ export type Profile = {
   /** FR-61: the 4 built-in idea starters under the box, and up to 2 of their own. */
   idea_starters: string[]
   custom_starters: string[]
+  /** Save edit fixes spelling, grammar and spacing in the person's words (6 Dec 2026). */
+  fix_after_edit?: boolean
 }
 
 export type ProfileChange = Partial<Omit<Profile, 'summary_updated_at'>>

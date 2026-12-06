@@ -5,6 +5,7 @@
     python -m app.dev search "a topic" [--platform telegram]
     python -m app.dev draft "today's check-in" [--platform telegram] [--show-prompt]
     python -m app.dev eval [--platform telegram]   # the ten test topics
+    python -m app.dev proofread-eval                # fix mistakes after an edit, ten topics
     python -m app.dev amharic-eval [--cases FILE] [--resume RUN_DIR]   # FR-56 blind test
     python -m app.dev amharic-score RUN_DIR SHEET.csv [SHEET.csv ...]   # names the winner
     python -m app.dev check-models                  # one tiny prompt per model (daily cron)
@@ -30,6 +31,7 @@ from app.core.db import user_session
 from app.evals import run_eval
 from app.importers.telegram import parse_telegram
 from app.models import Import, Invite, User
+from app.proofread_eval import run_proofread_eval
 from app.services.drafting import DraftError, generate_draft, prompt_for
 from app.services.embedding import DEFAULT_LIMIT, embed_pending
 from app.services.posts import save_posts
@@ -226,6 +228,8 @@ def main() -> None:
     drf.add_argument("--show-prompt", action="store_true")
     ev = sub.add_parser("eval", help="draft the ten test topics and write a report")
     ev.add_argument("--platform", default="telegram", choices=["telegram", "x", "linkedin"])
+    pe = sub.add_parser("proofread-eval", help="fix mistakes after an edit, ten topics")
+    pe.add_argument("--platform", default="telegram", choices=["telegram", "x", "linkedin"])
     am = sub.add_parser("amharic-eval", help="FR-56 blind test: every candidate drafts each case")
     am.add_argument("--cases", type=Path, default=amharic_eval.CASES)
     am.add_argument("--resume", type=Path, help="a run folder to finish")
@@ -256,6 +260,8 @@ def main() -> None:
         search(args.topic, args.platform)
     elif args.command == "draft":
         draft(args.topic, args.platform, args.show_prompt)
+    elif args.command == "proofread-eval":
+        print(run_proofread_eval(args.platform, pause=7))
     elif args.command == "eval":
         evaluate(args.platform)
     elif args.command == "amharic-eval":

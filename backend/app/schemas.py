@@ -262,6 +262,7 @@ class ProfileOut(BaseModel):
     projects: list[Project]
     idea_starters: list[IdeaKey] = Field(description="FR-61: the 4 built-ins under the box")
     custom_starters: list[str] = Field(description="FR-61: up to 2 of their own")
+    fix_after_edit: bool = Field(True, description="Fix mistakes after a hand edit")
 
 
 class SummaryOut(ProfileOut):
@@ -308,6 +309,7 @@ class ProfileIn(BaseModel):
     custom_starters: list[Annotated[str, Field(min_length=1, max_length=120)]] | None = Field(
         None, max_length=2, description="FR-61: up to 2 of their own"
     )
+    fix_after_edit: bool | None = None
 
 
 class UploadOut(BaseModel):
@@ -552,6 +554,12 @@ class CardOut(BaseModel):
     number: int
     text: str
     length: LengthOut
+    typed_text: str | None = Field(
+        None, description="The words as typed, when Save edit corrected mistakes in them"
+    )
+    fix: Literal["fixed", "clean", "kept", "limit", "busy", "undone"] | None = Field(
+        None, description="What the mistake check after a hand edit did; null: none ran"
+    )
 
 
 class ThreadMessageOut(BaseModel):
@@ -600,6 +608,8 @@ class VersionOut(BaseModel):
     text: str
     instruction: str | None
     created_at: datetime
+    typed_text: str | None = None
+    fix: str | None = None
 
 
 class MessageOut(BaseModel):

@@ -36,6 +36,7 @@ from app.services import library, scheduling, telegram, threads
 from app.services.attachments import MAX_BYTES as ATTACHMENT_BYTES
 from app.services.attachments import MAX_PICTURES
 from app.services.drafting import DraftError, generate_draft, prompt_for
+from app.services.proofreading import proofread_edit
 from app.services.revising import revise
 from app.services.telegram_api import TelegramAPI
 
@@ -53,7 +54,13 @@ def _detail(r: library.DraftDetail) -> DraftDetailOut:
         checkin_id=r.draft.checkin_id,
         versions=[
             VersionOut(
-                id=v.id, number=i, text=v.text, instruction=v.instruction, created_at=v.created_at
+                id=v.id,
+                number=i,
+                text=v.text,
+                instruction=v.instruction,
+                created_at=v.created_at,
+                typed_text=v.typed_text,
+                fix=v.fix,
             )
             for i, v in enumerate(r.versions, 1)
         ],
@@ -144,10 +151,28 @@ def read_draft(draft_id: uuid.UUID, user_id: uuid.UUID = Depends(current_user)) 
 
 @router.patch("/{draft_id}", response_model=DraftDetailOut)
 def edit_draft(
-    draft_id: uuid.UUID, body: DraftPatchIn, user_id: uuid.UUID = Depends(current_user)
+    draft_id: uuid.UUID,
+    body: DraftPatchIn,
+    user_id: uuid.UUID = Depends(current_user),
+    ai: AIClient = Depends(get_ai),
 ) -> DraftDetailOut:
     try:
-        return _detail(library.update(user_id, draft_id, body.model_dump(exclude_unset=True)))
+        changes = body.model_dump(exclude_unset=True)
+        # A hand edit is checked for mistakes first, outside any transaction (6 Dec 2026).
+        text = changes.get("text")
+        proof = proofread_edit(user_id, draft_id, text, ai) if text else None
+        return _detail(library.update(user_id, draft_id, changes, proof))
+    except DraftError as e:
+        raise _fail(e) from e
+
+
+@router.post("/{draft_id}/versions/{version_id}/undo-fixes", response_model=DraftDetailOut)
+def undo_fixes(
+    draft_id: uuid.UUID, version_id: uuid.UUID, user_id: uuid.UUID = Depends(current_user)
+) -> DraftDetailOut:
+    """The newest version goes back to the words as typed (same version)."""
+    try:
+        return _detail(library.undo_fixes(user_id, draft_id, version_id))
     except DraftError as e:
         raise _fail(e) from e
 
