@@ -50,7 +50,7 @@ from app.services.drafting import (
     thread_title,
 )
 from app.services.retrieval import Example, inspiration
-from app.services.revising import QUESTION, revise_prompt
+from app.services.revising import read_reply, revise_prompt
 from app.services.threads import AI_BUSY, ThreadDetail, detail
 
 # No user: shared tables only (platform rules, the inspiration pool). Under RLS this id owns
@@ -268,12 +268,13 @@ def revise(
         rules, was["text"], instruction, was["topic"], "", "auto", "", selection=None
     )
     result = (ai or default_client()).generate(prompt, purpose="guest_revise")
-    answer = clean_output(result.text)
-    if not answer or answer.upper() == QUESTION:
-        raise AIUnavailable("the model returned nothing")
-    if answer.upper().startswith(QUESTION):
-        return answer[len(QUESTION) :].strip()
-    return _guest_draft(rules, was["topic"], answer, prompt, result)
+    reply = read_reply(clean_output(result.text))
+    if reply.platform:
+        name = PLATFORM_NAMES[reply.platform]
+        return f"Pick {name} above and write it again to get a {name} version."
+    if reply.say is not None:
+        return reply.say
+    return _guest_draft(rules, was["topic"], reply.text, prompt, result)
 
 
 def claim(user_id: uuid.UUID, receipts: list[str]) -> ThreadDetail:

@@ -207,10 +207,14 @@ def generate(
 
 
 def convert(
-    user_id: uuid.UUID, draft_id: uuid.UUID, platform: str, ai: AIClient | None = None
+    user_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    platform: str,
+    ai: AIClient | None = None,
+    ask: str | None = None,
 ) -> ThreadDetail:
     """FR-40: the same post for another platform, as a new draft in the same thread. The
-    original stays as it is."""
+    original stays as it is. `ask` is the person's own words when they typed the request."""
     source = library.detail(user_id, draft_id)
     d = source.draft
     if platform == d.platform:
@@ -222,7 +226,7 @@ def convert(
         thread_id=d.thread_id,
         draft_id=d.id,
         role="user",
-        text=f"Make a {PLATFORM_NAMES[platform]} version",
+        text=ask or f"Make a {PLATFORM_NAMES[platform]} version",
     )
     with user_session(user_id) as s:
         s.add(ask)

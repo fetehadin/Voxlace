@@ -6,6 +6,7 @@
     python -m app.dev draft "today's check-in" [--platform telegram] [--show-prompt]
     python -m app.dev eval [--platform telegram]   # the ten test topics
     python -m app.dev proofread-eval                # fix mistakes after an edit, ten topics
+    python -m app.dev sort-eval [--prompt OLD.md]   # the chat's message sorting, before/after
     python -m app.dev amharic-eval [--cases FILE] [--resume RUN_DIR]   # FR-56 blind test
     python -m app.dev amharic-score RUN_DIR SHEET.csv [SHEET.csv ...]   # names the winner
     python -m app.dev check-models                  # one tiny prompt per model (daily cron)
@@ -36,6 +37,7 @@ from app.services.drafting import DraftError, generate_draft, prompt_for
 from app.services.embedding import DEFAULT_LIMIT, embed_pending
 from app.services.posts import save_posts
 from app.services.retrieval import find_examples
+from app.sort_eval import run_sort_eval
 
 
 def import_telegram(path: Path) -> None:
@@ -230,6 +232,9 @@ def main() -> None:
     ev.add_argument("--platform", default="telegram", choices=["telegram", "x", "linkedin"])
     pe = sub.add_parser("proofread-eval", help="fix mistakes after an edit, ten topics")
     pe.add_argument("--platform", default="telegram", choices=["telegram", "x", "linkedin"])
+    se = sub.add_parser("sort-eval", help="the chat's message sorting on the ten test topics")
+    se.add_argument("--platform", default="telegram", choices=["telegram", "x", "linkedin"])
+    se.add_argument("--prompt", type=Path, help="an older revise.md, for the 'before' report")
     am = sub.add_parser("amharic-eval", help="FR-56 blind test: every candidate drafts each case")
     am.add_argument("--cases", type=Path, default=amharic_eval.CASES)
     am.add_argument("--resume", type=Path, help="a run folder to finish")
@@ -262,6 +267,8 @@ def main() -> None:
         draft(args.topic, args.platform, args.show_prompt)
     elif args.command == "proofread-eval":
         print(run_proofread_eval(args.platform, pause=7))
+    elif args.command == "sort-eval":
+        print(run_sort_eval(args.platform, args.prompt))
     elif args.command == "eval":
         evaluate(args.platform)
     elif args.command == "amharic-eval":

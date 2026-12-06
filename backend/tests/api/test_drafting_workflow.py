@@ -131,6 +131,12 @@ def test_a_revision_adds_a_version_and_two_chat_lines(api, ai, draft):
     assert purpose == "revise" and "Shorter" in prompt and "Never invent" in prompt
 
 
+def test_the_change_label_is_not_part_of_the_post(api, ai, draft):
+    ai.replies.append("CHANGE: Shipped it.")
+    d = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "Shorter"}).json()
+    assert d["text"] == "Shipped it." and len(d["versions"]) == 2
+
+
 def test_a_selection_changes_only_that_part(api, ai, draft):
     api.patch(f"{API}/drafts/{draft}", json={"text": "First line stays.\nFix this line."})
     ai.replies.append("A better line.")
@@ -148,6 +154,43 @@ def test_a_missing_fact_gets_a_question_not_a_guess(api, ai, draft):
     assert len(d["versions"]) == 1  # the text didn't change
     assert d["messages"][-1] == {**d["messages"][-1], "role": "assistant", "version_id": None}
     assert d["messages"][-1]["text"] == "Which project, Voxlace or the CLI?"
+
+
+def test_a_question_about_the_post_gets_an_answer_and_no_version(api, ai, draft):
+    ai.replies.append("ANSWER: The new version shows under your message.")
+    d = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "where is the output"})
+    d = d.json()
+    assert len(d["versions"]) == 1
+    assert [(m["role"], m["text"]) for m in d["messages"][-2:]] == [
+        ("user", "where is the output"),
+        ("assistant", "The new version shows under your message."),
+    ]
+    assert "How Voxlace works" in ai.prompts[-1][1]
+
+
+def test_an_off_topic_message_gets_one_line_not_a_made_up_answer(api, ai, draft):
+    ai.replies.append("OFFTOPIC")
+    d = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "where are my build logs"})
+    assert d.json()["messages"][-1]["text"].startswith("I can only help with this post.")
+    assert len(d.json()["versions"]) == 1
+
+
+def test_a_question_works_on_an_approved_post_but_a_change_waits(api, ai, draft):
+    api.patch(f"{API}/drafts/{draft}", json={"status": "approved", "scheduled_for": later()})
+    ai.replies.append("ANSWER: It goes out at its time.")
+    r = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "when does it post?"})
+    assert r.status_code == 200 and r.json()["status"] == "approved"
+    ai.replies.append("Shorter text.")
+    r = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "Shorter"})
+    assert (r.status_code, r.json()["error"]["code"]) == (409, "not_editable")
+
+
+@pytest.mark.parametrize("empty", ["", "ANSWER:", "NEW:", "NEW: myspace"])
+def test_an_unusable_answer_saves_nothing(api, ai, draft, empty):
+    ai.replies.append(empty)
+    r = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "Shorter"})
+    assert r.status_code == 503
+    assert len(api.get(f"{API}/drafts/{draft}").json()["messages"]) == 0
 
 
 # Approve, schedule, Posted (FR-9, FR-12, FR-13; CLAUDE.md rule 4)
@@ -201,6 +244,7 @@ def test_a_hand_edit_sends_an_approved_post_back_to_draft_keeping_its_time(api, 
 
 def test_ai_changes_to_an_approved_post_wait_until_it_is_a_draft_again(api, ai, draft):
     api.patch(f"{API}/drafts/{draft}", json={"status": "approved", "scheduled_for": later()})
+    ai.replies.append("Shorter text.")
     r = api.post(f"{API}/drafts/{draft}/revise", json={"instruction": "Shorter"})
     assert r.status_code == 409
     d = api.patch(f"{API}/drafts/{draft}", json={"status": "draft"}).json()
