@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, vi } from 'vitest'
 import type { DraftRow, Thread } from '../../api/types'
 import { detail, row } from '../../test/drafts'
-import { calls, routeApi, sent } from '../../test/fakeApi'
+import { calls, routeApi, sent, type Handler } from '../../test/fakeApi'
 import { dateIn } from '../../lib/time'
 import { ThreadPage } from './ThreadPage'
 
@@ -71,7 +71,7 @@ function makeThread(drafts: DraftRow[]): Thread {
   }
 }
 
-const base = () => ({
+const base = (): Record<string, Handler> => ({
   'GET /threads/:id': () => thread,
   'GET /me': () => ({ id: 'u1', email: 'fete@example.com', timezone: 'Africa/Addis_Ababa' }),
   'GET /platforms/telegram': () => ({ channel: null }),
