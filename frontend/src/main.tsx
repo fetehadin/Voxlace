@@ -14,6 +14,7 @@ import '@fontsource/jetbrains-mono/400.css'
 import '@fontsource/noto-sans-ethiopic/400.css'
 import '@fontsource/noto-sans-ethiopic/600.css'
 import './index.css'
+import { installAutoGrow } from './lib/autoGrow'
 import { markVisit } from './lib/storage'
 import { applyTheme, savedTheme } from './lib/theme'
 import { PrivacyPage } from './pages/Legal/PrivacyPage'
@@ -62,6 +63,7 @@ const routes: RouteObject[] = [
 // Any page that crashes shows "Voxlace can't open right now" with Try again, not a blank page.
 const router = createBrowserRouter(routes.map((r) => ({ ...r, errorElement: <RouteError /> })))
 
+installAutoGrow()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

@@ -1,6 +1,7 @@
-import { type ReactNode, useId, useRef, useState } from 'react'
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Platform } from '../api/types'
 import { ACCEPT } from '../lib/attachments'
+import { grow } from '../lib/autoGrow'
 import type { Picked } from '../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../lib/platforms'
 import { iconButton } from '../lib/ui'
@@ -94,6 +95,9 @@ export function Composer({
   const [hideCommands, setHideCommands] = useState(false)
   const [dragging, setDragging] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+  // Firefox and older Safari: grow (or shrink) when text arrives without typing (lib/autoGrow).
+  useLayoutEffect(() => grow(box.current), [value])
 
   // Commands show while the box holds only "/word" (no spaces or new lines yet).
   const query = /^\/\S*$/.test(value) ? value.slice(1).toLowerCase() : null
@@ -174,6 +178,7 @@ export function Composer({
           </div>
         )}
         <textarea
+          ref={box}
           id={boxId}
           // Ctrl/⌘+J finds the page's message box by this (CommandBar, FR-51).
           data-composer

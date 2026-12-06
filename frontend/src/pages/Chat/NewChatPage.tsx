@@ -19,6 +19,7 @@ import { dateIn, formatDay } from '../../lib/time'
 import { usePickedFiles } from '../../lib/usePickedFiles'
 import { chip } from '../../lib/ui'
 import { useMedia } from '../../lib/useMedia'
+import { useScrollFade } from '../../lib/useScrollFade'
 import { cn } from '../../lib/utils'
 import { RecentActivity } from './RecentActivity'
 
@@ -46,6 +47,7 @@ export function NewChatPage() {
   const navigate = useNavigate()
   const empty = !text.trim()
   const wide = useMedia('(min-width: 768px)')
+  const fade = useScrollFade<HTMLDivElement>()
   const firstTime = threads !== undefined && threads.length === 0
 
   function start(write: Platform[] | null) {
@@ -234,7 +236,7 @@ export function NewChatPage() {
           )}
         </div>
         {empty && (
-          <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+          <div ref={fade} className="scroll-row -mx-3 mb-2 flex gap-2 px-3 pb-1">
             {latest && (
               <button
                 type="button"

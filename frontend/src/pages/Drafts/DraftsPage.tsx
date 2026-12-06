@@ -21,6 +21,7 @@ import { LABEL, RULES, STATUS_LABEL } from '../../lib/platforms'
 import { dateIn, formatShort, formatWhen } from '../../lib/time'
 import { useHandOff } from '../../lib/useHandOff'
 import { cn } from '../../lib/utils'
+import { useScrollFade } from '../../lib/useScrollFade'
 
 const TABS: Array<{ status: DraftStatus; label: string; empty: string }> = [
   { status: 'draft', label: 'Drafts', empty: 'Your drafts will appear here. Start a chat.' },
@@ -61,6 +62,7 @@ function groups(status: DraftStatus, items: DraftRow[]) {
  */
 export function DraftsPage({ platform }: { platform: Platform }) {
   const [params, setParams] = useSearchParams()
+  const fade = useScrollFade<HTMLDivElement>()
   const status = (TABS.find((t) => t.status === params.get('status')) ?? TABS[0]).status
   const drafts = useDrafts({ platform, status })
   // The undo lives here: a discarded card leaves its list, so it can't hold its own Undo.
@@ -84,7 +86,8 @@ export function DraftsPage({ platform }: { platform: Platform }) {
         <TabsList
           variant="line"
           aria-label="Status"
-          className="w-full justify-start overflow-x-auto border-b border-line"
+          ref={fade}
+          className="scroll-row w-full justify-start border-b border-line"
         >
           {TABS.map((t) => (
             <TabsTrigger key={t.status} value={t.status} className="flex-none px-3">
