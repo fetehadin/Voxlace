@@ -95,15 +95,6 @@ export function RecentActivity() {
           </ul>
         </Fold>
       )}
-
-      <Link
-        to="/checkins"
-        className="inline-flex items-center gap-1.5 self-start text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
-        data-button
-      >
-        <Icon name="clock" className="size-4" />
-        Past check-ins
-      </Link>
     </div>
   )
 }

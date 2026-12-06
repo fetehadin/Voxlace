@@ -540,10 +540,6 @@ function DraftPanel({
 }
 
 /**
- * No drafts yet (an NN/g empty state): what appears here, how to start, one action. Shown
- * after "Save as a check-in" or once every draft is discarded.
- */
-/**
  * Ask instead of guessing (FR-59): "Today I shipped" says nothing about what, so the chat
  * asks one question. Answer it, use a recent GitHub day (dated, so old work is never called
  * today), or write from the profile anyway.
