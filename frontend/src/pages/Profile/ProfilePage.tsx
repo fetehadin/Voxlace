@@ -19,6 +19,7 @@ import { TimingPanel } from './TimingPanel'
 import { Uploads } from './Uploads'
 import { YourPosts } from './YourPosts'
 import { ZoneList } from './ZoneList'
+import { useScrollFade } from '../../lib/useScrollFade'
 
 const TABS = [
   { id: 'about', label: 'About you', icon: 'user' },
@@ -46,6 +47,7 @@ type TabId = (typeof TABS)[number]['id']
  */
 export function ProfilePage() {
   const me = useMe()
+  const fade = useScrollFade<HTMLDivElement>()
   const navigate = useNavigate()
   const back = useContext(BehindProfile)
   const [params, setParams] = useSearchParams()
@@ -113,12 +115,13 @@ export function ProfilePage() {
           className="min-h-0 flex-1 gap-0 md:flex-row"
         >
           <TabsPrimitive.List
+            ref={wide ? undefined : fade}
             aria-label="Profile sections"
             className={cn(
               'flex',
               wide
                 ? 'w-60 flex-none flex-col gap-0.5 overflow-y-auto border-r border-line p-3'
-                : 'flex-none gap-1.5 overflow-x-auto px-4 pt-3 pb-2 [scrollbar-width:none]',
+                : 'scroll-row flex-none gap-1.5 px-4 pt-3 pb-2',
             )}
           >
             {/* Two groups, like Claude's: what Voxlace knows, then how it connects. */}

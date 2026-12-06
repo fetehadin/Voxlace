@@ -239,7 +239,9 @@ export function AppShell() {
       <main
         id="main"
         tabIndex={-1}
-        className="relative min-w-0 bg-paper pb-16 outline-none md:pb-0"
+        // clip: nothing on a page can make it wider than the screen (owner, 6 Dec 2026); unlike
+        // hidden, it keeps the sticky top bar working.
+        className="relative min-w-0 overflow-x-clip bg-paper pb-16 outline-none md:pb-0"
       >
         <TopBarProvider>
           <TopBar path={behind?.pathname} />
