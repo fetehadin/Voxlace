@@ -41,6 +41,7 @@ def _out(p: SourcePost) -> PostOut:
         pinned=p.pinned,
         excluded=p.excluded,
         embedded=p.embedding is not None,
+        origin=p.origin,
     )
 
 

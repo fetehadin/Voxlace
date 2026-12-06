@@ -42,6 +42,9 @@ class PostOut(BaseModel):
     pinned: bool
     excluded: bool
     embedded: bool
+    origin: Literal["import", "voxlace"] = Field(
+        "import", description='"voxlace": a post you edited and posted through Voxlace'
+    )
 
 
 class PostPatchIn(BaseModel):

@@ -567,7 +567,7 @@ The weekly plan (FR-54). `GET` returns every platform:
 
 ### Publishing what you posted
 
-When a draft becomes `published`, its text is also saved as one of the user's own posts (`origin: "voxlace"`) and embedded by the background retry, so future drafts learn from it.
+When a draft becomes `published` and the user edited it by hand at least once, its text is also saved as one of the user's own posts (`origin: "voxlace"`, shown as "Written in Voxlace") and embedded by the background retry, so future drafts learn from it. AI text posted untouched is never learned (FR-63, ADR 0005). `GET /posts` items carry `origin`: `"import"` or `"voxlace"`.
 
 ---
 

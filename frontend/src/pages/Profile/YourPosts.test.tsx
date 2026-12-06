@@ -106,3 +106,9 @@ test('more pages load on demand', async () => {
   expect(await screen.findByText('Second page post here.')).toBeInTheDocument()
   expect(urls()[1]).toContain('cursor=c2')
 })
+
+test('a post you edited and posted through Voxlace says "Written in Voxlace" (FR-63)', async () => {
+  vi.mocked(api).mockResolvedValue({ items: [post({ origin: 'voxlace' })], next_cursor: null })
+  await renderPosts()
+  expect(await screen.findByText(/Written in Voxlace/)).toBeInTheDocument()
+})
