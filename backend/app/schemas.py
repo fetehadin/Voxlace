@@ -151,7 +151,7 @@ class WeekPlanOut(BaseModel):
 
 class WeekPlanIn(BaseModel):
     platform: Platform
-    target: int | None = Field(ge=0, le=21, description="null or 0 clears the plan")
+    target: int | None = Field(ge=0, le=9999, description="null or 0 clears the plan; no real cap")
 
 
 class ReminderIO(BaseModel):
