@@ -29,7 +29,7 @@ function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-panel border border-line bg-surface p-4 text-ink shadow-float outline-hidden',
+          'z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-panel border border-line bg-surface p-4 text-ink shadow-float outline-hidden data-[state=open]:animate-[pop-in_var(--duration)_var(--ease)]',
           className,
         )}
         {...props}

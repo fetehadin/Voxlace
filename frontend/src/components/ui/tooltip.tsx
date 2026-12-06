@@ -26,7 +26,7 @@ export function Tooltip({
             sideOffset={6}
             collisionPadding={8}
             className={cn(
-              'z-50 rounded-control border border-line bg-composer px-2.5 py-1.5 text-xs text-ink',
+              'z-50 rounded-control border border-line bg-composer px-2.5 py-1.5 text-xs text-ink shadow-float data-[state=delayed-open]:animate-[pop-in_var(--duration)_var(--ease)]',
             )}
           >
             {content}

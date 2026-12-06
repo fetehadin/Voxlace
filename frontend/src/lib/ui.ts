@@ -6,11 +6,11 @@
 
 /** The one primary action on a screen: a filled pill. */
 export const primary =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-opacity duration-(--duration) ease-(--ease) hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary transition-[opacity,scale] duration-(--duration) ease-(--ease) hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 active:scale-[0.97] disabled:active:scale-100'
 
 /** Secondary actions: an outlined pill. */
 export const secondary =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-edge px-4 text-sm transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-edge px-4 text-sm transition-[color,background-color,border-color,scale] duration-(--duration) ease-(--ease) hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.97] disabled:active:scale-100'
 
 /** Low emphasis: text only, a tint on hover. */
 export const ghost =
@@ -33,7 +33,7 @@ export const navItemOn = 'bg-sunken font-semibold hover:bg-sunken'
 
 /** A choice chip (platforms, quick changes, starters). Pair with aria-pressed when it toggles. */
 export const chip =
-  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm transition-[color,background-color,border-color,scale] duration-(--duration) ease-(--ease) hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.97] disabled:active:scale-100'
 
 /** A chip that is switched on. */
 export const chipOn = 'border-primary bg-primary text-on-primary hover:bg-primary'
@@ -50,7 +50,7 @@ export const panel = 'rounded-panel border border-line bg-surface'
  * means "this goes out" (DESIGN.md §5, 30 Nov 2026). The faint border shows its edge on white.
  */
 export const send =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-success/25 bg-success-soft px-4 text-sm font-semibold text-success transition-colors duration-(--duration) ease-(--ease) hover:bg-success-soft-hover disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-success/25 bg-success-soft px-4 text-sm font-semibold text-success transition-[color,background-color,border-color,scale] duration-(--duration) ease-(--ease) hover:bg-success-soft-hover disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.97] disabled:active:scale-100'
 
 /** A status that went well (Approved, Posted): a soft green pill; pair it with a check icon. */
 export const successPill =

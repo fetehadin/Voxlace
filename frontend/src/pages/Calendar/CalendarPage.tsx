@@ -136,7 +136,9 @@ export function CalendarPage() {
             </button>
           </div>
         )}
-        <p className="font-semibold" aria-live="polite">
+        {/* Phones: the date goes on its own line under the heading, so "Calendar" and the
+            Today/Week switch share the first row instead of the switch wrapping alone. */}
+        <p className="font-semibold max-md:order-last max-md:basis-full" aria-live="polite">
           {title}
         </p>
         <div
