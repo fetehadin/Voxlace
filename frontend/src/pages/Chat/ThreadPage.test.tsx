@@ -71,42 +71,44 @@ function makeThread(drafts: DraftRow[]): Thread {
   }
 }
 
+const base = () => ({
+  'GET /threads/:id': () => thread,
+  'GET /me': () => ({ id: 'u1', email: 'fete@example.com', timezone: 'Africa/Addis_Ababa' }),
+  'GET /platforms/telegram': () => ({ channel: null }),
+  'POST /drafts/:id/revise': () => detail({ id: 'd1' }),
+  'PATCH /drafts/:id': () => detail({ id: 'd1', status: 'published' }),
+  'POST /drafts/:id/versions/:v/restore': () => detail({ id: 'd1' }),
+  'GET /me/ai-keys': () => ({ enabled: false, providers: [], keys: [] }),
+  'GET /github/recent': () => ({
+    days: [{ day: '2026-11-19', lines: ['Merged a pull request in app: "Add search"'] }],
+  }),
+  'POST /drafts/:id/schedule': () => {
+    // Relative to now: a fixed date turns into "passed" once the calendar reaches it.
+    const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString()
+    thread = makeThread([
+      row({ id: 'd1', platform: 'x', status: 'approved', scheduled_for: tomorrow }),
+    ])
+    return {
+      draft: thread.drafts[0],
+      scheduled_for: tomorrow,
+      rank: 1,
+      reason: "your audience is in Addis Ababa · X's evening peak",
+      warning: null,
+    }
+  },
+  'POST /threads/:id/generate': (body) => ({
+    ...makeThread([row({ id: 'd1', platform: 'x' })]),
+    failures: (body as { platforms: string[] }).platforms.includes('linkedin')
+      ? [{ platform: 'linkedin', code: 'ai_busy', message: 'The AI is busy right now.' }]
+      : [],
+  }),
+})
+
 let thread: Thread
 beforeEach(() => {
   localStorage.clear()
   thread = makeThread([row({ id: 'd1', platform: 'x', text: 'Shorter one' })])
-  routeApi({
-    'GET /threads/:id': () => thread,
-    'GET /me': () => ({ id: 'u1', email: 'fete@example.com', timezone: 'Africa/Addis_Ababa' }),
-    'GET /platforms/telegram': () => ({ channel: null }),
-    'POST /drafts/:id/revise': () => detail({ id: 'd1' }),
-    'PATCH /drafts/:id': () => detail({ id: 'd1', status: 'published' }),
-    'POST /drafts/:id/versions/:v/restore': () => detail({ id: 'd1' }),
-    'GET /me/ai-keys': () => ({ enabled: false, providers: [], keys: [] }),
-    'GET /github/recent': () => ({
-      days: [{ day: '2026-11-19', lines: ['Merged a pull request in app: "Add search"'] }],
-    }),
-    'POST /drafts/:id/schedule': () => {
-      // Relative to now: a fixed date turns into "passed" once the calendar reaches it.
-      const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString()
-      thread = makeThread([
-        row({ id: 'd1', platform: 'x', status: 'approved', scheduled_for: tomorrow }),
-      ])
-      return {
-        draft: thread.drafts[0],
-        scheduled_for: tomorrow,
-        rank: 1,
-        reason: "your audience is in Addis Ababa · X's evening peak",
-        warning: null,
-      }
-    },
-    'POST /threads/:id/generate': (body) => ({
-      ...makeThread([row({ id: 'd1', platform: 'x' })]),
-      failures: (body as { platforms: string[] }).platforms.includes('linkedin')
-        ? [{ platform: 'linkedin', code: 'ai_busy', message: 'The AI is busy right now.' }]
-        : [],
-    }),
-  })
+  routeApi(base())
 })
 
 const renderThread = (state?: unknown) =>
@@ -120,7 +122,22 @@ const renderThread = (state?: unknown) =>
     </QueryClientProvider>,
   )
 
-test('the panel shows the newest version; older ones fold into the history (§4.1)', async () => {
+/** A screen at least 1280px wide: the canvas, with the drafts in a panel. */
+function wideScreen() {
+  const real = window.matchMedia
+  window.matchMedia = ((q: string) => ({
+    ...real(q),
+    matches: q.includes('1280px'),
+    addEventListener() {},
+    removeEventListener() {},
+  })) as typeof window.matchMedia
+  return () => {
+    window.matchMedia = real
+  }
+}
+
+test('wide: the panel shows the newest version; older ones fold into the history (§4.1)', async () => {
+  const restore = wideScreen()
   renderThread()
   expect(await screen.findByRole('heading', { name: 'Finished the importer' })).toBeInTheDocument()
   const panel = screen.getByRole('region', { name: 'Drafts' })
@@ -132,6 +149,63 @@ test('the panel shows the newest version; older ones fold into the history (§4.
     'First long version',
   )
   expect(within(history).getByText('Make it shorter please')).toBeInTheDocument()
+  // The newest version is in the panel; the chat keeps one line that it happened.
+  expect(within(history).getByText(/X draft · v2/)).toBeInTheDocument()
+  restore()
+})
+
+test('phone: each version appears under the message that asked for it (6 Dec 2026)', async () => {
+  renderThread()
+  const chat = await screen.findByRole('region', { name: 'Conversation' })
+  expect(screen.queryByRole('region', { name: 'History' })).not.toBeInTheDocument()
+  const items = within(chat).getAllByRole('listitem')
+  expect(items.map((i) => i.textContent)).toEqual([
+    expect.stringContaining('X draft · v1'),
+    expect.stringContaining('Make it shorter please'),
+    expect.stringContaining('Shorter one'),
+  ])
+  // Only the newest is live: it can be approved; the folded one can be restored.
+  expect(within(items[2]).getByRole('article', { name: 'X draft, version 2' })).toBeInTheDocument()
+  expect(within(items[0]).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+})
+
+test('phone: a change you typed shows as your message while it is written', async () => {
+  routeApi({ ...base(), 'POST /drafts/:id/revise': () => new Promise(() => {}) })
+  renderThread()
+  const box = await screen.findByLabelText('Tell it what to change in the X draft')
+  await userEvent.type(box, 'Use #voxlace only{Enter}')
+  expect(await screen.findByText('Use #voxlace only')).toBeInTheDocument()
+  expect(box).toHaveValue('')
+})
+
+test('asking the AI to change an approved post moves it back to drafts first (rule 4)', async () => {
+  const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString()
+  thread = makeThread([
+    row({ id: 'd1', platform: 'x', status: 'approved', scheduled_for: tomorrow }),
+  ])
+  routeApi({ ...base(), 'PATCH /drafts/:id': () => detail({ id: 'd1', status: 'draft' }) })
+  renderThread()
+  const box = await screen.findByLabelText('Tell it what to change in the X draft')
+  await userEvent.type(box, 'Shorter{Enter}')
+  expect(await screen.findByText(/Changing it moves it back to drafts/)).toBeInTheDocument()
+  expect(sent('POST /drafts/d1/revise')).toHaveLength(0)
+  await userEvent.click(screen.getByRole('button', { name: 'Move to drafts and change it' }))
+  await vi.waitFor(() => expect(sent('PATCH /drafts/d1')).toEqual([{ status: 'draft' }]))
+  await vi.waitFor(() =>
+    expect(sent('POST /drafts/d1/revise')).toEqual([{ instruction: 'Shorter' }]),
+  )
+})
+
+test('edited after approving: one tap approves it again for the time it had', async () => {
+  const tomorrow = new Date(Date.now() + 24 * 3600_000)
+  tomorrow.setUTCMinutes(0, 0, 0)
+  const at = tomorrow.toISOString()
+  thread = makeThread([row({ id: 'd1', platform: 'x', status: 'draft', scheduled_for: at })])
+  renderThread()
+  expect(await screen.findByText(/You changed it after approving/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Approve for / }))
+  await vi.waitFor(() => expect(sent('POST /drafts/d1/schedule')).toHaveLength(1))
+  expect(sent('POST /drafts/d1/schedule')[0]).toMatchObject({ at })
 })
 
 test('a quick change under the draft revises it', async () => {

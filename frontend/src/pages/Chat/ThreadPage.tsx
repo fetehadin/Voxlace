@@ -2,10 +2,11 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { ErrorNote } from '../../components/ErrorNote'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { activeKey, useAIKeys } from '../../api/aiKeys'
+import { useZone } from '../../api/me'
 import { useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import { useQueryClient } from '@tanstack/react-query'
 import { attachWaiting, useDraftAttachments } from '../../api/attachments'
-import { useReviseAnyDraft } from '../../api/drafts'
+import { usePatchAnyDraft, useReviseAnyDraft } from '../../api/drafts'
 import { githubDayText, useGitHubRecent } from '../../api/github'
 import { useGenerateInThread, useThread } from '../../api/threads'
 import { joinNames, sameReason } from '../../lib/failures'
@@ -36,20 +37,22 @@ import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { drop } from '../../lib/attachments'
 import { usePickedFiles } from '../../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
-import { formatDay } from '../../lib/time'
+import { formatDay, formatShort } from '../../lib/time'
+import { useMedia } from '../../lib/useMedia'
 import { chip, ghost, iconButton, primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ManualFallback, WritingCard } from './AiStatus'
-import { AGAIN, DraftCard, FoldedCard, QUICK } from './DraftCard'
+import { AGAIN, DraftCard, FoldedCard, QUICK, noteText } from './DraftCard'
 import { useScrollFade } from '../../lib/useScrollFade'
 
 const TAB_BAR = 64 // the mobile tab bar under the composer, in px
+const WIDE = '(min-width: 1280px)' // the canvas; narrower is the conversation
 
 /**
- * One chat as a canvas (DESIGN.md §4.1, FR-10, FR-40, FR-46): the check-in, the history and
- * the message box on one side; the drafts in a panel beside it on wide screens, under the
- * check-in on phones. The panel shows the newest version of each draft, one tab per draft;
- * older versions fold into the history.
+ * One chat (DESIGN.md §4.1, FR-10, FR-40, FR-46). From 1280px a canvas: the check-in, the
+ * history and the message box on one side, the drafts in a panel beside it (the newest version
+ * of each, one tab per draft). Narrower, a conversation like ChatGPT's (6 Dec 2026): every new
+ * version appears under the message that asked for it, older ones fold to one line.
  */
 export function ThreadPage() {
   const { id } = useParams()
@@ -158,6 +161,7 @@ function ThreadView({ thread }: { thread: Thread }) {
   const [announce, setAnnounce] = useState('')
   const writer = useWriter(thread)
   const revise = useReviseFor()
+  const wide = useMedia(WIDE)
   const composer = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
   const current = live.find((d) => d.id === active) ?? live[0] ?? null
@@ -170,7 +174,8 @@ function ThreadView({ thread }: { thread: Thread }) {
     if (state.write?.length) writer.write(state.write)
     if (state.draft) {
       setActive(state.draft)
-      panel.current?.scrollIntoView?.({ block: 'start' })
+      if (matchMedia(WIDE).matches) panel.current?.scrollIntoView?.({ block: 'start' })
+      else follow.current = true
     }
     navigate(location.pathname, { replace: true, state: null })
   }, [location.key]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -215,8 +220,51 @@ function ThreadView({ thread }: { thread: Thread }) {
       versions.set(m.draft_id, [...(versions.get(m.draft_id) ?? []), { message: m, card: m.card }])
   const newestIds = new Set([...versions.values()].map((v) => v[v.length - 1].message.id))
   const history = thread.messages.filter(
-    (m) => m !== checkinMessage && !newestIds.has(m.id) && (m.card || m.text),
+    (m) => m !== checkinMessage && (m.card || m.text) && (wide || !newestIds.has(m.id)),
   )
+  const flow = thread.messages.filter((m) => m !== checkinMessage && (m.card || m.text))
+
+  // The conversation follows new versions (6 Dec 2026): after your own change it scrolls to the
+  // new version; if you scrolled up to read, a "New version" pill waits instead.
+  const follow = useRef(false)
+  const cards = useRef(new Map<string, HTMLElement>())
+  const end = useRef<HTMLDivElement>(null)
+  const atEnd = useRef(true)
+  const [pill, setPill] = useState(false)
+  const lastCard = [...thread.messages].reverse().find((m) => m.card)?.id
+  const firstCard = useRef(true)
+  const toCard = (id?: string) =>
+    id && cards.current.get(id)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  useEffect(() => {
+    const el = end.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const watch = new IntersectionObserver(([e]) => {
+      atEnd.current = e.isIntersecting
+      if (e.isIntersecting) setPill(false)
+    })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [wide])
+  useEffect(() => {
+    if (wide || !lastCard) return
+    // Opening the chat: start at the newest version, like any chat app.
+    if (firstCard.current) {
+      firstCard.current = false
+      cards.current.get(lastCard)?.scrollIntoView?.({ block: 'start' })
+      return
+    }
+    if (follow.current || atEnd.current) {
+      follow.current = false
+      toCard(lastCard)
+    } else setPill(true)
+  }, [lastCard, wide]) // eslint-disable-line react-hooks/exhaustive-deps
+  const writingRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!wide && revise.busyFor) writingRef.current?.scrollIntoView?.({ block: 'end' })
+  }, [revise.busyFor, wide])
+  const onOwnChange = useCallback(() => {
+    follow.current = true
+  }, [])
 
   return (
     <div className={layout}>
@@ -233,53 +281,175 @@ function ThreadView({ thread }: { thread: Thread }) {
         )}
       </div>
 
-      <section
-        ref={panel}
-        aria-label="Drafts"
-        className="scroll-mt-4 pt-6 xl:sticky xl:top-16 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:max-h-[calc(100vh-4rem)] xl:overflow-y-auto xl:overscroll-contain xl:pt-10 xl:pb-10"
-      >
-        <DraftPanel
-          thread={thread}
-          live={live}
-          current={current}
-          versions={versions}
-          writer={writer}
-          revise={revise}
-          onActive={setActive}
-          onSelectText={onSelectText}
-        />
-      </section>
+      {wide ? (
+        <>
+          <section
+            ref={panel}
+            aria-label="Drafts"
+            className="scroll-mt-4 pt-6 xl:sticky xl:top-16 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:max-h-[calc(100vh-4rem)] xl:overflow-y-auto xl:overscroll-contain xl:pt-10 xl:pb-10"
+          >
+            <DraftPanel
+              thread={thread}
+              live={live}
+              current={current}
+              versions={versions}
+              writer={writer}
+              revise={revise}
+              onActive={setActive}
+              onSelectText={onSelectText}
+            />
+          </section>
 
-      {history.length > 0 && (
-        <section aria-label="History" className="pt-8 xl:col-start-1">
-          <h2 className="mb-3 text-xs font-semibold text-muted">History</h2>
-          <ol className="flex flex-col gap-3">
-            {history.map((m) => {
-              const draft = m.draft_id ? byId.get(m.draft_id) : undefined
-              return (
-                <li key={m.id}>
-                  {m.card && draft ? (
-                    <FoldedCard card={m.card} draft={draft} />
-                  ) : (
-                    <Plain message={m} />
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+          {history.length > 0 && (
+            <section aria-label="History" className="pt-8 xl:col-start-1">
+              <h2 className="mb-3 text-xs font-semibold text-muted">History</h2>
+              <ol className="flex flex-col gap-3">
+                {history.map((m) => {
+                  const draft = m.draft_id ? byId.get(m.draft_id) : undefined
+                  return (
+                    <li key={m.id}>
+                      {m.card && draft && newestIds.has(m.id) ? (
+                        // The newest version is in the panel: one line here says it happened.
+                        <VersionNote message={m} draft={draft} />
+                      ) : m.card && draft ? (
+                        <FoldedCard card={m.card} draft={draft} />
+                      ) : (
+                        <Plain message={m} />
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          {flow.length > 0 && (
+            <section ref={panel} aria-label="Conversation" className="scroll-mt-4 pt-6">
+              <ol className="flex flex-col gap-4">
+                {flow.map((m) => {
+                  const draft = m.draft_id ? byId.get(m.draft_id) : undefined
+                  const v = draft ? (versions.get(draft.id) ?? []) : []
+                  const isLive =
+                    m.card && draft && newestIds.has(m.id) && draft.status !== 'discarded'
+                  return (
+                    <li
+                      key={m.id}
+                      ref={(el) => {
+                        if (el && m.card) cards.current.set(m.id, el)
+                        else cards.current.delete(m.id)
+                      }}
+                      className="scroll-mt-20"
+                    >
+                      {m.card && draft && m.role === 'user' && (
+                        <p className="mb-1 text-right text-xs text-muted">{noteText(m.text)}</p>
+                      )}
+                      {isLive && m.card && draft ? (
+                        // Tapping a draft makes it the one the box replies to.
+                        <div
+                          onClickCapture={() => setActive(draft.id)}
+                          onFocusCapture={() => setActive(draft.id)}
+                        >
+                          <DraftCard
+                            key={m.id}
+                            card={m.card}
+                            draft={draft}
+                            previous={v[v.length - 2]?.card}
+                            busy={revise.busyFor === draft.id}
+                            onRevise={(instruction) => {
+                              setActive(draft.id)
+                              revise.send(draft, instruction)
+                            }}
+                            onSelectText={onSelectText}
+                            onChanged={onOwnChange}
+                          />
+                        </div>
+                      ) : m.card && draft ? (
+                        <FoldedCard card={m.card} draft={draft} onRestored={onOwnChange} />
+                      ) : (
+                        <Plain message={m} />
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+          )}
+
+          {revise.busyFor && revise.instruction && (
+            <div ref={writingRef} className="flex scroll-mt-20 flex-col gap-4 pt-4">
+              <p className="ml-auto max-w-[85%] rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+                <span className="sr-only">You: </span>
+                {noteText(revise.instruction)}
+              </p>
+              <WritingCard
+                platform={byId.get(revise.busyFor)?.platform ?? 'x'}
+                revising
+                onStop={revise.stop}
+              />
+            </div>
+          )}
+          {revise.errorFor && (
+            <p role="alert" className="mt-4 flex flex-wrap items-center gap-2 text-sm text-danger">
+              {revise.error}
+              <button
+                type="button"
+                onClick={revise.retry}
+                className={cn(secondary, 'min-h-9 text-ink')}
+              >
+                Try again
+              </button>
+            </p>
+          )}
+          {revise.stoppedFor && (
+            <p className="mt-4 text-sm text-muted">
+              Stopped. The draft is as it was; if the change finishes anyway, it shows up as a new
+              version.
+            </p>
+          )}
+
+          <section aria-label="Drafts" className="pt-4">
+            <DraftPanel
+              thread={thread}
+              live={live}
+              current={current}
+              versions={versions}
+              writer={writer}
+              revise={revise}
+              onActive={setActive}
+              onSelectText={onSelectText}
+              flow
+            />
+          </section>
+          <div ref={end} aria-hidden className="h-px" />
+        </>
       )}
 
       <div
         ref={composer}
         className="sticky bottom-16 z-[1] mt-auto bg-paper pt-6 pb-4 md:bottom-0 xl:col-start-1 xl:row-start-3"
       >
+        {pill && (
+          <button
+            type="button"
+            onClick={() => {
+              setPill(false)
+              toCard(lastCard)
+            }}
+            className="absolute -top-8 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-surface px-3 py-1.5 text-sm shadow-sm"
+          >
+            <Icon name="arrow-down" className="size-4" />
+            New version
+          </button>
+        )}
         {current && (
           <ReplyBox
             draft={current}
             drafts={live}
             selection={selection}
             revise={revise}
+            picker={!wide}
             onClearSelection={() => setSelection('')}
             onTarget={setActive}
           />
@@ -302,6 +472,7 @@ function DraftPanel({
   revise,
   onActive,
   onSelectText,
+  flow = false,
 }: {
   thread: Thread
   live: DraftRow[]
@@ -311,6 +482,8 @@ function DraftPanel({
   revise: Reviser
   onActive: (id: string) => void
   onSelectText: (text: string) => void
+  /** In the conversation (phones): the drafts are in the chat, so only "+" and the states. */
+  flow?: boolean
 }) {
   const own = activeKey(useAIKeys().data)
   const fade = useScrollFade<HTMLDivElement>()
@@ -364,7 +537,24 @@ function DraftPanel({
         <EmptyPanel onWrite={writer.write} />
       )}
 
-      {live.length > 0 && current && (
+      {flow && missing.length > 0 && live.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger disabled={writing.length > 0} className={cn(chip, 'self-start')}>
+            <Icon name="plus" className="size-4" />
+            Write for another platform
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {missing.map((p) => (
+              <DropdownMenuItem key={p} onSelect={() => writer.write([p])}>
+                <PlatformMark platform={p} />
+                Write {p === 'x' ? 'an' : 'a'} {LABEL[p]} draft
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+
+      {!flow && live.length > 0 && current && (
         <Tabs value={current.id} onValueChange={onActive}>
           <div className="flex items-center gap-2">
             {live.length > 1 ? (
@@ -642,7 +832,13 @@ function useReviseFor() {
   const revise = useReviseAnyDraft()
   const abort = useRef<AbortController | null>(null)
 
-  function send(draft: DraftRow, instruction: string, selection?: string, done?: () => void) {
+  function send(
+    draft: DraftRow,
+    instruction: string,
+    selection?: string,
+    done?: () => void,
+    failed?: () => void,
+  ) {
     if (busyFor || !instruction.trim() || draft.status === 'published') return
     setLast({ draft, instruction, selection })
     setBusyFor(draft.id)
@@ -659,6 +855,7 @@ function useReviseFor() {
       {
         onSuccess: () => done?.(),
         onError: (e) => {
+          failed?.()
           if (abort.current?.signal.aborted) setStoppedFor(draft.id)
           else {
             setError(`${e.message} Your text is still here.`)
@@ -675,6 +872,8 @@ function useReviseFor() {
     errorFor,
     stoppedFor,
     error,
+    /** What was asked, shown as your message while it is written. */
+    instruction: last?.instruction,
     stop: () => abort.current?.abort(),
     retry: () => last && send(last.draft, last.instruction, last.selection),
   }
@@ -758,12 +957,26 @@ function CheckinMessage({ checkinId, text }: { checkinId: string; text: string }
   )
 }
 
+/** On wide screens the newest version is in the panel; the chat keeps one line for it. */
+function VersionNote({ message, draft }: { message: ThreadMessage; draft: DraftRow }) {
+  if (!message.card) return null
+  return (
+    <p className="flex items-center gap-2 text-sm text-muted">
+      <PlatformMark platform={draft.platform} />
+      <span>
+        {LABEL[draft.platform]} draft · v{message.card.number}
+        {message.role === 'user' && ` · ${noteText(message.text)}`}
+      </span>
+    </p>
+  )
+}
+
 function Plain({ message }: { message: ThreadMessage }) {
   if (!message.text) return null
   return message.role === 'user' ? (
     <p className="ml-auto max-w-[85%] rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
       <span className="sr-only">You: </span>
-      {message.text}
+      {noteText(message.text)}
     </p>
   ) : (
     <p className="text-sm text-muted">{message.text}</p>
@@ -779,6 +992,7 @@ function ReplyBox({
   drafts,
   selection,
   revise,
+  picker = false,
   onClearSelection,
   onTarget,
 }: {
@@ -786,10 +1000,16 @@ function ReplyBox({
   drafts: DraftRow[]
   selection: string
   revise: Reviser
+  /** Phones: say which draft the box changes, and switch it, above the box. */
+  picker?: boolean
   onClearSelection: () => void
   onTarget: (id: string) => void
 }) {
   const [text, setText] = useState('')
+  // An AI change to an approved post would make text you haven't approved (rule 4): ask first.
+  const [held, setHeld] = useState<string | null>(null)
+  const patch = usePatchAnyDraft()
+  const zone = useZone()
   const boxId = useId()
   const name = LABEL[draft.platform]
   const posted = draft.status === 'published'
@@ -815,11 +1035,19 @@ function ReplyBox({
     )
   }
 
-  function send(instruction: string) {
-    revise.send(draft, instruction, selection || undefined, () => {
-      setText('')
-      onClearSelection()
-    })
+  function send(instruction: string, target: DraftRow = draft) {
+    if (!instruction.trim()) return
+    if (target.status === 'approved') return setHeld(instruction)
+    setHeld(null)
+    // Your message moves into the chat while it's written; it comes back here if it fails.
+    const typed = text
+    setText('')
+    revise.send(target, instruction, selection || undefined, onClearSelection, () => setText(typed))
+  }
+
+  async function unapproveAndSend(instruction: string) {
+    await patch.mutateAsync({ id: draft.id, status: 'draft' })
+    send(instruction, { ...draft, status: 'draft' })
   }
 
   const commands: Command[] = [
@@ -841,8 +1069,54 @@ function ReplyBox({
       })),
   ]
 
+  const others = drafts.length > 1
   return (
     <div>
+      {held && (
+        <div role="alert" className="mb-2 rounded-panel border border-line bg-surface p-3 text-sm">
+          <p>
+            It’s approved
+            {draft.scheduled_for ? ` for ${formatShort(draft.scheduled_for, zone)}` : ''}. Changing
+            it moves it back to drafts, so you’ll approve it again.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={patch.isPending}
+              onClick={() => void unapproveAndSend(held)}
+              className={primary}
+            >
+              Move to drafts and change it
+            </button>
+            <button type="button" onClick={() => setHeld(null)} className={ghost}>
+              Keep it approved
+            </button>
+          </div>
+          {patch.error && <ErrorNote className="mt-1">{patch.error.message}</ErrorNote>}
+        </div>
+      )}
+      {picker && others && (
+        <div className="mb-2 flex items-center gap-1 text-sm text-muted">
+          Replying to
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={`Replying to the ${name} draft. Change`}
+              className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 hover:bg-sunken"
+            >
+              <PlatformMark platform={draft.platform} />
+              <Icon name="chevron-down" className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {drafts.map((d) => (
+                <DropdownMenuItem key={d.id} onSelect={() => onTarget(d.id)}>
+                  <PlatformMark platform={d.platform} />
+                  The {LABEL[d.platform]} draft
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
       {selection && (
         <p className="mb-2 flex max-w-full items-center gap-2 text-sm">
           <span className="flex min-w-0 items-center gap-2 rounded-full bg-sunken py-1 pr-1 pl-3">
