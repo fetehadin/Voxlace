@@ -97,12 +97,15 @@ test('Shift+Enter is a new line; an empty box sends nothing', async () => {
   expect(box).toHaveValue('One\nTwo')
 })
 
-test('Options → Save as a check-in opens the chat without writing', async () => {
+test('a chat always writes drafts: no "Save as a check-in" and no /save', async () => {
   renderPage()
-  await userEvent.click(screen.getByRole('button', { name: 'Something I finished today' }))
   await userEvent.click(screen.getByRole('button', { name: 'Options' }))
-  await userEvent.click(await screen.findByRole('menuitem', { name: /Save as a check-in/ }))
-  expect(await screen.findByText('at /chat/t9 null')).toBeInTheDocument()
+  expect(await screen.findByRole('menu')).toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: /Save as a check-in/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: /Past check-ins/ })).not.toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  await userEvent.type(screen.getByLabelText('What happened today?'), '/sa')
+  expect(screen.queryByRole('option', { name: /save/ })).not.toBeInTheDocument()
 })
 
 test('"/" lists commands: /linkedin writes for LinkedIn only', async () => {
@@ -143,7 +146,7 @@ test('a new account goes straight to the box: no setup first (§4.5)', async () 
   ).toBeInTheDocument()
 })
 
-test('the button says what Enter writes; with no app picked it saves a note, no drafts', async () => {
+test('the button says what Enter writes; with no app picked it waits for one', async () => {
   renderPage()
   // Telegram is the remembered default here.
   expect(screen.getByRole('button', { name: 'Write a Telegram draft' })).toBeInTheDocument()
@@ -153,11 +156,13 @@ test('the button says what Enter writes; with no app picked it saves a note, no 
   expect(screen.queryByText(/For Telegram and X/)).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   await userEvent.click(screen.getByRole('button', { name: 'Telegram' }))
-  expect(screen.getByText(/No app picked: your note is saved for later/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Save note' })).toBeInTheDocument()
+  expect(screen.getByText('Pick X, LinkedIn or Telegram to write drafts for.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Pick an app' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
   await userEvent.type(screen.getByLabelText('What happened today?'), 'Hi{Enter}')
-  expect(await screen.findByText('at /chat/t9 null')).toBeInTheDocument()
-  expect(sent('POST /threads')[0]).toMatchObject({ text: 'Hi' })
+  expect(sent('POST /threads')).toEqual([])
 })
 
 test('phone: the box is bare (no Options) and there are no recent drafts', async () => {
