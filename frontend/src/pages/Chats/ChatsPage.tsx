@@ -95,7 +95,7 @@ export function ChatsPage() {
         (shown.length ? (
           <ul className="mt-2 flex flex-col gap-0.5">
             {shown.map((t) => (
-              <ChatRow key={t.id} chat={t} page />
+              <ChatRow key={t.id} chat={t} />
             ))}
           </ul>
         ) : (

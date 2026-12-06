@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, vi } from 'vitest'
 import type { ThreadRow } from '../api/types'
 import { calls, routeApi, sent } from '../test/fakeApi'
-import { ChatList } from './ChatList'
+import { ChatList, ChatRow, ChatTitleMenu } from './ChatList'
 
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
@@ -35,22 +35,53 @@ beforeEach(() => {
     'PATCH /threads/:id': (body) => ({ ...items[1], ...(body as object) }),
     'POST /threads/:id/title': () => ({ ...items[1], title: 'Importer done' }),
     'DELETE /threads/:id': () => ({ kept_drafts: 1 }),
+    'GET /threads/:id': () => ({ ...items[1], messages: [], drafts: [] }),
   })
 })
 
-const renderList = () =>
+const wrap = (ui: React.ReactNode) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
-        <ChatList />
-      </MemoryRouter>
+      <MemoryRouter>{ui}</MemoryRouter>
     </QueryClientProvider>,
+  )
+const renderList = () => wrap(<ChatList />)
+// The Chats page's rows: each has an always-visible "⋯".
+const renderRows = () =>
+  wrap(
+    <ul>
+      {items.map((t) => (
+        <ChatRow key={t.id} chat={t} />
+      ))}
+    </ul>,
   )
 
 const menuFor = async (title: string) => {
   await userEvent.click(await screen.findByRole('button', { name: `More for ${title}` }))
   return screen.findByRole('menu')
 }
+
+test('the sidebar shows the five latest chats by name, with no menu on them', async () => {
+  items = Array.from({ length: 7 }, (_, i) => chat(`t${i}`, `Chat ${i}`))
+  renderList()
+  expect(await screen.findByRole('link', { name: 'Chat 0' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Chat 4' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Chat 5' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /More for/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'All chats' })).toHaveAttribute('href', '/chats')
+})
+
+test("the chat's title opens its menu, and Rename edits the title in place", async () => {
+  wrap(<ChatTitleMenu chatId="t2" />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Importer week: chat options' }))
+  const menu = await screen.findByRole('menu')
+  expect(within(menu).getByRole('menuitem', { name: 'Pin' })).toBeInTheDocument()
+  await userEvent.click(within(menu).getByRole('menuitem', { name: 'Rename' }))
+  const field = await screen.findByRole('textbox', { name: 'Chat name' })
+  await userEvent.clear(field)
+  await userEvent.type(field, 'Telegram importer{Enter}')
+  expect(sent('PATCH /threads/t2')).toEqual([{ title: 'Telegram importer' }])
+})
 
 test('archived chats stay out of the sidebar; a link counts them and opens the Chats page', async () => {
   renderList()
@@ -63,7 +94,7 @@ test('archived chats stay out of the sidebar; a link counts them and opens the C
 })
 
 test('pin, archive and regenerate title from the menu', async () => {
-  renderList()
+  renderRows()
   let menu = await menuFor('Importer week')
   await userEvent.click(within(menu).getByRole('menuitem', { name: 'Pin' }))
   expect(sent('PATCH /threads/t2')).toEqual([{ pinned: true }])
@@ -81,7 +112,7 @@ test('pin, archive and regenerate title from the menu', async () => {
 })
 
 test('rename in place: Enter saves, Escape keeps the old name', async () => {
-  renderList()
+  renderRows()
   let menu = await menuFor('Importer week')
   await userEvent.click(within(menu).getByRole('menuitem', { name: 'Rename' }))
   const field = await screen.findByRole('textbox', { name: 'Chat name' })
@@ -96,7 +127,7 @@ test('rename in place: Enter saves, Escape keeps the old name', async () => {
 })
 
 test('delete asks first and says scheduled drafts stay', async () => {
-  renderList()
+  renderRows()
   const menu = await menuFor('Importer week')
   await userEvent.click(within(menu).getByRole('menuitem', { name: 'Delete' }))
   const dialog = await screen.findByRole('dialog')

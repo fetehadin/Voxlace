@@ -13,7 +13,7 @@ import { cn } from '../lib/utils'
 import { LABEL, PLATFORMS } from '../lib/platforms'
 import { applyTheme, nextTheme, savedTheme, type Theme } from '../lib/theme'
 import { StrengthRing } from './StrengthRing'
-import { ChatList } from './ChatList'
+import { ChatList, ChatTitleMenu } from './ChatList'
 import { Icon, type IconName } from './Icon'
 import { needsAction, NotificationsPanel, useUnreadAttention } from './NotificationsPanel'
 import { PlatformMark } from './PlatformMark'
@@ -22,7 +22,7 @@ import { LogoMark, Wordmark } from './Logo'
 import { Kbd, Tooltip } from './ui/tooltip'
 import { CommandBar, MOD, useCommandShortcuts } from './CommandBar'
 import { DoneNotice } from './DoneNotice'
-import { TopBar, TopBarProvider } from './TopBar'
+import { TopBar, TopBarProvider, useChatId } from './TopBar'
 
 // The icon shows where a click takes you: a moon in light mode, a sun in dark mode.
 const THEME_ICON: Record<Theme, IconName> = { light: 'moon', dark: 'sun' }
@@ -53,6 +53,7 @@ export function AppShell() {
   // Old attachment files in this browser go: 30 days, or a day if never sent (FR-58).
   useEffect(() => void sweep().catch(() => {}), [])
   const behind = usePageBehindProfile()
+  const chatId = useChatId(behind?.pathname)
   const [goOpen, setGoOpen] = useState(false)
   useCommandShortcuts(useCallback(() => setGoOpen((o) => !o), []))
 
@@ -220,10 +221,14 @@ export function AppShell() {
         </div>
       </aside>
 
-      {/* Mobile: the wordmark, the bell and the theme toggle. */}
-      <header className="sticky top-0 z-10 flex items-center justify-between bg-paper px-4 py-2 md:hidden">
-        <Wordmark className="h-5 w-auto text-ink" />
-        <div className="flex items-center gap-1">
+      {/* Mobile: the wordmark (in a chat, its title and menu), the bell and the theme toggle. */}
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-paper px-4 py-2 md:hidden">
+        {chatId ? (
+          <ChatTitleMenu chatId={chatId} className="-ml-2" />
+        ) : (
+          <Wordmark className="h-5 w-auto text-ink" />
+        )}
+        <div className="flex flex-none items-center gap-1">
           {count > 0 && <Bell notifications={notifications} />}
           {goButton}
           {themeButton}
