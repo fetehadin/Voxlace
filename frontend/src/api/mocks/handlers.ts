@@ -207,6 +207,8 @@ const profile: Profile = {
   hashtag_habit: '',
   portfolio_url: '',
   projects: [],
+  idea_starters: ['quote', 'fact', 'resource', 'tip'],
+  custom_starters: [],
 }
 
 const uploads: Upload[] = []
@@ -552,7 +554,7 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (path === '/profile/summary') {
     profile.summary_card = `I'm a ${profile.role || 'developer'} working on ${profile.current_projects || 'my projects'}. I write for ${profile.audience || 'people who build things'}.`
     profile.summary_updated_at = new Date().toISOString()
-    return json(200, profile)
+    return json(200, { ...profile, unknown_names: [] })
   }
 
   if (path === '/uploads') return json(200, { items: uploads })
@@ -735,6 +737,14 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (keyMatch && init?.method === 'DELETE') {
     aiKeys.delete(keyMatch[1])
     return new Response(null, { status: 204 })
+  }
+
+  if (path === '/github/recent') return json(200, { days: [] })
+
+  if (path === '/ideas/starters') {
+    const all = ['Quote', 'Fact', 'Resource', 'Tip', 'Myth', 'Book', 'Tool', 'Question']
+    const options = all.map((label) => ({ key: label.toLowerCase(), label }))
+    return json(200, { chips: options.slice(0, 4), options })
   }
 
   if (path === '/github')

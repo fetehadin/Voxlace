@@ -312,3 +312,36 @@ def test_an_approved_source_draft_counts_as_facts(make_user):
     )
     assert "approved by the writer" in ai.prompts[0]
     assert result.text == "300 subscribers! 🎉" and len(ai.prompts) == 1
+
+
+# FR-62: names nobody gave. The example post names an employer; today's check-in doesn't.
+EMPLOYER = "Another long week at Paystack, moving payments onto the new queue."
+
+
+def test_a_name_from_an_example_post_gets_one_rewrite(make_user):
+    user = make_user()
+    add_post(user, "1", EMPLOYER)
+    ai = ScriptedAI(["Paystack days taught me this: fixed the login bug.", "Fixed the login bug."])
+    result = generate_draft(user, "telegram", "fixed the login bug", ai=ai)
+    assert result.text == "Fixed the login bug."
+    assert "named things the facts never mention: Paystack" in ai.prompts[1]
+    assert result.notices == ()
+
+
+def test_names_left_after_the_rewrite_are_named_on_the_card(make_user):
+    user = make_user()
+    add_post(user, "1", EMPLOYER)
+    ai = ScriptedAI(["Fixed login with Acme Cloud.", "Fixed login, thanks to Acme Cloud."])
+    result = generate_draft(user, "telegram", "fixed the login bug", ai=ai)
+    assert result.notices == ("Check these names: Acme Cloud. You didn't tell Voxlace about them.",)
+
+
+def test_names_the_user_gave_in_their_profile_are_not_flagged(make_user):
+    from app.services.profile import update_profile
+
+    user = make_user()
+    add_post(user, "1", EMPLOYER)
+    update_profile(user, {"stack": "Acme Cloud", "projects": [{"name": "Voxlace"}]})
+    ai = ScriptedAI(["Moved Voxlace to Acme Cloud today."])
+    result = generate_draft(user, "telegram", "moved hosting", ai=ai)
+    assert result.notices == () and len(ai.prompts) == 1

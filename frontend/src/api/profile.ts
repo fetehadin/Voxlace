@@ -7,7 +7,7 @@ export type Project = {
   name: string
   line: string
   link: string
-  status: '' | 'idea' | 'building' | 'live' | 'paused'
+  status: '' | 'idea' | 'building' | 'live' | 'paused' | 'done'
 }
 
 /** GET /profile (docs/API.md, Phase 3): everything the user told Voxlace. */
@@ -42,6 +42,9 @@ export type Profile = {
   hashtag_habit: string
   portfolio_url: string
   projects: Project[]
+  /** FR-61: the 4 built-in idea starters under the box, and up to 2 of their own. */
+  idea_starters: string[]
+  custom_starters: string[]
 }
 
 export type ProfileChange = Partial<Omit<Profile, 'summary_updated_at'>>
@@ -72,6 +75,24 @@ export const useSaveProfile = () =>
     }),
   )
 
+/** POST /profile/summary's answer: the profile, plus any names the card has that the
+ * answers don't (FR-19). The user checks those before saving. */
+export type SummaryResult = Profile & { unknown_names: string[] }
+
 /** POST /profile/summary: the AI writes the card from the answers; the user can edit it. */
-export const useWriteSummary = () =>
-  useProfileMutation((_: void) => api<Profile>('/profile/summary', { method: 'POST' }))
+export function useWriteSummary() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (_: void) => api<SummaryResult>('/profile/summary', { method: 'POST' }),
+    onSuccess: ({ unknown_names: _names, ...profile }) => client.setQueryData(['profile'], profile),
+  })
+}
+
+/** A card older than this gets a nudge to rewrite it (FR-19). */
+export const CARD_STALE_DAYS = 60
+
+/** True when the card was written more than 60 days before `now`. */
+export function cardIsStale(updatedAt: string | null, now = new Date()): boolean {
+  if (!updatedAt) return false
+  return now.getTime() - new Date(updatedAt).getTime() > CARD_STALE_DAYS * 86_400_000
+}

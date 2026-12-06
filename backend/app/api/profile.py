@@ -10,8 +10,9 @@ from app.core.auth import current_user
 from app.core.errors import AppError
 from app.importers.common import normalize_hashtags
 from app.models import Profile
-from app.schemas import ProfileIn, ProfileOut
+from app.schemas import ProfileIn, ProfileOut, SummaryOut
 from app.services import profile as service
+from app.services.ideas import STARTERS as IDEA_KEYS
 from app.services.uploads import normalize_url
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -29,6 +30,8 @@ def _out(p: Profile) -> ProfileOut:
         post_window_start=p.post_window_start,
         post_window_end=p.post_window_end,
         projects=p.projects or [],
+        idea_starters=[k for k in (p.idea_starters or []) if k in IDEA_KEYS],
+        custom_starters=list(p.custom_starters or []),
     )
 
 
@@ -71,13 +74,14 @@ def edit_profile(body: ProfileIn, user_id: uuid.UUID = Depends(current_user)) ->
     return _out(service.update_profile(user_id, changes))
 
 
-@router.post("/summary", response_model=ProfileOut)
+@router.post("/summary", response_model=SummaryOut)
 def write_summary(
     user_id: uuid.UUID = Depends(current_user), ai: AIClient = Depends(get_ai)
 ) -> ProfileOut:
     """FR-18: the AI drafts the card from the answers; the user reviews and edits it."""
     try:
-        return _out(service.write_summary(user_id, ai=ai))
+        summary = service.write_summary(user_id, ai=ai)
+        return SummaryOut(**_out(summary.profile).model_dump(), unknown_names=summary.unknown_names)
     except AIUnavailable as e:
         raise AppError(
             "ai_unavailable", "The summary can't be written right now. Your answers are saved.", 503

@@ -39,6 +39,8 @@ const empty: Profile = {
   hashtag_habit: '',
   portfolio_url: '',
   projects: [],
+  idea_starters: ['quote', 'fact', 'resource', 'tip'],
+  custom_starters: [],
 }
 
 let saved: Profile
@@ -146,4 +148,36 @@ test('several professions become chips and are saved as one list', async () => {
   await userEvent.type(field, 'freelancer') // typed, not yet a chip: still saved
   await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
   expect(bodies().at(-1)?.discipline).toBe('student, freelancer')
+})
+
+test('names the card has that the answers do not are listed to check', async () => {
+  vi.mocked(api).mockImplementation(async (path, init) => {
+    if (init?.method === 'PUT') Object.assign(saved, JSON.parse(String(init.body)))
+    if (path === '/profile/summary') {
+      saved = {
+        ...saved,
+        summary_card: 'I build Voxlace with Acme.',
+        summary_updated_at: '2026-12-01T10:00:00Z',
+      }
+      return { ...saved, unknown_names: ['Acme'] } as never
+    }
+    return { ...saved } as never
+  })
+  renderAbout()
+  await userEvent.click(await screen.findByRole('button', { name: 'Write it from my answers' }))
+
+  expect(await screen.findByDisplayValue('I build Voxlace with Acme.')).toBeInTheDocument()
+  expect(screen.getByText(/Check these names: Acme/)).toBeInTheDocument()
+})
+
+test('an old card gets a nudge to check it', async () => {
+  saved = { ...empty, summary_card: 'I build Voxlace.', summary_updated_at: '2020-01-01T00:00:00Z' }
+  renderAbout()
+  expect(await screen.findByText(/over two months old/)).toBeInTheDocument()
+})
+
+test('a finished project can be marked Finished', async () => {
+  saved = { ...empty, projects: [{ name: 'Voxlace', line: '', link: '', status: '' }] }
+  renderAbout()
+  expect(await screen.findByRole('option', { name: 'Finished' })).toBeInTheDocument()
 })

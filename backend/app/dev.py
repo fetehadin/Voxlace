@@ -232,6 +232,8 @@ def main() -> None:
     sc = sub.add_parser("amharic-score", help="average the judges' sheets and name the winner")
     sc.add_argument("run_dir", type=Path)
     sc.add_argument("sheets", type=Path, nargs="+")
+    te = sub.add_parser("transcribe-eval", help="FR-60: the Amharic voice test, Gemini vs Whisper")
+    te.add_argument("folder", type=Path)
     sub.add_parser("check-models", help="send one tiny prompt to each model in the chain")
     rep = sub.add_parser("ai-report", help="AI calls per day, purpose and key (numbers only)")
     rep.add_argument("--days", type=int, default=7)
@@ -260,6 +262,13 @@ def main() -> None:
         amharic_run(args.cases, args.resume)
     elif args.command == "amharic-score":
         print(amharic_eval.report(args.run_dir, args.sheets))
+    elif args.command == "transcribe-eval":
+        from app import transcribe_eval
+        from app.ai.client import default_client
+
+        out = transcribe_eval.report(transcribe_eval.run(args.folder, default_client()))
+        (args.folder / "report.md").write_text(out)
+        print(out)
     elif args.command == "check-models":
         check_models()
     elif args.command == "ai-report":

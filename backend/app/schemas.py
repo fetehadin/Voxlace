@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, time
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 
 Platform = Literal["telegram", "x", "linkedin"]
 # FR-41: how a post opens, as the inspiration pool is tagged.
@@ -196,7 +196,7 @@ class Project(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     line: str = Field("", max_length=300)
     link: str = Field("", max_length=500)
-    status: Literal["", "idea", "building", "live", "paused"] = ""
+    status: Literal["", "idea", "building", "live", "paused", "done"] = ""
 
     @field_validator("name", "line", "link", mode="before")
     @classmethod
@@ -206,6 +206,26 @@ class Project(BaseModel):
 
 AudienceKind = Literal["", "peers", "clients", "employers", "public"]
 MainGoal = Literal["", "teach", "sell", "hire", "network", "announce"]
+
+
+IdeaKey = Literal["quote", "fact", "resource", "tip", "myth", "book", "tool", "question"]
+
+
+class StarterOut(BaseModel):
+    key: str = Field(description='A built-in ("quote") or one of their own ("custom:0")')
+    label: str
+
+
+class StartersOut(BaseModel):
+    """FR-61: the chips under the box, and every built-in to pick from in Profile."""
+
+    chips: list[StarterOut]
+    options: list[StarterOut]
+
+
+class IdeaIn(BaseModel):
+    starter: str = Field(min_length=1, max_length=20)
+    platforms: list[Platform] = Field(min_length=1, max_length=3)
 
 
 class ProfileOut(BaseModel):
@@ -240,6 +260,15 @@ class ProfileOut(BaseModel):
     hashtag_habit: str
     portfolio_url: str
     projects: list[Project]
+    idea_starters: list[IdeaKey] = Field(description="FR-61: the 4 built-ins under the box")
+    custom_starters: list[str] = Field(description="FR-61: up to 2 of their own")
+
+
+class SummaryOut(ProfileOut):
+    """POST /profile/summary: the profile with the new card, and any name in it that the
+    answers never gave, for the user to check (FR-18)."""
+
+    unknown_names: list[str] = Field(default_factory=list)
 
 
 class ProfileIn(BaseModel):
@@ -273,6 +302,12 @@ class ProfileIn(BaseModel):
     hashtag_habit: str | None = Field(None, max_length=300)
     portfolio_url: str | None = Field(None, max_length=500)
     projects: list[Project] | None = Field(None, max_length=20)
+    idea_starters: list[IdeaKey] | None = Field(
+        None, min_length=1, max_length=4, description="FR-61: the built-ins under the box"
+    )
+    custom_starters: list[Annotated[str, Field(min_length=1, max_length=120)]] | None = Field(
+        None, max_length=2, description="FR-61: up to 2 of their own"
+    )
 
 
 class UploadOut(BaseModel):
@@ -459,6 +494,26 @@ class ThreadGenerateIn(BaseModel):
     hook_type: HookType | None = Field(
         None, description="FR-41: only shape examples that open this way; empty = any"
     )
+    answer: str | None = Field(
+        None, max_length=4000, description="FR-59: the answer to the question; joins the check-in"
+    )
+    anyway: bool = Field(False, description="FR-59: write from the profile without asking")
+
+
+class QuestionOut(BaseModel):
+    """FR-59: asked instead of writing drafts when the check-in is too thin."""
+
+    kind: Literal["shipped", "fixed", "learned", "general"]
+    text: str
+
+
+class GitHubDayOut(BaseModel):
+    day: date
+    lines: list[str]
+
+
+class GitHubRecentOut(BaseModel):
+    days: list[GitHubDayOut] = Field(description="Newest first, at most 3, the last 7 days")
 
 
 class ConvertIn(BaseModel):
@@ -534,6 +589,9 @@ class ThreadOut(BaseModel):
     notices: list[GenerateNoticeOut] = Field(
         default_factory=list, description="Things to know about a new card (generate only)"
     )
+    question: QuestionOut | None = Field(
+        None, description="FR-59: asked instead of drafts; nothing was written (generate only)"
+    )
 
 
 class VersionOut(BaseModel):
@@ -589,8 +647,17 @@ class DraftStatsOut(BaseModel):
 
 
 class GuestDraftIn(BaseModel):
-    topic: str = Field(min_length=1, max_length=4000)
+    topic: str = Field("", max_length=4000)
     platforms: list[Platform] = Field(min_length=1, max_length=3)
+    starter: Literal["quote", "fact"] | None = Field(
+        None, description="FR-61: a life quote or a general fact instead of a topic"
+    )
+
+    @model_validator(mode="after")
+    def _topic_or_starter(self) -> "GuestDraftIn":
+        if not self.topic.strip() and self.starter is None:
+            raise ValueError("write what you did today, or pick a starter")
+        return self
 
 
 class GuestDraftOut(BaseModel):
@@ -750,3 +817,12 @@ class TelegramChannelCheckIn(BaseModel):
 
 class TelegramLinkOut(BaseModel):
     url: str
+
+
+class TranscriptOut(BaseModel):
+    """FR-60: what was said, word for word, for the user to edit."""
+
+    text: str
+    note: str | None = Field(
+        None, description='e.g. "Transcribed with a backup. Check the Amharic."'
+    )

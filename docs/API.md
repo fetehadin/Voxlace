@@ -216,7 +216,7 @@ Everything the user told Voxlace (FR-17, FR-18, FR-24, FR-33, FR-44). Created wi
 ```
 
 - `facts`: things the user is happy for drafts to state (numbers, results, dates). They go into the summary card like every other answer (FR-19).
-- `projects`: up to 20, each `{name, line, link, status}` (`status`: `idea`, `building`, `live` or `paused`; only `name` is required). A list, so the chat can ask which project (FR-40).
+- `projects`: up to 20, each `{name, line, link, status}` (`status`: `idea`, `building`, `live`, `paused` or `done`, finished work; only `name` is required). A list, so the chat can ask which project (FR-40).
 - `audiences` (FR-16, FR-33; 3 Dec 2026): who reads them, asked once for every platform. Chips (`developers`, `designers`, `founders`, `marketers`, `students`, `teachers`, `health_workers`) or their own words; up to 10, each 1–40 characters. `PUT` trims them and keeps each once (case aside). Each answer picks the audience curve that shapes the best hours (a chip, else a keyword such as "engineer", else general); several are averaged. Drafts use them too: up to five, named in the prompt's "Who is writing" (FR-33).
 - `language`: `"auto"` writes in the same language mix as the user's posts; any other value adds "Write the post in <language>." to the prompt.
 - `excluded_hashtags`: the user's list (lower-case, with `#`), used by every import. The default list until the user edits it.
@@ -230,7 +230,7 @@ Send only the fields that change (same names as above, except `summary_updated_a
 
 ### `POST /profile/summary`
 
-The AI writes a ~150-word first-person card **only from the user's answers**, the resume and portfolio text they marked reviewed (see Uploads below), and up to 5 of their own top posts (for topics and tone). It saves the card and returns `GET /profile`'s shape. The user can edit it with `PUT`. Error: `503 ai_unavailable` (answers are kept).
+The AI writes a ~150-word first-person card **only from the user's answers**, their projects (with status) and the resume and portfolio text they marked reviewed (see Uploads below). Posts are not used (FR-18, since 5 Dec 2026). If the card names something the answers don't, the AI rewrites it once; names still left come back in `unknown_names` for the user to check. It saves the card and returns `GET /profile`'s shape plus `unknown_names` (a list, usually empty). The user can edit it with `PUT`. Error: `503 ai_unavailable` (answers are kept).
 
 ### Uploads: resume and portfolio (FR-20, FR-21, NFR-11, NFR-12)
 
@@ -497,7 +497,7 @@ A thread is one conversation: what the user did today (saved as that day's check
 | `POST /threads/{id}/title` | | `200` the list row with a title the AI wrote from the check-in (FR-55). `429 daily_limit`, `503 ai_unavailable` (the old title stays) |
 | `DELETE /threads/{id}` | | `200 {"kept_drafts": 2}`: the chat, its messages and its unapproved drafts are deleted; approved, scheduled and posted drafts stay (their `thread_id` becomes `null`). Another user's → `404` |
 | `GET /threads/{id}` | | a thread; another user's → `404` |
-| `POST /threads/{id}/generate` | `{"platforms": ["x", "linkedin"], "hook_type": null}` (1–3; `hook_type` optional, FR-41: `bold_claim`, `mistake_story`, `numbered_list`, `before_after`, `question`, `story`, `how_to`, `announcement`, `observation`) | `201` a thread with one new card per platform; a platform that couldn't be written is in `failures` and the others still arrive; `notices: [{platform, message}]` says what to know about a new card, e.g. "This draft is close to one of the example posts" (FR-49) |
+| `POST /threads/{id}/generate` | `{"platforms": ["x", "linkedin"], "hook_type": null, "answer": null, "anyway": false}` (FR-59: when a new chat's check-in is too thin, the answer is `200` with no new drafts and `question: {kind: "shipped" \| "fixed" \| "learned" \| "general", text}`; send `answer` to add to the check-in and write, or `anyway: true` to write without asking; a chat with drafts is never asked; platforms 1–3; `hook_type` optional, FR-41: `bold_claim`, `mistake_story`, `numbered_list`, `before_after`, `question`, `story`, `how_to`, `announcement`, `observation`) | `201` a thread with one new card per platform; a platform that couldn't be written is in `failures` and the others still arrive; `notices: [{platform, message}]` says what to know about a new card, e.g. "This draft is close to one of the example posts" (FR-49) or "Check these names: Acme. You didn't tell Voxlace about them." (FR-62) |
 | `POST /drafts/{id}/convert` | `{"platform": "linkedin"}` | `201` the draft's thread with a new draft for that platform written from this one; the original is unchanged. Same platform → `400 same_platform` |
 | `DELETE /drafts/{id}` | | `204`; only a `discarded` draft → else `409 not_discarded` |
 
@@ -581,13 +581,37 @@ Every draft row (`GET /drafts`, `GET /drafts/{id}`) gains `attachments`: `[{"id"
 - **Telegram:** `POST /drafts/{id}/publish` on a draft with attachments must be `multipart/form-data` with one `file` part per attachment, in order, each matching its SHA-256 → else `409 attachment_missing`. They go out with the text as the caption in one call (`sendPhoto`, `sendVideo`, `sendDocument`, or `sendMediaGroup` for 2–4 pictures). The background sender never posts a draft with attachments: at its time it is `due` (`GET /me/notifications`), like an X draft.
 - **Deleted** with the draft, and with the account (`DELETE /me`). `GET /me/export` lists them as above.
 
+## Voice input (FR-60)
+
+### `POST /transcribe` → `200`
+
+`multipart/form-data` with one `file` part: a recording from the browser (`audio/webm`, `audio/ogg`, `audio/mp4`, `audio/mpeg`, `audio/wav`, `audio/x-m4a`, `audio/m4a`, `audio/aac`; codec parameters are ignored), up to 2 minutes (the server refuses over 5 MB). Logged-in users only.
+
+```json
+{ "text": "Today I shipped the login page.", "note": null }
+```
+
+`text` is what was said, word for word, for the box; nothing is drafted. `note` is set when the user should check it: `"Transcribed with a backup. Check the Amharic."` The recording is never saved.
+
+Errors: `400 bad_audio` (not a recording we read), `400 empty_audio`, `413 too_long`, `429 daily_limit` (30 a day, UTC), `503 ai_unavailable` (both models busy).
+
+## Idea starters (FR-61, ADR 0004)
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `GET /ideas/starters` | | `{chips: [{key, label}], options: [{key, label}]}`: `chips` are the user's under the box (their 4 built-ins, then up to 2 of their own as `custom:0`, `custom:1`); `options` are all 8 built-ins (`quote`, `fact`, `resource`, `tip`, `myth`, `book`, `tool`, `question`) |
+| `POST /ideas` | `{starter: "quote", platforms: ["x"]}` | `201` a new thread titled e.g. "Quote, with my take" (no check-in), one idea draft per platform, then an assistant message: "I wrote your take for you. Edit it so it sounds like you." plus what to check, and "I removed a link that didn't open: …" when one was removed. A platform that failed is in `failures`. `400 unknown_starter`; `429 daily_limit` |
+
+`PUT /profile` also takes `idea_starters` (1–4 of the built-in keys, else `422`) and `custom_starters` (0–2 strings of 1–120 characters); `GET /profile` returns both. `POST /guest/drafts` takes `starter: "quote" | "fact"` instead of a `topic` (a life quote or a general fact); one of the two is required (`422`).
+
 ## GitHub → daily dev drafts (FR-14)
 
 Optional; off on a server without `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` (`enabled: false`).
 
 | Method and path | Body | Answer |
 |---|---|---|
-| `GET /github` | | `{enabled, private_enabled, connected, login, private_repos, frequency, repos: [{id, full_name, private, mention_ok}], digests: [{id, day, kind, status, score, reason, angle, thread_id, based_on: [string]}]}`; the last 10 digests |
+| `GET /github/recent` | | FR-59: `{days: [{day, lines: [string]}]}`, the last 3 days with GitHub work worth naming in the past 7 (the user's own dates, newest first; noise and repos not OK to mention left out). Empty without GitHub |
+| `GET /github` | | `{enabled, private_enabled, connected, login, private_repos, frequency, repos: [{id, full_name, private, mention_ok}], digests: [{id, day, kind, status, score, reason, angle, thread_id, based_on: [string]}]}`; the last 10 digests. Each `based_on` line carries its date in the user's time zone, e.g. `Merged a pull request in app on Fri 20 Nov: "Add the new login flow"` |
 | `POST /github/connect` | | `{url}`: GitHub's authorize page (no scopes, signed `state` for this user, 10 minutes) |
 | `POST /github/callback` | `{code, state}` | `GitHubOut`. `400 bad_state` when the state is expired or another user's; `400 github_refused` |
 | `POST /github/install` | | `{url}`: install the GitHub App. `409 not_connected` before connecting |

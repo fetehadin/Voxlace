@@ -12,6 +12,7 @@ import { LABEL, RULES } from '../../lib/platforms'
 import { Composer } from '../../components/Composer'
 import { ApiError } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
+import { Icon } from '../../components/Icon'
 import { starterLabel, startersFor } from '../../lib/starters'
 import { chip, chipOn, primary, secondary } from '../../lib/ui'
 import { Wordmark } from '../../components/Logo'
@@ -61,6 +62,16 @@ export function GuestPage() {
   function stop() {
     request.current++
     write.reset()
+  }
+
+  function writeIdea(starter: 'quote' | 'fact') {
+    if (!platforms.length || writing) return
+    const run = ++request.current
+    setAsked(platforms)
+    write.mutate(
+      { starter, platforms },
+      { onSuccess: (r) => run === request.current && keep(r.drafts, '') },
+    )
   }
 
   function pickStarter(s: string) {
@@ -129,6 +140,20 @@ export function GuestPage() {
             {startersFor(role ?? undefined).map((s) => (
               <button key={s} type="button" onClick={() => pickStarter(s)} className={chip}>
                 {starterLabel(s)}
+              </button>
+            ))}
+            {/* FR-61: guests get a life quote or a general fact, written in one tap. */}
+            {(['quote', 'fact'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={writing || !platforms.length}
+                onClick={() => writeIdea(s)}
+                className={chip}
+              >
+                <Icon name="sparkle" className="size-4 text-thread" />
+                {s === 'quote' ? 'Quote' : 'Fact'}
+                <span className="sr-only">: write an idea post</span>
               </button>
             ))}
           </div>

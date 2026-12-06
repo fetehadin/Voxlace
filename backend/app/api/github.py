@@ -14,10 +14,12 @@ from app.core.config import get_settings
 from app.core.errors import AppError, error_body
 from app.schemas import (
     GitHubCallbackIn,
+    GitHubDayOut,
     GitHubDigestOut,
     GitHubInstallationIn,
     GitHubLinkOut,
     GitHubOut,
+    GitHubRecentOut,
     GitHubRepoIn,
     GitHubRepoOut,
     GitHubSettingsIn,
@@ -73,6 +75,14 @@ def _out(user_id: uuid.UUID) -> GitHubOut:
 @router.get("", response_model=GitHubOut)
 def get_github_status(user_id=Depends(current_user)) -> GitHubOut:
     return _out(user_id)
+
+
+@router.get("/recent", response_model=GitHubRecentOut)
+def recent_days(user_id=Depends(current_user)) -> GitHubRecentOut:
+    """FR-59: the last few days with GitHub work, offered when a check-in is too thin."""
+    return GitHubRecentOut(
+        days=[GitHubDayOut(day=d, lines=lines) for d, lines in github.recent_days(user_id)]
+    )
 
 
 @router.post("/connect", response_model=GitHubLinkOut)

@@ -162,7 +162,11 @@ export type Thread = {
   drafts: DraftRow[]
   failures?: GenerateFailure[]
   notices?: GenerateNotice[]
+  /** FR-59: asked instead of drafts when the check-in is too thin; nothing was written. */
+  question?: ThreadQuestion | null
 }
+
+export type ThreadQuestion = { kind: 'shipped' | 'fixed' | 'learned' | 'general'; text: string }
 
 /** POST /drafts/{id}/schedule: approved and on the calendar at the picked (or given) time. */
 export type ScheduleResult = {
