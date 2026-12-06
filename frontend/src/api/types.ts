@@ -50,6 +50,8 @@ export type Post = {
   pinned: boolean
   excluded: boolean
   embedded: boolean
+  /** "voxlace": a post they edited by hand and posted through Voxlace (FR-63). */
+  origin?: 'import' | 'voxlace'
 }
 
 export type PostsPage = { items: Post[]; next_cursor: string | null }

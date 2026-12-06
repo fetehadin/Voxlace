@@ -158,6 +158,7 @@ function PostRow({ post }: { post: Post }) {
     <li className="border-t border-line py-4">
       <p className="text-xs text-muted">
         {day.format(new Date(post.posted_at))}
+        {post.origin === 'voxlace' && ' · Written in Voxlace'}
         {post.likes > 0 && ` · ${post.likes} likes`}
         {post.pinned && ' · Pinned'}
         {post.excluded && ' · Excluded'}

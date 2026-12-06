@@ -263,8 +263,17 @@ def _move(d: Draft, status: str, current: DraftDetail, new_text: str | None) -> 
 
 
 def _learn_from(s, user_id: uuid.UUID, d: Draft, text: str) -> None:
-    """A post the user published is now one of their own posts: it joins the voice examples
-    (origin "voxlace"). Its embedding is NULL, so the embedding queue picks it up."""
+    """A posted draft the user edited by hand is now one of their own posts: it joins the voice
+    examples (origin "voxlace", "Written in Voxlace"). Its embedding is NULL, so the embedding
+    queue picks it up. AI text posted untouched is never learned: Voxlace would end up copying
+    itself instead of the person (FR-63, ADR 0005)."""
+    edited = s.scalar(
+        select(DraftVersion.id)
+        .where(DraftVersion.draft_id == d.id, DraftVersion.instruction == HAND_EDIT)
+        .limit(1)
+    )
+    if edited is None:
+        return
     s.add(
         SourcePost(
             user_id=user_id,

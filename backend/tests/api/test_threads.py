@@ -257,14 +257,27 @@ def test_only_a_discarded_draft_can_be_deleted_forever(api, ai):
     assert api.get(f"{API}/drafts/{d['id']}").status_code == 404
 
 
-def test_a_published_post_joins_the_users_own_posts(api, ai):
+def test_a_posted_draft_you_edited_joins_your_own_posts(api, ai):
+    upload(api)
+    d = api.post(f"{API}/drafts/generate", json={"platform": "telegram", "topic": "x"}).json()
+    api.patch(f"{API}/drafts/{d['id']}", json={"text": "My own words now."})
+    api.patch(f"{API}/drafts/{d['id']}", json={"status": "approved"})
+    api.patch(f"{API}/drafts/{d['id']}", json={"status": "published"})
+    with user_session(api.state["user"]) as s:
+        post = s.scalars(select(SourcePost).where(SourcePost.origin == "voxlace")).one()
+        assert (post.text, post.platform, post.embedding) == ("My own words now.", "telegram", None)
+    posts = api.get(f"{API}/posts?platform=telegram").json()["items"]
+    assert [p["origin"] for p in posts if p["text"] == "My own words now."] == ["voxlace"]
+
+
+def test_ai_text_posted_untouched_is_never_learned(api, ai):
+    """Voxlace would end up copying itself instead of the person (FR-63, ADR 0005)."""
     upload(api)
     d = api.post(f"{API}/drafts/generate", json={"platform": "telegram", "topic": "x"}).json()
     api.patch(f"{API}/drafts/{d['id']}", json={"status": "approved"})
     api.patch(f"{API}/drafts/{d['id']}", json={"status": "published"})
     with user_session(api.state["user"]) as s:
-        post = s.scalars(select(SourcePost).where(SourcePost.origin == "voxlace")).one()
-        assert (post.text, post.platform, post.embedding) == (d["text"], "telegram", None)
+        assert s.scalars(select(SourcePost).where(SourcePost.origin == "voxlace")).all() == []
 
 
 # The embedding retry (NFR-14)
@@ -351,3 +364,48 @@ def test_a_chat_with_drafts_is_never_asked_again(api, ai):
 def test_github_recent_days_is_empty_without_github(api):
     r = api.get(f"{API}/github/recent")
     assert r.status_code == 200 and r.json() == {"days": []}
+
+
+def test_the_0026_migration_excludes_untouched_posts_and_adds_edited_ones(api, ai, owner_engine):
+    """Past posts (FR-63): what was learned from untouched AI text is excluded (not deleted);
+    an edited, posted draft that never joined the person's posts is added."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[2] / "migrations/versions/0026_learn_only_from_edits.py"
+    spec = importlib.util.spec_from_file_location("m0026", path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+
+    upload(api)
+    user = api.state["user"]
+    gen = lambda: api.post(f"{API}/drafts/generate", json={"platform": "telegram", "topic": "x"})  # noqa: E731
+    untouched, edited = gen().json(), gen().json()
+    api.patch(f"{API}/drafts/{edited['id']}", json={"text": "Edited by me."})
+    for d in (untouched, edited):
+        api.patch(f"{API}/drafts/{d['id']}", json={"status": "approved"})
+        api.patch(f"{API}/drafts/{d['id']}", json={"status": "published"})
+    with owner_engine.begin() as c:
+        # Before FR-63 every posted draft was learned; and say the edited one never was.
+        c.execute(
+            text(
+                "INSERT INTO source_posts (user_id, platform, origin, external_id, text, posted_at)"
+                " VALUES (:u, 'telegram', 'voxlace', :e, 'AI words', now())"
+            ),
+            {"u": user, "e": f"voxlace:{untouched['id']}"},
+        )
+        c.execute(
+            text("DELETE FROM source_posts WHERE external_id = :e"),
+            {"e": f"voxlace:{edited['id']}"},
+        )
+        c.execute(text(m.EXCLUDE_UNEDITED))
+        c.execute(text(m.ADD_EDITED))
+    with user_session(user) as s:
+        rows = {
+            p.external_id: (p.text, p.excluded)
+            for p in s.scalars(select(SourcePost).where(SourcePost.origin == "voxlace"))
+        }
+    assert rows == {
+        f"voxlace:{untouched['id']}": ("AI words", True),
+        f"voxlace:{edited['id']}": ("Edited by me.", False),
+    }
