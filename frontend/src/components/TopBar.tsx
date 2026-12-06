@@ -8,9 +8,9 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
-import { useThread } from '../api/threads'
 import { useMedia } from '../lib/useMedia'
 import { cn } from '../lib/utils'
+import { ChatTitleMenu } from './ChatList'
 
 type Slot = HTMLDivElement | null
 const SlotContext = createContext<[Slot, Dispatch<SetStateAction<Slot>>] | null>(null)
@@ -41,29 +41,27 @@ export function PageBar({ children, className }: { children: ReactNode; classNam
   return <div className="pt-4">{inner}</div>
 }
 
-/** The bar's text when the page puts nothing there: a chat's own title. */
-function useChatTitle(path?: string): string {
+/** The chat on screen, if any (`path`: the page behind Profile while it is open). */
+export function useChatId(path?: string): string | undefined {
   const here = useLocation().pathname
-  const chatId = /^\/chat\/([^/]+)/.exec(path ?? here)?.[1]
-  const thread = useThread(chatId)
-  return chatId ? (thread.data?.title ?? '') : ''
+  return /^\/chat\/([^/]+)/.exec(path ?? here)?.[1]
 }
 
 /**
  * The fixed 64px bar at the top of the content column on wide screens, like claude.ai's.
  * Each page puts its bold heading and controls into it with <PageBar>; a chat shows its
- * title (`path`: the page behind Profile while it is open). It never draws a line under
+ * title with its menu (`path`: the page behind Profile while it is open). It never draws a line under
  * itself (owner, 30 Nov 2026): the page scrolls under it. Phones have their own header in AppShell.
  */
 export function TopBar({ path }: { path?: string }) {
   const setSlot = useContext(SlotContext)?.[1]
-  const chatTitle = useChatTitle(path)
+  const chatId = useChatId(path)
   return (
     <div
       data-testid="top-bar"
       className={cn('sticky top-0 z-20 hidden h-16 items-center bg-paper md:flex')}
     >
-      {chatTitle && <p className="min-w-0 truncate px-8 text-sm text-ink">{chatTitle}</p>}
+      {chatId && <ChatTitleMenu chatId={chatId} className="ml-6" />}
       <div ref={setSlot} className="flex min-w-0 flex-1 items-center" />
     </div>
   )
