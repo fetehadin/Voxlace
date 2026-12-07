@@ -6,6 +6,7 @@ import { useClaimGuest } from '../api/guest'
 import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
 import { clearGuest, loadGuest } from '../lib/guest'
+import { useNeedsWelcome } from '../lib/welcome'
 import { GuestPage } from '../pages/Guest/GuestPage'
 import { HomePage } from '../pages/Home/HomePage'
 import { AppError, Splash } from './Splash'
@@ -14,7 +15,8 @@ import { PrivacyStep } from '../pages/Welcome/PrivacyStep'
 
 /**
  * The way in, in order: logged in (FR-27) → admitted (FR-28; open unless invite-only) →
- * privacy notice accepted (FR-37) → the guest's drafts saved, if any (FR-47) → the app.
+ * privacy notice accepted (FR-37) → the guest's drafts saved, if any (FR-47) → How Voxlace
+ * works, once, for a new account (FR-50) → the app.
  * Logged out, the home page is guest mode; every other page asks to log in. Without
  * Supabase settings (local dev) there's no login step.
  */
@@ -57,7 +59,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (!me.data) return <Splash />
   if (!me.data.admitted) return <InviteStep email={me.data.email} />
   if (!me.data.privacy_accepted) return <PrivacyStep />
-  return <ClaimGuest>{children}</ClaimGuest>
+  return (
+    <ClaimGuest>
+      <IntroOnce>{children}</IntroOnce>
+    </ClaimGuest>
+  )
+}
+
+/** A new account (no role, no chats) sees How Voxlace works once, before the app (§4.5). */
+function IntroOnce({ children }: { children: ReactNode }) {
+  const needs = useNeedsWelcome()
+  const { pathname } = useLocation()
+  if (needs === 'loading') return <Splash />
+  if (needs && pathname !== '/welcome') return <Navigate to="/welcome" replace />
+  return children
 }
 
 /** Drafts written as a guest in this browser move into the account once, then open. */

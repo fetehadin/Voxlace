@@ -81,22 +81,21 @@ There's no separate editor page any more: a draft is edited in its thread. `/dra
 
 **Sign-up and log-in pages (7 Dec 2026, product owner):** email and password first with the main button (**Create account** / **Log in**), then an "or" line and Google's own button under it, the usual place right after the main action. Google draws that button (GIS, FR-27), so only its preset styles exist; we use its white **outline** style with the plain coloured G in both themes (the dark style puts the G in a white circle on grey). On sign-up the terms line sits under both, since it covers both.
 
-Activation is a success metric (SRS §9), so onboarding asks only what the first draft needs. Everything else can wait. *(21 Nov 2026: the flow below is now "write first, optional questions after the draft"; see §4.5.)*
+Activation is a success metric (SRS §9), so onboarding asks nothing before the first draft. It teaches instead: people skip the homepage, so the three ideas are said once after sign-up and again where they happen (7 Dec 2026; §4.5).
 
 ```mermaid
 flowchart LR
-    A[Invite code + login] --> B[Privacy notice<br/>accept]
-    B --> C[Pick platforms<br/>X · LinkedIn · Telegram]
-    C --> D[Upload one export<br/>with how-to per platform]
-    D --> E[Import result<br/>412 posts · 31 skipped]
-    E --> F[Quick questions<br/>role · focus · who reads you]
-    F --> G[First draft<br/>from a suggested topic]
-    G --> H[Finish profile later<br/>in Profile]
+    A[Sign up<br/>email or Google] --> B[Invite code<br/>invite-only only]
+    B --> C[Privacy notice<br/>leads with what you get]
+    C --> D[How Voxlace works<br/>3 cards, once, Skip]
+    D --> E[First chat<br/>one line → a draft per app]
+    E --> F[Draft says General style<br/>Import your posts]
+    F --> G[Import, questions,<br/>the rest in Profile]
 ```
 
-- Upload **one** export to start. The others can be added from Voice.
+- All three apps start picked (or the ones used on `/try`), and a guest's drafts move into the new account.
+- Nothing is asked first. The voice card under the first drafts offers **Import your posts** and two questions.
 - The export how-to opens beside the upload box: steps, screenshots and "takes about a day" for LinkedIn.
-- The first topic is suggested ("Write about what you're building this week") so the user doesn't face a blank box.
 
 ### Daily loop
 
@@ -193,7 +192,7 @@ Wireframes show layout and hierarchy, not final styling.
 
 **Changed 5 Dec 2026 (FR-18): a summary card you can trust.** Projects have a **Finished** status beside Idea, Building, Live and Paused. After "Write it from my answers", any name the card has that your answers don't shows under it in a `--sunken` box: "Check these names: Acme. They aren't in your answers, so edit or remove them if they're wrong." A card written more than 60 days ago shows one plain line under the intro: "This card is over two months old. Check it still says what you do now, or rewrite it from your answers."
 
-**Changed 3 Dec 2026 (product owner, FR-16): Timing replaces Audience & timing.** The tab is called **Timing**. Each platform has one card: an International · Local switch that Voxlace sets from the language of the posts ("Voxlace picked this from the language of your posts", or "Let Voxlace choose" once you switched it), a folded "Choose regions" with five chips by clock (International only; none = worldwide) and the best hours this week. Every tap saves; there is no Save button. Below the cards, "Hours you can post" folds away, then the check-in reminders. Who reads you is asked once, as chips in About you (and in the welcome steps), not per platform. No time-zone lists, places, shares, goals or posts per week. Old `?tab=audience` and `?tab=when` links open Timing.
+**Changed 3 Dec 2026 (product owner, FR-16): Timing replaces Audience & timing.** The tab is called **Timing**. Each platform has one card: an International · Local switch that Voxlace sets from the language of the posts ("Voxlace picked this from the language of your posts", or "Let Voxlace choose" once you switched it), a folded "Choose regions" with five chips by clock (International only; none = worldwide) and the best hours this week. Every tap saves; there is no Save button. Below the cards, "Hours you can post" folds away, then the check-in reminders. Who reads you is asked once, as chips in About you not per platform. No time-zone lists, places, shares, goals or posts per week. Old `?tab=audience` and `?tab=when` links open Timing.
 
 **Changed 29 Nov 2026, later (product owner, like Claude's Settings window): Profile floats.** Opening Profile shows a floating window over the page you were on, with the page dimmed behind it: a title row ("Profile" and your email, a Close button), the sections on the left and the open one on the right, each scrolling on its own. Close, Escape or a click outside goes back to that page. It still has its own address (`/profile?tab=…`), so links and bookmarks open it; opened directly, New chat sits behind it. A phone gets it full screen with a row of pills.
 
@@ -205,7 +204,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 ### 4.5 First run
 
-**Changed 21 Nov 2026 (product owner): one question, then a draft.** After sign-up (and the invite and privacy steps), a new account lands on "What did you do today?". Until the first chat, the line under the heading says how it works: "Write one line about your day. You get a draft for each app you pick. Nothing posts until you approve it." (7 Dec 2026; the motto returns after). Editing beats a blank page, so nothing is asked first. New accounts start with all three apps picked, or the apps they used on /try. App chips that are off show a dashed outline so they read as tappable. Until posts are imported, each draft's footer says "General style · Import your posts to sound like you". Under the first drafts, an optional card, "Make your drafts sound like you", leads with "Import your posts" and offers "Answer two questions" (what you do, why you post); "Not now" hides it for a week, and accounts that already have a role never see it. The old four-step setup still opens at `/welcome` but nothing sends anyone there. Everything else waits in Profile.
+**Changed 21 Nov 2026 (product owner): one question, then a draft.** After sign-up, the invite step (invite-only only) and the privacy step (it leads with what you get: "Voxlace writes posts that sound like you"), a new account sees **How Voxlace works** once (7 Dec 2026, `/welcome`): three cards, each a small picture and two lines: *Say what you did today* (one line → a draft per app), *It learns your voice* (the export is read once and deleted; until then, a general style), *You approve every post* (where each app's post goes). Next, Back and Skip; the last card offers **Write my first post** and **Import my posts first**. "New" means no role and no chats; it's remembered per account in the browser, and Profile → Account → **How Voxlace works** shows it again. Then it lands on "What did you do today?". Until the first chat, the line under the heading says how it works: "Write one line about your day. You get a draft for each app you pick. Nothing posts until you approve it." (7 Dec 2026; the motto returns after). Editing beats a blank page, so nothing is asked first. New accounts start with all three apps picked, or the apps they used on /try. App chips that are off show a dashed outline so they read as tappable. Until posts are imported, each draft's footer says "General style · Import your posts to sound like you". Under the first drafts, an optional card, "Make your drafts sound like you", leads with "Import your posts" and offers "Answer two questions" (what you do, why you post); "Not now" hides it for a week, and accounts that already have a role never see it. Everything else waits in Profile.
 
 ### 4.6 Homepage (logged out)
 
