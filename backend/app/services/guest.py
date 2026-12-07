@@ -49,6 +49,7 @@ from app.services.drafting import (
     clean_output,
     thread_title,
 )
+from app.services.facts_check import check_facts
 from app.services.retrieval import Example, inspiration
 from app.services.revising import read_reply, revise_prompt
 from app.services.threads import AI_BUSY, ThreadDetail, detail
@@ -180,6 +181,10 @@ def _draft(platform: str, topic: str, ai: AIClient, who: str) -> GuestDraft:
         except DraftError:
             return _guest_draft(rules, topic, out, prompt, result)
         prompt, result, out = _rewrite_if_needed(ai, prompt, result, out, topic, shapes)
+    # Rule 10: cut anything the model made up that the number check can't see (7 Dec 2026).
+    checked = check_facts(ai, platform, topic, out)
+    if checked.cut:
+        prompt, result, out = checked.prompt, checked.result, checked.text
     return _guest_draft(rules, topic, out, prompt, result)
 
 
