@@ -189,3 +189,30 @@ test('an account in use (it has chats) never sees the intro', async () => {
   renderGate()
   expect(await screen.findByText('The app')).toBeInTheDocument()
 })
+
+test('a guest who signs up sees the intro first, then their drafts open (critique F1)', async () => {
+  localStorage.clear()
+  localStorage.setItem(
+    'voxlace-guest',
+    JSON.stringify({
+      topic: 'Fixed sign-up',
+      drafts: [{ platform: 'x', text: 'Hi', receipt: 'r1' }],
+    }),
+  )
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/me') return me()
+    if (path === '/profile') return { role: '' } as never
+    if (path === '/threads') return { items: [] } as never
+    if (path === '/threads/claim') return { id: 't9' } as never
+    throw new Error(`unexpected ${path}`)
+  })
+  const first = renderGate()
+  expect(await screen.findByText('How it works')).toBeInTheDocument()
+  expect(api).not.toHaveBeenCalledWith('/threads/claim', expect.anything())
+  first.unmount()
+
+  // Finished or skipped: back in the app, the drafts move in and open.
+  localStorage.setItem('voxlace-welcomed:u1', '1')
+  renderGate()
+  expect(await screen.findByText('The saved chat')).toBeInTheDocument()
+})

@@ -59,10 +59,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (!me.data) return <Splash />
   if (!me.data.admitted) return <InviteStep email={me.data.email} />
   if (!me.data.privacy_accepted) return <PrivacyStep />
+  // The intro decides first, from the account as it was before any guest drafts move in: a
+  // guest who signs up is new too, and their drafts open right after it (critique F1, 7 Dec).
   return (
-    <ClaimGuest>
-      <IntroOnce>{children}</IntroOnce>
-    </ClaimGuest>
+    <IntroOnce>
+      <ClaimGuest>{children}</ClaimGuest>
+    </IntroOnce>
   )
 }
 
@@ -75,16 +77,20 @@ function IntroOnce({ children }: { children: ReactNode }) {
   return children
 }
 
-/** Drafts written as a guest in this browser move into the account once, then open. */
+/**
+ * Drafts written as a guest in this browser move into the account once, then open. Not during
+ * How Voxlace works: they move in when it's done, so the intro isn't cut short.
+ */
 function ClaimGuest({ children }: { children: ReactNode }) {
   const claim = useClaimGuest()
   const navigate = useNavigate()
   const started = useRef(false)
-  const [pending, setPending] = useState(() => Boolean(loadGuest()?.drafts.length))
+  const hold = useLocation().pathname === '/welcome'
+  const [pending, setPending] = useState(() => !hold && Boolean(loadGuest()?.drafts.length))
 
   useEffect(() => {
     const guest = loadGuest()
-    if (started.current || !guest?.drafts.length) return
+    if (hold || started.current || !guest?.drafts.length) return
     started.current = true
     claim.mutate(
       guest.drafts.map((d) => d.receipt),
@@ -101,7 +107,7 @@ function ClaimGuest({ children }: { children: ReactNode }) {
         onSettled: () => setPending(false),
       },
     )
-  }, [claim, navigate])
+  }, [claim, navigate, hold])
 
   if (pending) return <Splash label="Saving the drafts you wrote as a guest" />
   return children

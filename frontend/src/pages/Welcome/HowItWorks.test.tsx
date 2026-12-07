@@ -58,3 +58,16 @@ test('Back goes to the card before; Skip opens the app and remembers it', async 
   expect(await screen.findByText('The new chat')).toBeInTheDocument()
   expect(localStorage.getItem('voxlace-welcomed:u1')).toBe('1')
 })
+
+test('a guest bringing drafts gets one way on: Open my drafts', async () => {
+  localStorage.setItem(
+    'voxlace-guest',
+    JSON.stringify({ topic: 'Hi', drafts: [{ platform: 'x', text: 'Hi', receipt: 'r1' }] }),
+  )
+  renderIntro()
+  await screen.findByText('1 of 3')
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(screen.getByRole('button', { name: 'Open my drafts' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Import my posts first' })).not.toBeInTheDocument()
+})
