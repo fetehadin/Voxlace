@@ -10,10 +10,11 @@ import type { Platform, ScheduleResult, Thread, ThreadRow } from './types'
  */
 
 /** GET /threads: the sidebar's history, last touched first (50 at most). */
-export function useThreads() {
+export function useThreads(enabled = true) {
   return useQuery({
     queryKey: ['threads', 'list'],
     queryFn: () => api<{ items: ThreadRow[] }>('/threads'),
+    enabled,
   })
 }
 

@@ -2,13 +2,21 @@ import { Link } from 'react-router'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useAcceptPrivacy } from '../../api/me'
 
-/** FR-37: a short privacy notice before any upload. Plain words, no legalese. */
+/**
+ * FR-37: a short privacy notice before any upload. Plain words, no legalese. It leads with what
+ * you get (7 Dec 2026), then the promises.
+ */
 export function PrivacyStep() {
   const accept = useAcceptPrivacy()
   return (
     <main className="mx-auto max-w-[640px] px-4 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Before you upload</h1>
-      <p className="mt-2 text-muted">How Voxlace handles your posts, in short:</p>
+      <h1 className="text-2xl font-semibold tracking-tight text-balance">
+        Voxlace writes posts that sound like you
+      </h1>
+      <p className="mt-2 text-pretty text-muted">
+        It learns from the posts you already wrote, and you approve every post. Here is how it
+        handles them, in short:
+      </p>
       <ul className="mt-6 list-disc space-y-3 pl-5">
         <li>
           <b>We keep the text of your own posts</b> and the drafts you make, so Voxlace can write in

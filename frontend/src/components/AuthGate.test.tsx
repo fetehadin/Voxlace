@@ -50,6 +50,7 @@ function renderGate(path = '/') {
           <Route path="/calendar" element={<AuthGate>The calendar</AuthGate>} />
           <Route path="/try" element={<AuthGate>The app</AuthGate>} />
           <Route path="/chat/:id" element={<p>The saved chat</p>} />
+          <Route path="/welcome" element={<AuthGate>How it works</AuthGate>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -100,11 +101,13 @@ test("after login, the guest's drafts are saved into the account once and opened
 
 test('a new person enters an invite, then accepts the privacy notice, then gets in', async () => {
   auth.supabase = fakeSupabase({ access_token: 't' })
+  localStorage.setItem('voxlace-welcomed:u1', '1') // the intro after privacy has its own test
   vi.mocked(api)
     .mockResolvedValueOnce(me({ admitted: false, privacy_accepted: false })) // GET /me
     .mockRejectedValueOnce(new ApiError(400, 'invalid_invite', "That invite code isn't valid."))
     .mockResolvedValueOnce(me({ privacy_accepted: false })) // POST /me/invite
     .mockResolvedValueOnce(me()) // POST /me/privacy-accept
+    .mockResolvedValueOnce(me()) // GET /me again: the intro check reads it
   renderGate()
 
   const code = await screen.findByLabelText('Invite code')
@@ -122,6 +125,7 @@ test('a new person enters an invite, then accepts the privacy notice, then gets 
     '/me/invite',
     '/me/invite',
     '/me/privacy-accept',
+    '/me',
   ])
 })
 
@@ -154,4 +158,34 @@ test('a failed save keeps the guest drafts for next time, unless they can never 
   renderGate()
   expect(await screen.findByText('The app')).toBeInTheDocument()
   expect(localStorage.getItem('voxlace-guest')).toBeNull()
+})
+
+test('a new account sees How Voxlace works once, then the app (§4.5, 7 Dec 2026)', async () => {
+  localStorage.clear()
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/me') return me()
+    if (path === '/profile') return { role: '' } as never
+    if (path === '/threads') return { items: [] } as never
+    throw new Error(`unexpected ${path}`)
+  })
+  const first = renderGate()
+  expect(await screen.findByText('How it works')).toBeInTheDocument()
+  first.unmount()
+
+  // Seen in this browser (the intro remembers it when finished or skipped): straight in.
+  localStorage.setItem('voxlace-welcomed:u1', '1')
+  renderGate()
+  expect(await screen.findByText('The app')).toBeInTheDocument()
+})
+
+test('an account in use (it has chats) never sees the intro', async () => {
+  localStorage.clear()
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/me') return me()
+    if (path === '/profile') return { role: '' } as never
+    if (path === '/threads') return { items: [{ id: 't1' }] } as never
+    throw new Error(`unexpected ${path}`)
+  })
+  renderGate()
+  expect(await screen.findByText('The app')).toBeInTheDocument()
 })
