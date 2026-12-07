@@ -1,4 +1,4 @@
-import type { AdminOverview, AuditEntry, SystemGroup } from '../admin'
+import type { AdminFeedback, AdminOverview, AuditEntry, SystemGroup } from '../admin'
 
 /** Plausible admin numbers for `VITE_USE_MOCKS=true` (FR-57). */
 const today = new Date()
@@ -74,5 +74,32 @@ export const adminSystem: SystemGroup[] = [
       { label: 'Gemini key', ok: true, value: 'Set', hint: 'GEMINI_API_KEY' },
       { label: 'Groq key (backup)', ok: null, value: 'Not set', hint: 'GROQ_API_KEY' },
     ],
+  },
+]
+
+export const adminFeedback: AdminFeedback[] = [
+  {
+    id: 'f1',
+    user_id: '00000000-0000-4000-8000-000000000002',
+    email: 'tester@example.com',
+    kind: 'bug',
+    message: 'Approve for tomorrow put it on today on my phone.',
+    page: '/calendar',
+    status: 'new',
+    reply: null,
+    replied_at: null,
+    created_at: new Date(today.getTime() - 2 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'f2',
+    user_id: '00000000-0000-4000-8000-000000000003',
+    email: 'builder@example.com',
+    kind: 'idea',
+    message: 'Could the LinkedIn draft keep my line breaks?',
+    page: '/chat/abc',
+    status: 'new',
+    reply: null,
+    replied_at: null,
+    created_at: new Date(today.getTime() - 26 * 3_600_000).toISOString(),
   },
 ]

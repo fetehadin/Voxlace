@@ -2,7 +2,8 @@
  * A fake backend for building screens before (or without) the API: VITE_USE_MOCKS=true.
  * Shapes match docs/API.md. Imports "learn" 120 posts per poll, so progress is visible.
  */
-import { adminAudit, adminOverview, adminSystem } from './admin'
+import { adminAudit, adminFeedback, adminOverview, adminSystem } from './admin'
+import type { AdminFeedback } from '../admin'
 import type { Profile } from '../profile'
 import type { Upload } from '../uploads'
 import type {
@@ -381,6 +382,26 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (path === '/admin/overview') return json(200, adminOverview)
   if (path === '/admin/audit') return json(200, { entries: adminAudit, next_before: null })
   if (path === '/admin/system') return json(200, { groups: adminSystem })
+  if (path === '/admin/feedback/counts')
+    return json(200, {
+      new: adminFeedback.filter((f) => f.status === 'new').length,
+      open: adminFeedback.filter((f) => ['new', 'in_progress'].includes(f.status)).length,
+    })
+  if (path === '/admin/feedback') {
+    const status = url.searchParams.get('status')
+    const items = adminFeedback.filter((f) => !status || f.status === status)
+    return json(200, { items, total: items.length })
+  }
+  const feedbackMatch = path.match(/^\/admin\/feedback\/(.+)$/)
+  if (feedbackMatch && init?.method === 'PATCH') {
+    const f = adminFeedback.find((x) => x.id === feedbackMatch[1])!
+    const b = JSON.parse(String(init.body)) as { status: AdminFeedback['status']; reply?: string }
+    Object.assign(f, { status: b.status }, b.reply !== undefined && { reply: b.reply || null })
+    return json(200, f)
+  }
+  if (path === '/feedback' && init?.method === 'POST') return json(201, {})
+  if (path === '/feedback') return json(200, { items: [], unseen_replies: 0 })
+  if (path === '/feedback/seen') return new Response(null, { status: 204 })
   if (path === '/me/reminders') {
     if (init?.method === 'PUT') reminders = JSON.parse(String(init.body)) as Reminders
     return json(200, reminders)

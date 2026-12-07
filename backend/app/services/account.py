@@ -9,7 +9,7 @@ user can be invited again.
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.core.db import user_session
 from app.models import (
@@ -150,6 +150,23 @@ def export_all(user_id: uuid.UUID) -> dict:
                     "attachments": d.attachments,  # what was attached, not the files
                 }
                 for d in mine(Draft)
+            ],
+            "feedback": [
+                {
+                    "kind": f.kind,
+                    "message": f.message,
+                    "page": f.page,
+                    "status": f.status,
+                    "reply": f.reply,
+                    "created_at": _iso(f.created_at),
+                }
+                for f in s.execute(
+                    text(
+                        "SELECT kind, message, page, status, reply, created_at FROM feedback "
+                        "WHERE user_id = :u ORDER BY created_at"
+                    ),
+                    {"u": user_id},
+                ).all()
             ],
         }
 

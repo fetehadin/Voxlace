@@ -13,12 +13,16 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.core.auth import current_user
 from app.core.errors import AppError
 from app.schemas import (
+    AdminFeedbackListOut,
+    AdminFeedbackOut,
+    AdminFeedbackPatchIn,
     AdminOverviewOut,
     AdminRoleIn,
     AdminSuspendIn,
     AdminUserOut,
     AdminUsersOut,
     AuditLogOut,
+    FeedbackCountsOut,
     SystemOut,
 )
 from app.services import admin
@@ -121,3 +125,30 @@ def delete_user(target: uuid.UUID, who: Admin = Depends(require_super)) -> Respo
     so they could sign up again: suspend instead to keep someone out."""
     admin.delete_user(who.user_id, target)
     return Response(status_code=204)
+
+
+@router.get("/feedback/counts", response_model=FeedbackCountsOut)
+def get_feedback_counts(who: Admin = Depends(require_admin)) -> FeedbackCountsOut:
+    """FR-64: the inbox badge and the Overview's "n new pieces of feedback" banner."""
+    return FeedbackCountsOut(**admin.feedback_counts(who.user_id))
+
+
+@router.get("/feedback", response_model=AdminFeedbackListOut)
+def get_feedback(
+    who: Admin = Depends(require_admin),
+    status: str | None = Query(None, pattern="^(new|in_progress|resolved|archived)$"),
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+) -> AdminFeedbackListOut:
+    items, total = admin.feedback(who.user_id, status, limit, offset)
+    return AdminFeedbackListOut(items=items, total=total)
+
+
+@router.patch("/feedback/{item}", response_model=AdminFeedbackOut)
+def patch_feedback(
+    item: uuid.UUID, body: AdminFeedbackPatchIn, who: Admin = Depends(require_admin)
+) -> AdminFeedbackOut:
+    """Sets the status and, optionally, the reply the sender sees."""
+    admin.update_feedback(who.user_id, item, body.status, body.reply)
+    items, _ = admin.feedback(who.user_id, None, 500, 0)
+    return AdminFeedbackOut(**next(i for i in items if i["id"] == item))

@@ -258,3 +258,40 @@ def suspend(user_id: uuid.UUID, target: uuid.UUID, until: datetime | None) -> No
 
 def delete_user(user_id: uuid.UUID, target: uuid.UUID) -> None:
     _act(user_id, "SELECT admin_delete_user(:t)", {"t": target})
+
+
+# --- Feedback (migration 0029). Any admin may answer it.
+
+
+def feedback(
+    user_id: uuid.UUID, status: str | None, limit: int, offset: int
+) -> tuple[list[dict[str, Any]], int]:
+    rows = [
+        dict(r._mapping)
+        for r in _call(
+            user_id,
+            "SELECT * FROM admin_feedback(:s, :limit, :offset)",
+            {"s": status, "limit": limit, "offset": offset},
+        )
+    ]
+    total = rows[0]["total"] if rows else 0
+    for r in rows:
+        r.pop("total")
+    return rows, total
+
+
+def feedback_counts(user_id: uuid.UUID) -> dict[str, int]:
+    return _call(user_id, "SELECT admin_feedback_counts()")[0][0]
+
+
+def update_feedback(user_id: uuid.UUID, item: uuid.UUID, status: str, reply: str | None) -> None:
+    try:
+        _call(
+            user_id,
+            "SELECT admin_update_feedback(:i, :s, :r)",
+            {"i": item, "s": status, "r": reply},
+        )
+    except DBAPIError as e:
+        if isinstance(e.orig, NoDataFound):
+            raise AppError("not_found", "That feedback doesn't exist any more.", 404) from e
+        raise
