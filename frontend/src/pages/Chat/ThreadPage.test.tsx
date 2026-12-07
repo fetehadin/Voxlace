@@ -369,6 +369,7 @@ test('a post the bot could not send says why, and can still be posted now (ADR 0
     await within(open).findByText(/The bot couldn't post it: Make @VoxlaceBot/),
   ).toBeInTheDocument()
   expect(within(open).getByRole('button', { name: 'Send now' })).toBeInTheDocument()
+  expect(open.querySelector('[data-thread]')).not.toBeInTheDocument() // no thread when it failed
 })
 
 test('a typed time fills the picker, is repeated in words, and goes out as UTC (FR-52)', async () => {
@@ -433,6 +434,8 @@ test('an approved post has Copy text: it puts the text on the clipboard and says
   await user.click(within(open).getByRole('button', { name: 'Copy text' }))
   expect(await navigator.clipboard.readText()).toBe('Shorter one')
   expect(within(open).getByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  // While the plan stands, the line above it is the thread (DESIGN.md §4.5).
+  expect(open.querySelector('[data-thread]')).toBeInTheDocument()
 })
 
 test('Post now approves the draft with no time and hands it off in the same click', async () => {

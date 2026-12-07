@@ -573,8 +573,25 @@ function Approved({
 }) {
   const hand = useHandOff(draft)
   const viaBot = hand.viaBot
+  // The homepage's thread ends at an approved post (DESIGN.md §4.5, 7 Dec 2026): while the plan
+  // stands, the line above it is teal and ends in a filled dot. A missed time or a bot error
+  // keeps the plain line.
+  const onTrack =
+    !draft.bot_error && !!draft.scheduled_for && !isMissed(draft.scheduled_for, new Date())
   return (
-    <div className="mt-4 border-t border-line pt-4 text-sm">
+    <div
+      data-thread={onTrack || undefined}
+      className={cn(
+        'relative mt-4 border-t pt-4 text-sm',
+        onTrack ? 'border-thread' : 'border-line',
+      )}
+    >
+      {onTrack && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-[4.5px] left-0 size-2 rounded-full bg-thread"
+        />
+      )}
       {draft.bot_error ? (
         // The bot tried at its time and Telegram said no (ADR 0001): say why, offer a way on.
         <p className="text-danger">
