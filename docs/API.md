@@ -680,6 +680,7 @@ Admins only. For anyone else every `/admin/*` route answers `404 not_found`, as 
 | `GET /admin/feedback?status=&limit=100&offset=0` | | `{items: [{id, user_id, email, kind, message, page, status, reply, replied_at, created_at}], total}`, newest first; `status` is `new`, `in_progress`, `resolved` or `archived` (none: all) |
 | `PATCH /admin/feedback/{id}` | `{status, reply?}` | The item. Any admin. `reply` left out keeps it, `""` removes it; a new reply is shown to the sender as unseen. Audit `feedback.reply` or `feedback.status` (`details.feedback`, `details.status`). `404` when it's gone |
 | `GET /admin/system` | | `{groups: [{title, checks: [{label, ok, value, hint}]}]}`. `ok`: `true` fine, `false` needs attention, `null` just how it's set up. A secret's `value` is only `"Set"` or `"Not set"`; `hint` names the setting |
+| `GET /admin/ai?days=14` | | The AI over the last `days` UTC days (1–90, default 14), from `ai_calls`: `{days, calls, failed, people, guest_calls, own_key_calls, daily: [{day, calls, failed}], models: [{provider, model, calls, failed, median_ms, p95_ms, tokens_in, tokens_out}], purposes: [{purpose, calls, failed}], errors: [{error, calls}]}`. Times are for answered calls; `errors` is the top 8, cut to 120 characters. Numbers and the providers' error messages only, never prompts or drafts |
 
 The first super admin is made on the server: `python -m app.dev make-admin you@example.com --super` (the account must have signed in once). `--remove` takes admin access away.
 

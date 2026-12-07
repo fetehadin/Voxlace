@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from app.core.auth import current_user
 from app.core.errors import AppError
 from app.schemas import (
+    AdminAIOut,
     AdminFeedbackListOut,
     AdminFeedbackOut,
     AdminFeedbackPatchIn,
@@ -152,3 +153,9 @@ def patch_feedback(
     admin.update_feedback(who.user_id, item, body.status, body.reply)
     items, _ = admin.feedback(who.user_id, None, 500, 0)
     return AdminFeedbackOut(**next(i for i in items if i["id"] == item))
+
+
+@router.get("/ai", response_model=AdminAIOut)
+def get_ai(who: Admin = Depends(require_admin), days: int = Query(14, ge=1, le=90)) -> AdminAIOut:
+    """FR-57: calls, failures, models, jobs and errors from `ai_calls`. Never any text."""
+    return AdminAIOut(**admin.ai(who.user_id, days))

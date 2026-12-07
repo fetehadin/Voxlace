@@ -1016,3 +1016,44 @@ class FeedbackCountsOut(BaseModel):
 class AdminFeedbackPatchIn(BaseModel):
     status: FeedbackStatus
     reply: str | None = Field(None, max_length=4000)  # null leaves it; "" removes it
+
+
+class AdminAIDayOut(BaseModel):
+    day: date
+    calls: int
+    failed: int
+
+
+class AdminAIModelOut(BaseModel):
+    provider: str
+    model: str
+    calls: int
+    failed: int
+    median_ms: int | None
+    p95_ms: int | None
+    tokens_in: int
+    tokens_out: int
+
+
+class AdminAIPurposeOut(BaseModel):
+    purpose: str
+    calls: int
+    failed: int
+
+
+class AdminAIErrorOut(BaseModel):
+    error: str
+    calls: int
+
+
+class AdminAIOut(BaseModel):
+    days: int
+    calls: int
+    failed: int
+    people: int
+    guest_calls: int
+    own_key_calls: int
+    daily: list[AdminAIDayOut]
+    models: list[AdminAIModelOut]
+    purposes: list[AdminAIPurposeOut]
+    errors: list[AdminAIErrorOut]
