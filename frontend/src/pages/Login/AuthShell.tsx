@@ -7,7 +7,8 @@ import { LegalLinks } from '../Legal/LegalLayout'
  * The frame for log in, sign-up, reset and "check your email" (FR-27): one centred column,
  * 400px wide because that is the widest Google draws its sign-in button, so the button, the
  * fields and the main button all line up. The wordmark leads home; Privacy · Terms sit at the
- * foot of every one of these pages.
+ * foot of every one of these pages. On warm paper with a serif title, like the homepage
+ * (the paper world, DESIGN.md §5).
  */
 export function AuthShell({
   title,
@@ -19,7 +20,7 @@ export function AuthShell({
   children: ReactNode
 }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-paper px-4">
+    <div data-world="paper" className="flex min-h-dvh flex-col bg-paper px-4 text-ink">
       <main className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-12">
         <Link
           to="/"
@@ -28,7 +29,9 @@ export function AuthShell({
         >
           <Wordmark className="h-7 w-auto text-ink" />
         </Link>
-        <h1 className="mt-8 text-center text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="mt-8 text-center font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance">
+          {title}
+        </h1>
         {lead && <p className="mt-2 text-center text-sm text-muted">{lead}</p>}
         <div className="mt-8">{children}</div>
       </main>
