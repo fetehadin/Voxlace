@@ -15,6 +15,14 @@ vi.mock('../../lib/auth', async (importOriginal) => ({
   supabase: { auth },
 }))
 
+// Google draws its own button in a frame; a stand-in is enough to check where it sits.
+vi.mock('./GoogleButton', () => ({
+  googleEnabled: () => true,
+  GoogleButton: ({ signup }: { signup: boolean }) => (
+    <button type="button">{signup ? 'Sign up with Google' : 'Continue with Google'}</button>
+  ),
+}))
+
 beforeEach(() => vi.clearAllMocks())
 
 function renderLogin() {
@@ -130,4 +138,15 @@ test('forgot password sends a reset link to the reset page', async () => {
     redirectTo: `${window.location.origin}/reset-password`,
   })
   expect(await screen.findByText('Check your email')).toBeInTheDocument()
+})
+
+test('Google sits under the main button, after an "or" line', async () => {
+  renderLogin()
+  const main = screen.getByRole('button', { name: 'Log in' })
+  const google = screen.getByRole('button', { name: 'Continue with Google' })
+  expect(main.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Create an account' }))
+  const create = screen.getByRole('button', { name: 'Create account' })
+  const signup = screen.getByRole('button', { name: 'Sign up with Google' })
+  expect(create.compareDocumentPosition(signup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
