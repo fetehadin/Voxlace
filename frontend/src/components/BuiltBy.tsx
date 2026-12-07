@@ -16,7 +16,8 @@ export function BuiltBy({ className }: { className?: string }) {
       Built by{' '}
       {MAKERS.map((m, i) => (
         <span key={m.href}>
-          {i > 0 && ' and '}
+          {/* No-break space: a name never sits alone on the last line. */}
+          {i > 0 && ' and\u00a0'}
           <a
             href={m.href}
             target="_blank"
