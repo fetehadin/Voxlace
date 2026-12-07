@@ -61,77 +61,98 @@ export function HowItWorks() {
   }, [])
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-4 py-6">
-      <div className="flex items-center justify-between">
-        <Wordmark className="h-5 w-auto text-ink" />
-        <button
-          type="button"
-          onClick={() => finish('/')}
-          className="min-h-10 px-2 text-sm text-muted hover:text-ink"
-        >
-          Skip
-        </button>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-center py-8">
-        <div
-          key={step}
-          aria-hidden="true"
-          className="home-live min-h-[232px] rounded-panel border border-line bg-sidebar p-4 sm:p-6"
-        >
-          {card.picture}
+    <div data-world="paper" className="min-h-dvh bg-paper text-ink">
+      <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-4 py-6">
+        <div className="flex items-center justify-between">
+          <Wordmark className="h-5 w-auto text-ink" />
+          <button
+            type="button"
+            onClick={() => finish('/')}
+            className="min-h-10 px-2 text-sm text-muted hover:text-ink"
+          >
+            Skip
+          </button>
         </div>
 
-        <p className="mt-8 text-sm text-muted">
-          {step + 1} of {CARDS.length}
-        </p>
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="mt-1 text-2xl font-semibold tracking-tight text-balance outline-none"
-        >
-          {card.title}
-        </h1>
-        <p className="mt-2 text-pretty text-muted">{card.body}</p>
+        <div className="flex flex-1 flex-col justify-center py-8">
+          <div
+            key={step}
+            aria-hidden="true"
+            className="home-live min-h-[232px] rounded-panel border border-line bg-paper p-4 sm:p-6"
+          >
+            {card.picture}
+          </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          {last ? (
-            <>
-              <button type="button" className={primary} onClick={() => finish('/')}>
-                {fromGuest ? 'Open my drafts' : 'Write my first post'}
-              </button>
-              {/* A guest's drafts open next, wherever the app goes; so no second road for them. */}
-              {!fromGuest && (
-                <button type="button" className={secondary} onClick={() => finish('/import')}>
-                  Import my posts first
+          {/* Where you are, as the homepage's thread: a dot per card, the line filled up to here. */}
+          <div className="mt-8 flex items-center gap-3">
+            <span aria-hidden="true" className="flex items-center">
+              {CARDS.map((c, i) => (
+                <span key={c.title} className="flex items-center">
+                  {i > 0 && (
+                    <span className={cn('h-px w-6', i <= step ? 'bg-thread' : 'bg-line')} />
+                  )}
+                  <span
+                    className={cn(
+                      'size-2.5 rounded-full border-[1.5px]',
+                      i <= step ? 'border-thread' : 'border-edge',
+                      i === step ? 'bg-thread' : 'bg-paper',
+                    )}
+                  />
+                </span>
+              ))}
+            </span>
+            <span className="text-sm text-muted">
+              {step + 1} of {CARDS.length}
+            </span>
+          </div>
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="mt-3 font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance outline-none"
+          >
+            {card.title}
+          </h1>
+          <p className="mt-2 text-pretty text-muted">{card.body}</p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            {last ? (
+              <>
+                <button type="button" className={primary} onClick={() => finish('/')}>
+                  {fromGuest ? 'Open my drafts' : 'Write my first post'}
                 </button>
-              )}
-            </>
-          ) : (
-            <button type="button" className={primary} onClick={() => setStep(step + 1)}>
-              Next
-            </button>
-          )}
-          {step > 0 && (
-            <button
-              type="button"
-              onClick={() => setStep(step - 1)}
-              className="min-h-10 px-2 text-sm text-muted hover:text-ink"
-            >
-              Back
-            </button>
-          )}
+                {/* A guest's drafts open next, wherever the app goes; so no second road for them. */}
+                {!fromGuest && (
+                  <button type="button" className={secondary} onClick={() => finish('/import')}>
+                    Import my posts first
+                  </button>
+                )}
+              </>
+            ) : (
+              <button type="button" className={primary} onClick={() => setStep(step + 1)}>
+                Next
+              </button>
+            )}
+            {step > 0 && (
+              <button
+                type="button"
+                onClick={() => setStep(step - 1)}
+                className="min-h-10 px-2 text-sm text-muted hover:text-ink"
+              >
+                Back
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      <p className="text-center text-xs text-muted">
-        You can see this again in{' '}
-        <Link to="/profile?tab=account" className="underline underline-offset-4 hover:text-ink">
-          Profile
-        </Link>
-        .
-      </p>
-    </main>
+        <p className="text-center text-xs text-muted">
+          You can see this again in{' '}
+          <Link to="/profile?tab=account" className="underline underline-offset-4 hover:text-ink">
+            Profile
+          </Link>
+          .
+        </p>
+      </main>
+    </div>
   )
 }
 

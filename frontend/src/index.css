@@ -109,6 +109,7 @@
 [data-world='paper'] {
   --paper: #f7f3ec;
   --surface: #fffdf9;
+  --composer: #fffdf9;
   --sunken: #ece5d8;
   --sidebar: #f1ebe1;
   --bubble: #ece5d8;
@@ -126,6 +127,7 @@
   :root:not([data-theme]) [data-world='paper'] {
     --paper: #181613;
     --surface: #211e1a;
+    --composer: #211e1a;
     --sunken: #2c2823;
     --sidebar: #1d1a17;
     --bubble: #2c2823;
@@ -143,6 +145,7 @@
 [data-theme='dark'] [data-world='paper'] {
   --paper: #181613;
   --surface: #211e1a;
+  --composer: #211e1a;
   --sunken: #2c2823;
   --sidebar: #1d1a17;
   --bubble: #2c2823;

@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
-import { LegalLinks } from '../Legal/LegalLayout'
+import { BuiltBy } from '../../components/BuiltBy'
 import { useGuestRevise, useGuestWrite, type GuestDraft } from '../../api/guest'
 import type { Platform } from '../../api/types'
 import { LengthCounter } from '../../components/LengthCounter'
@@ -86,7 +86,7 @@ export function GuestPage() {
   const example = exampleFor(role)
 
   return (
-    <div className="min-h-screen">
+    <div data-world="paper" className="min-h-screen bg-paper text-ink">
       <header className="flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:px-6">
         <Link to="/" aria-label="Voxlace home" className="text-ink">
           <Wordmark className="h-5 w-auto" />
@@ -101,7 +101,9 @@ export function GuestPage() {
         </nav>
       </header>
       <main className="mx-auto max-w-column px-4 pt-10 pb-6 md:px-6 md:pt-16">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">Try Voxlace</h1>
+        <h1 className="font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance md:text-[2.5rem]">
+          Try Voxlace
+        </h1>
         <p className="mt-2 text-pretty text-muted">
           Say what you did today and get a draft for X, LinkedIn and Telegram.
         </p>
@@ -211,7 +213,9 @@ export function GuestPage() {
           ))}
         </div>
 
-        <LegalLinks className="mt-12 border-t border-line pt-6" />
+        <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
+          <BuiltBy />
+        </p>
       </main>
     </div>
   )
