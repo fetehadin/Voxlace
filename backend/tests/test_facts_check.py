@@ -45,3 +45,29 @@ def test_a_fix_that_adds_or_breaks_is_refused():
     assert not safe_cut(PADDED, "Fixed it in 2 hours.", FACTS)  # a new number
     assert not safe_cut(PADDED, "Fixed.", FACTS)  # almost nothing left
     assert safe_cut(PADDED, FACTS, FACTS)
+
+
+def test_a_made_up_sign_off_handle_goes_with_its_line():
+    from app.services.facts_check import drop_made_up_handles
+
+    text = "Search is instant now.\n\nThanks for the reports!\n— @mychannel"
+    assert drop_made_up_handles(text, "Fixed slow search") == (
+        "Search is instant now.\n\nThanks for the reports!"
+    )
+
+
+def test_handles_links_and_placeholders_the_facts_gave_stay():
+    from app.services.facts_check import drop_made_up_handles
+
+    facts = "Shipped it with @sara, notes at https://x.dev/notes"
+    text = "Shipped with @sara. Notes: https://x.dev/notes\nFollow @devnews for more [link]"
+    assert drop_made_up_handles(text, facts) == (
+        "Shipped with @sara. Notes: https://x.dev/notes\nFollow for more"
+    )
+
+
+def test_emails_hashtags_and_plain_text_are_left_alone():
+    from app.services.facts_check import drop_made_up_handles
+
+    text = "Day 6 of #10DaysGrind done.\nWrite to me: hi@example.com"
+    assert drop_made_up_handles(text, "Day 6") == text
