@@ -9,6 +9,7 @@ the draft and the facts didn't already have. Anything else, or the AI being down
 draft as written.
 """
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from string import Template
@@ -43,6 +44,30 @@ def safe_cut(draft: str, fixed: str, facts: str) -> bool:
     if len(fixed) < MIN_LEFT or len(fixed) > len(draft):
         return False
     return not invented_numbers(fixed, f"{facts}\n{draft}")
+
+
+# An @handle, a link or a [placeholder]: things a draft can only have from the facts.
+_HANDLE = re.compile(r"(?<![\w.])@\w{2,}|(?:https?://|t\.me/)\S+|\[[^\]\n]{1,40}\]")
+# What a line is when nothing but its sign-off was cut: dashes, "Follow", "Join" and the like.
+_EMPTY_LINE = re.compile(
+    r"^[\s\-–—•|:,.]*(?:(?:follow|join|subscribe|by)\b[\s:]*)?[\s\-–—•|:,.]*$", re.I
+)
+
+
+def drop_made_up_handles(text: str, facts: str) -> str:
+    """Remove @handles, links and placeholders the facts never gave (critique F5, 7 Dec
+    2026): Telegram drafts liked to sign off "— @mychannel". Code, not AI, so it always runs.
+    A line left with nothing but a dash or "Follow" goes too."""
+    known = facts.lower()
+    out = []
+    for line in text.splitlines():
+        kept = _HANDLE.sub(lambda m: m[0] if m[0].lower() in known else "", line)
+        if kept != line:
+            kept = re.sub(r"[ \t]{2,}", " ", kept).rstrip(" \t-–—•|:,")
+            if _EMPTY_LINE.match(kept):
+                continue
+        out.append(kept)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
 def check_facts(ai: AIClient, platform: str, facts: str, text: str) -> Checked:
