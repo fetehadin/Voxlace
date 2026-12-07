@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { BuiltBy } from '../../components/BuiltBy'
 import { Link } from 'react-router'
 import { Wordmark } from '../../components/Logo'
@@ -23,6 +23,38 @@ function WaysIn() {
       <Link to="/login" state={{ mode: 'signup' }} className={outline}>
         Create an account
       </Link>
+    </div>
+  )
+}
+
+/**
+ * Phones only (7 Dec 2026): the replay's three beats in one row right under the buttons, since
+ * the window's approve moment is far below the fold there. Decorative: the paragraph above says
+ * the same in words.
+ */
+function PhoneBeats() {
+  const beat =
+    'home-in flex flex-col items-center gap-2 rounded-panel border border-line bg-surface px-2 py-3 text-center'
+  return (
+    <div aria-hidden="true" className="mt-8 grid grid-cols-3 gap-2 text-xs md:hidden">
+      <div className={beat} style={{ '--at': '0.2s' } as CSSProperties}>
+        <span className="rounded-full rounded-br-sm bg-bubble px-2.5 py-1">One line</span>
+        <span className="text-muted">about your day</span>
+      </div>
+      <div className={beat} style={{ '--at': '0.5s' } as CSSProperties}>
+        <span className="flex h-6 items-center gap-1.5">
+          {PLATFORMS.map((p) => (
+            <PlatformMark key={p} platform={p} className="size-4" />
+          ))}
+        </span>
+        <span className="text-muted">a draft for each</span>
+      </div>
+      <div className={beat} style={{ '--at': '0.8s' } as CSSProperties}>
+        <span className="home-approve rounded-full bg-thread px-2.5 py-1 font-semibold text-paper">
+          Approved
+        </span>
+        <span className="text-muted">only by you</span>
+      </div>
     </div>
   )
 }
@@ -86,20 +118,20 @@ export function HomePage({ still = false }: { still?: boolean }) {
       <main>
         {/* The hero is the app's own dark theme: the window in it looks like the real thing. */}
         <section data-theme="dark" className="bg-paper text-ink">
-          <div className="mx-auto max-w-wide px-5 pt-16 md:px-8 md:pt-24">
-            <h1 className="max-w-4xl text-[clamp(2.6rem,6.4vw,5rem)] leading-[1.02] font-semibold tracking-[-0.035em]">
-              Drafts in your voice.
-              <br />
-              <span className="text-muted">You approve every post.</span>
+          <div className="mx-auto max-w-wide px-5 pt-12 md:px-8 md:pt-14">
+            <h1 className="max-w-4xl text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.035em]">
+              <span className="block text-balance">Drafts in your voice.</span>
+              <span className="block text-balance text-muted">You approve every post.</span>
             </h1>
-            <div className="mt-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
-              <p className="max-w-[34rem] text-lg leading-relaxed text-muted">
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+              <p className="max-w-[34rem] text-lg leading-relaxed text-pretty text-muted">
                 Voxlace learns how you write from your own posts. Tell it what you did today in one
                 line, and it drafts that day’s post for X, LinkedIn and Telegram.
               </p>
               <WaysIn />
             </div>
-            <div className="mt-14 md:mt-20">
+            <PhoneBeats />
+            <div className="mt-10 md:mt-12">
               <AppReplay />
             </div>
           </div>

@@ -233,15 +233,16 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 └──────────────────────────────────────────────────────────────┘
 ```
 
+- **The fold (7 Dec 2026):** at 1280×800 the replay's approve moment ("Approved for Tue 09:00") shows without scrolling. On phones, where the window sits below the fold, a row of three small beats goes under the buttons: *One line* · the three logos · *Approved*.
 - **One bold thing:** the app window in the hero. Everything else is quiet: Inter 400 and 600 only, the app's tokens, left-aligned, hairline dividers, no gradients, glows or card grids. The two dark bands are the app's own dark theme (`data-theme="dark"`), so the window looks like the real app in both themes.
 - **The window replays once** (§10): the check-in types in, the three drafts write themselves paragraph by paragraph, then the X draft is approved for a time (a `--thread` pill). It is decorative (`aria-hidden`); its `<figcaption>` says what it shows. The drafts are written for the page, never a user's posts.
 - **Honest by rule:** every sentence must match what the app does today, and changes in the same PR as the behaviour (`pages/Home/homeContent.ts`). No testimonials until there's real beta feedback; Amharic is named only once FR-56's test is done.
 - **Prerendered:** the build writes the still, finished scene into `dist/index.html` (Google's branding check and search engines read it without JavaScript); `index.html` clears it for logged-in visitors and other pages.
 - The header is sticky; `scroll-padding-top` keeps a focused control clear of it (WCAG 2.4.11).
 
-**Try it free (`/try`, FR-47).** The guest box on its own page: a small header (the wordmark back home, Log in, Create an account), "Try Voxlace", the role chips, the box, starters, the quiet "No account needed" line and the drafts.
+**Try it free (`/try`, FR-47).** The guest box on its own page: a small header (the wordmark back home, Log in, Create an account), "Try Voxlace", then the box first (7 Dec 2026: people rush, so what they came to do leads), the starters, two quiet lines ("Ideas for a" Developer · Designer · Teacher · Founder · Freelancer; "Nothing today? One tap:" Quote · Fact), the "No account needed" line and the drafts. The sign-up page's "Try it without an account" opens `/try`.
 
-- **Role chips** change the starter chips and the example draft only; they don't save anything. The example card says "Example" and disappears once the visitor has a real draft.
+- **Role buttons** (quiet text, not chips) change the starter chips and the example draft only; they don't save anything. The example card says "Example" and disappears once the visitor has a real draft.
 - The box is the same `Composer` as the app (pill, platform chips inside, round send button).
 - Under the box, one quiet line: "No account needed. Nothing you write is saved on our server." All three apps start picked, and the choice is remembered for the new account. Each guest draft says **General style**, with a line under it that it sounds like you once you import your posts.
 - A guest draft's **Approve** button opens an explainer first: what Approve does for that app, "Nothing posts until you approve it, now or at a time you pick.", and **Create a free account to approve** (the draft comes with you) (7 Dec 2026).
