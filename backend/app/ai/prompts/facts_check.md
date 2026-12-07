@@ -14,6 +14,8 @@ Anything the post presents as true about the writer or their situation that the 
 - causes, problems, results, reactions and numbers ("users were waiting", "bounce rate dropped",
   "the logs pointed to…")
 - places, people, events, tools, products, feelings or plans they never mentioned
+- sign-offs, signatures, channel or account names, @handles, links and placeholders ("— @mychannel",
+  "Follow @…", "[link]", "t.me/…") the facts don't give
 - anything that changes or reverses what the facts say (a stance turned into its opposite)
 
 Keep:

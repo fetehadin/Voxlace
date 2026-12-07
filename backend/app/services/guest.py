@@ -49,7 +49,7 @@ from app.services.drafting import (
     clean_output,
     thread_title,
 )
-from app.services.facts_check import check_facts
+from app.services.facts_check import check_facts, drop_made_up_handles
 from app.services.retrieval import Example, inspiration
 from app.services.revising import read_reply, revise_prompt
 from app.services.threads import AI_BUSY, ThreadDetail, detail
@@ -185,6 +185,7 @@ def _draft(platform: str, topic: str, ai: AIClient, who: str) -> GuestDraft:
     checked = check_facts(ai, platform, topic, out)
     if checked.cut:
         prompt, result, out = checked.prompt, checked.result, checked.text
+    out = drop_made_up_handles(out, topic) or out
     return _guest_draft(rules, topic, out, prompt, result)
 
 
