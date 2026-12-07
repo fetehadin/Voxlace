@@ -70,6 +70,22 @@ def test_the_guest_prompt_uses_only_what_the_guest_wrote_and_the_shared_shapes(g
     assert "About the writer" not in seen[0]  # a guest has no summary card
 
 
+def test_a_guest_draft_loses_what_the_model_made_up(guest):
+    """Rule 10: the facts check cuts work the guest never described."""
+
+    class Pads(FakeAI):
+        def generate(self, prompt, purpose="draft", temperature=0.9):
+            if purpose == "facts_check":
+                return GenerationResult("Fixed the sign-up bug today.", "m", "google", "v")
+            return GenerationResult(
+                "Fixed the sign-up bug today. I rewrote the whole auth layer.", "m", "google", "v"
+            )
+
+    guest.state["ai"] = Pads()
+    r = write(guest, ["telegram"], topic="Fixed the sign-up bug today")
+    assert r.json()["drafts"][0]["text"] == "Fixed the sign-up bug today."
+
+
 def test_the_guest_limit_stops_before_any_ai_call(guest, monkeypatch):
     monkeypatch.setattr(get_settings(), "guest_daily_drafts", 2)
     assert write(guest, ["x", "linkedin"]).status_code == 200
