@@ -233,12 +233,7 @@ export function WeekList({ days, ...shared }: Shared & { days: Date[] }) {
         const today = sameDay(day, shared.now)
         return (
           <li key={dayKey(day)}>
-            <h3
-              className={cn(
-                'text-xs font-semibold tracking-wide uppercase',
-                today ? 'text-ink' : 'text-muted',
-              )}
-            >
+            <h3 className={cn('text-sm font-semibold', today ? 'text-ink' : 'text-muted')}>
               {weekday.format(day)} {day.getDate()}
               {today && ' · today'}
             </h3>
