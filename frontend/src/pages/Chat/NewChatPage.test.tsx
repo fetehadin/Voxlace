@@ -80,6 +80,7 @@ const renderPage = () =>
   )
 
 test('Enter saves the check-in and opens the chat writing the picked platforms', async () => {
+  localStorage.setItem('voxlace-platforms', JSON.stringify(['telegram']))
   renderPage()
   const box = screen.getByLabelText('What happened today?')
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
@@ -142,13 +143,21 @@ test('a new account goes straight to the box: no setup first (§4.5)', async () 
   renderPage()
   expect(await screen.findByLabelText('What happened today?')).toBeInTheDocument()
   expect(
-    await screen.findByText("One line is enough. You'll get a draft to edit in seconds."),
+    await screen.findByText(
+      /Write one line about your day. You get a draft for each app you pick. Nothing posts until you approve it./,
+    ),
   ).toBeInTheDocument()
 })
 
-test('the button says what Enter writes; with no app picked it waits for one', async () => {
+test('a new account starts with all three apps picked (7 Dec 2026)', () => {
   renderPage()
-  // Telegram is the remembered default here.
+  expect(screen.getByRole('button', { name: 'Write 3 drafts' })).toBeInTheDocument()
+})
+
+test('the button says what Enter writes; with no app picked it waits for one', async () => {
+  localStorage.setItem('voxlace-platforms', JSON.stringify(['telegram']))
+  renderPage()
+  // Telegram is the remembered choice here.
   expect(screen.getByRole('button', { name: 'Write a Telegram draft' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   expect(screen.getByRole('button', { name: 'Write 2 drafts' })).toBeInTheDocument()

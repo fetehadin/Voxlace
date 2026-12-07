@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { DraftFiles } from '../../components/DraftFiles'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed, StatusPill } from '../../components/StatusPill'
 import { usePatchAnyDraft, useRestoreVersion, useUndoFixes } from '../../api/drafts'
 import { useProfile } from '../../api/profile'
 import { fixCount, wordDiff } from '../../lib/wordDiff'
-import { useMe, useZone } from '../../api/me'
+import { useMe, useProfileStrength, useZone } from '../../api/me'
 import { useTelegram } from '../../api/telegram'
 import { useConvertDraft, useScheduleDraft } from '../../api/threads'
 import type { DraftRow, ScheduleResult, ThreadCard } from '../../api/types'
@@ -347,6 +348,7 @@ export function DraftCard({
           <Icon name="nib" className="size-3.5" />
           AI draft
         </span>
+        <GeneralStyle />
       </footer>
 
       {revisable && mode !== 'edit' && (
@@ -722,4 +724,22 @@ function FixNote({
           ? "Couldn't check for mistakes right now. Your words are saved as you wrote them."
           : null
   return note ? <p className="mt-3 text-sm text-muted">{note}</p> : null
+}
+
+/**
+ * Until the user has imported posts, drafts can't sound like them yet: say so where they judge
+ * the draft, with the one step that fixes it (7 Dec 2026). Silent once posts are in, or while
+ * the profile strength hasn't loaded, so it never claims a voice either way.
+ */
+function GeneralStyle() {
+  const posts = useProfileStrength().data?.items.find((i) => i.id === 'posts')
+  if (!posts || posts.done) return null
+  return (
+    <span className="text-muted">
+      General style ·{' '}
+      <Link to="/import" className="text-thread underline underline-offset-4">
+        Import your posts to sound like you
+      </Link>
+    </span>
+  )
 }
