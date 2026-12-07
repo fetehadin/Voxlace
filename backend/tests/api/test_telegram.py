@@ -252,6 +252,23 @@ def test_the_bot_posts_at_the_planned_time_exactly_once(api, bot, owner_engine):
     assert api.get(f"{API}/drafts/{did}").json()["status"] == "published"
 
 
+def test_the_bot_does_not_post_for_a_suspended_account(api, bot, owner_engine):
+    """FR-57: suspended until lifted means nothing goes out meanwhile; it posts once lifted."""
+    _connected(api)
+    did = _approved_telegram_draft(api)
+    _plan(owner_engine, did, -1)
+    with owner_engine.begin() as conn:
+        conn.execute(
+            sql("UPDATE users SET suspended_until = now() + interval '1 day' WHERE id = :u"),
+            {"u": api.state["user"]},
+        )
+    assert telegram_service.send_due(bot) == 0
+    with owner_engine.begin() as conn:
+        conn.execute(sql("UPDATE users SET suspended_until = NULL WHERE id = :u"),
+                     {"u": api.state["user"]})  # fmt: skip
+    assert telegram_service.send_due(bot) == 1
+
+
 def test_not_before_its_time_and_not_hours_late(api, bot, owner_engine):
     _connected(api)
     soon = _approved_telegram_draft(api)

@@ -8,9 +8,10 @@ database answers SQLSTATE 42501 and we turn that into a 404. Numbers only, never
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
-from psycopg.errors import InsufficientPrivilege
+from psycopg.errors import InsufficientPrivilege, NoDataFound
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
@@ -36,9 +37,16 @@ def _call(user_id: uuid.UUID, sql: str, params: dict[str, Any] | None = None):
         with user_session(user_id) as s:
             return s.execute(text(sql), params or {}).all()
     except DBAPIError as e:
-        if isinstance(e.orig, InsufficientPrivilege):
+        # "admins only": not an admin at all, so the page doesn't exist. "super admins only" is
+        # an admin without the right, which _act explains.
+        if isinstance(e.orig, InsufficientPrivilege) and _message(e) == "admins only":
             raise not_admin() from e
         raise
+
+
+def _message(e: DBAPIError) -> str:
+    diag = getattr(e.orig, "diag", None)
+    return (diag.message_primary if diag else None) or ""
 
 
 def overview(user_id: uuid.UUID) -> dict[str, Any]:
@@ -188,3 +196,65 @@ def system_checks(user_id: uuid.UUID) -> list[tuple[str, list[dict[str, Any]]]]:
             ],
         ),
     ]
+
+
+# --- Users (migration 0028). Acting on an account needs a super admin; the database says so.
+
+UNTIL_LIFTED = datetime(9999, 12, 31, tzinfo=UTC)
+
+_REFUSALS = {
+    "you can't do this to your own account": (
+        "own_account",
+        "You can't do this to your own account.",
+    ),
+    "remove their admin access first": ("is_admin", "Remove their admin access first."),
+    "pick a time in the future": ("bad_time", "Pick a time in the future."),
+    "super admins only": ("super_only", "Only a super admin can do this."),
+}
+
+
+def _act(user_id: uuid.UUID, sql: str, params: dict[str, Any]):
+    """Run an admin function, turning the database's refusals into answers a person can read."""
+    try:
+        return _call(user_id, sql, params)
+    except DBAPIError as e:
+        msg = _message(e)
+        if isinstance(e.orig, NoDataFound):
+            raise AppError("not_found", "That account doesn't exist any more.", 404) from e
+        if msg in _REFUSALS:
+            code, text_ = _REFUSALS[msg]
+            raise AppError(code, text_, 403 if code == "super_only" else 409) from e
+        raise
+
+
+def users(
+    user_id: uuid.UUID, query: str | None, limit: int, offset: int
+) -> tuple[list[dict[str, Any]], int]:
+    rows = [
+        dict(r._mapping)
+        for r in _call(
+            user_id,
+            "SELECT * FROM admin_users(:q, :limit, :offset)",
+            {"q": query, "limit": limit, "offset": offset},
+        )
+    ]
+    total = rows[0].pop("total") if rows else 0
+    for r in rows[1:]:
+        r.pop("total")
+    return rows, total
+
+
+def user(user_id: uuid.UUID, target: uuid.UUID) -> dict[str, Any]:
+    return _act(user_id, "SELECT admin_user(:t)", {"t": target})[0][0]
+
+
+def set_role(user_id: uuid.UUID, target: uuid.UUID, role: str | None) -> None:
+    _act(user_id, "SELECT admin_set_role(:t, :r)", {"t": target, "r": role})
+
+
+def suspend(user_id: uuid.UUID, target: uuid.UUID, until: datetime | None) -> None:
+    _act(user_id, "SELECT admin_suspend(:t, :u)", {"t": target, "u": until})
+
+
+def delete_user(user_id: uuid.UUID, target: uuid.UUID) -> None:
+    _act(user_id, "SELECT admin_delete_user(:t)", {"t": target})

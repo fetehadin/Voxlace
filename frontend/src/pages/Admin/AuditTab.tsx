@@ -1,20 +1,27 @@
+import { Link } from 'react-router'
 import { useAdminAudit, type AuditEntry } from '../../api/admin'
 import { useZone } from '../../api/me'
 import { ErrorNote } from '../../components/ErrorNote'
 import { PanelSkeleton } from '../../components/Skeleton'
+import { suspendedText } from './format'
 
 /** What each action is called in the log; unknown ones show their code. */
 const ACTION: Record<string, string> = {
   'admin.grant': 'Gave admin access',
   'admin.revoke': 'Took admin access away',
+  'user.suspend': 'Suspended the account',
+  'user.unsuspend': 'Lifted the suspension',
+  'user.delete': 'Deleted the account',
 }
 
-function what(e: AuditEntry): string {
+function what(e: AuditEntry, zone?: string): string {
   const name = ACTION[e.action] ?? e.action
   const role = typeof e.details.role === 'string' ? e.details.role : null
-  return role && e.action === 'admin.grant'
-    ? `${name} (${role === 'super' ? 'super admin' : 'admin'})`
-    : name
+  if (role && e.action === 'admin.grant')
+    return `${name} (${role === 'super' ? 'super admin' : 'admin'})`
+  if (e.action === 'user.suspend' && typeof e.details.until === 'string')
+    return `${name} (${suspendedText(e.details.until, zone).replace('Suspended ', '')})`
+  return name
 }
 
 /** FR-57: every admin action, newest first. Kept even after an account is deleted. */
@@ -50,9 +57,18 @@ export function AuditTab() {
                 {when.format(new Date(e.created_at))}
               </td>
               <td className="py-2.5 pr-4">{e.admin_email}</td>
-              <td className="py-2.5 pr-4">{what(e)}</td>
+              <td className="py-2.5 pr-4">{what(e, zone)}</td>
               <td className="py-2.5">
-                {e.target_email ?? '—'}
+                {e.target_user && e.target_exists ? (
+                  <Link
+                    to={`/admin/users/${e.target_user}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {e.target_email}
+                  </Link>
+                ) : (
+                  (e.target_email ?? '—')
+                )}
                 {e.target_user && !e.target_exists && (
                   <span className="ml-1.5 text-xs text-muted">(account deleted)</span>
                 )}

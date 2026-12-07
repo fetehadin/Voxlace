@@ -11,6 +11,8 @@ export type Me = {
   timezone?: string
   /** FR-57: 'admin' or 'super' shows the Admin page; null for everyone else. */
   admin_role?: 'admin' | 'super' | null
+  /** FR-57: while a super admin has suspended the account; year 9999 means until lifted. */
+  suspended_until?: string | null
 }
 
 export function useMe(enabled = true) {

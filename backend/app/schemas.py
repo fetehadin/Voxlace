@@ -118,6 +118,7 @@ class MeOut(BaseModel):
     privacy_accepted: bool  # uploads are blocked until true (FR-37)
     timezone: str = Field("UTC", description='IANA name, e.g. "Africa/Addis_Ababa" (NFR-16)')
     admin_role: Literal["admin", "super"] | None = None  # FR-57: shows the Admin page
+    suspended_until: datetime | None = None  # FR-57: set while suspended; year 9999 = until lifted
 
 
 class StrengthItemOut(BaseModel):
@@ -906,3 +907,48 @@ class SystemGroupOut(BaseModel):
 
 class SystemOut(BaseModel):
     groups: list[SystemGroupOut]
+
+
+class AdminUserRowOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    created_at: datetime
+    last_active: date | None  # a UTC day
+    drafts: int
+    posted: int
+    role: Literal["admin", "super"] | None
+    suspended_until: datetime | None
+
+
+class AdminUsersOut(BaseModel):
+    users: list[AdminUserRowOut]
+    total: int
+
+
+class AdminUserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    created_at: datetime
+    timezone: str
+    last_active: date | None
+    active_days_30d: int
+    role: Literal["admin", "super"] | None
+    suspended_until: datetime | None
+    chats: int
+    checkins: int
+    posts: int  # their own posts (imported or learned)
+    drafts: int
+    posted: int
+    drafts_7d: int
+    posted_7d: int
+    ai_calls_30d: int
+    telegram: bool
+    github: bool
+
+
+class AdminRoleIn(BaseModel):
+    role: Literal["admin", "super"] | None  # null takes admin access away
+
+
+class AdminSuspendIn(BaseModel):
+    duration: Literal["1d", "7d", "30d", "forever"]

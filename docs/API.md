@@ -148,7 +148,7 @@ Works for any valid token, admitted or not.
 { "id": "6f1c…", "email": "sam@example.com", "admitted": true, "privacy_accepted": false, "timezone": "UTC", "admin_role": null }
 ```
 
-`admin_role` is `"admin"`, `"super"` or `null` (FR-57): it shows the Admin page.
+`admin_role` is `"admin"`, `"super"` or `null` (FR-57): it shows the Admin page. `suspended_until` is set while a super admin has suspended the account (year 9999 = until lifted); the app then shows only "Your account is suspended".
 
 ### `POST /me/invite`
 
@@ -659,7 +659,13 @@ Admins only. For anyone else every `/admin/*` route answers `404 not_found`, as 
 |---|---|---|
 | `POST /me/visit` | | `204`. Any logged-in user: one more visit today in `usage_daily` (capped at 500 a day). The app calls it once per browser tab |
 | `GET /admin/overview` | | `{accounts, new_7d, active_today, active_7d, active_30d, visits_30d, returning_30d, retention_cohort, retention_d7, chats, checkins, drafts, drafts_by_platform: {x, linkedin, telegram}, posted, drafts_7d, posted_7d, ai_calls_today, ai_failed_today, bot_failed_7d, admins, daily: [{day, people, visits, signups}] × 30}`. `retention_cohort`: accounts made 8–37 days ago; `retention_d7`: those of them who used Voxlace 7–13 days after joining. `drafts` and the 7-day numbers leave out guest drafts |
-| `GET /admin/audit?before=&target=&limit=100` | | `{entries: [{id, admin_email, action, target_user, target_email, target_exists, details, created_at}], next_before}`, newest first; pass `next_before` as `before` for the next page (`null` at the end). Actions so far: `admin.grant` (`details.role`), `admin.revoke`. A line made on the server says `admin_email: "server command"` |
+| `GET /admin/audit?before=&target=&limit=100` | | `{entries: [{id, admin_email, action, target_user, target_email, target_exists, details, created_at}], next_before}`, newest first; pass `next_before` as `before` for the next page (`null` at the end). Actions: `admin.grant` (`details.role`), `admin.revoke`, `user.suspend` (`details.until`), `user.unsuspend`, `user.delete`. A line made on the server says `admin_email: "server command"` |
+| `GET /admin/users?q=&limit=50&offset=0` | | `{users: [{id, email, created_at, last_active, drafts, posted, role, suspended_until}], total}`, newest first; `q` searches the email (`%` and `_` are plain letters). `last_active` is a UTC day or `null` |
+| `GET /admin/users/{id}` | | `{id, email, created_at, timezone, last_active, active_days_30d, role, suspended_until, chats, checkins, posts, drafts, posted, drafts_7d, posted_7d, ai_calls_30d, telegram, github}`: counts only. `404` when the account is gone |
+| `PUT /admin/users/{id}/role` | `{role: "admin" \| "super" \| null}` | The person, as above. **Super admins only** (`403 super_only`). `409 own_account`: nobody changes their own role. Audit `admin.grant` (`details.role`, `details.was`) or `admin.revoke` |
+| `POST /admin/users/{id}/suspend` | `{duration: "1d" \| "7d" \| "30d" \| "forever"}` | The person. Super admins only. `"forever"` stores 9999-12-31 ("until lifted"). `409 is_admin`: remove their admin access first; `409 own_account`. While suspended every other route answers them `403 account_suspended`, `GET /me` says `suspended_until`, and the bot doesn't post their Telegram drafts. Audit `user.suspend` (`details.until`) |
+| `DELETE /admin/users/{id}/suspend` | | The person, `suspended_until: null`. Super admins only. Audit `user.unsuspend` |
+| `DELETE /admin/users/{id}` | | `204`. Super admins only. Deletes the account and everything in it, like `DELETE /me`; the login at Supabase stays, so they could sign up again (suspend to keep someone out). `409 is_admin`, `409 own_account`. Audit `user.delete`, kept after the account is gone |
 | `GET /admin/system` | | `{groups: [{title, checks: [{label, ok, value, hint}]}]}`. `ok`: `true` fine, `false` needs attention, `null` just how it's set up. A secret's `value` is only `"Set"` or `"Not set"`; `hint` names the setting |
 
 The first super admin is made on the server: `python -m app.dev make-admin you@example.com --super` (the account must have signed in once). `--remove` takes admin access away.

@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { api } from './client'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, json } from './client'
 
 /** FR-57, docs/API.md "Admin". Numbers only, never anyone's posts. Admins only (404 otherwise). */
 
@@ -79,3 +79,87 @@ export function recordVisitOnce(): void {
   }
   void api('/me/visit', { method: 'POST' }).catch(() => {})
 }
+
+/** GET /admin/users: newest first, `q` searches the email. */
+export type AdminUserRow = {
+  id: string
+  email: string
+  created_at: string
+  last_active: string | null
+  drafts: number
+  posted: number
+  role: AdminRole | null
+  suspended_until: string | null
+}
+
+/** GET /admin/users/{id}: one person's counts, never their words. */
+export type AdminUser = Omit<AdminUserRow, 'drafts' | 'posted'> & {
+  timezone: string
+  active_days_30d: number
+  chats: number
+  checkins: number
+  posts: number
+  drafts: number
+  posted: number
+  drafts_7d: number
+  posted_7d: number
+  ai_calls_30d: number
+  telegram: boolean
+  github: boolean
+}
+
+export type SuspendFor = '1d' | '7d' | '30d' | 'forever'
+
+export const useAdminUsers = (q: string) =>
+  useQuery({
+    queryKey: ['admin', 'users', q],
+    queryFn: () =>
+      api<{ users: AdminUserRow[]; total: number }>(
+        `/admin/users?limit=200${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+      ),
+    placeholderData: keepPreviousData,
+  })
+
+export const useAdminUser = (id: string) =>
+  useQuery({ queryKey: ['admin', 'user', id], queryFn: () => api<AdminUser>(`/admin/users/${id}`) })
+
+/** Role, suspend and lift: each answers the person as they are now. Super admins only. */
+function useUserAction<I>(id: string, fn: (input: I) => Promise<AdminUser>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (u) => {
+      client.setQueryData(['admin', 'user', id], u)
+      void client.invalidateQueries({ queryKey: ['admin', 'users'] })
+      void client.invalidateQueries({ queryKey: ['admin', 'audit'] })
+      void client.invalidateQueries({ queryKey: ['admin', 'overview'] })
+    },
+  })
+}
+
+export const useSetRole = (id: string) =>
+  useUserAction(id, (role: AdminRole | null) =>
+    api<AdminUser>(`/admin/users/${id}/role`, json('PUT', { role })),
+  )
+
+export const useSuspend = (id: string) =>
+  useUserAction(id, (duration: SuspendFor) =>
+    api<AdminUser>(`/admin/users/${id}/suspend`, json('POST', { duration })),
+  )
+
+export const useLiftSuspension = (id: string) =>
+  useUserAction(id, (_: void) => api<AdminUser>(`/admin/users/${id}/suspend`, { method: 'DELETE' }))
+
+export function useDeleteUser(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api<null>(`/admin/users/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: ['admin', 'user', id] })
+      void client.invalidateQueries({ queryKey: ['admin'] })
+    },
+  })
+}
+
+/** "Until I lift it" is stored as the last day of year 9999. */
+export const untilLifted = (iso: string) => new Date(iso).getUTCFullYear() >= 9999

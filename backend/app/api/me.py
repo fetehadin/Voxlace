@@ -7,7 +7,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from app.api.shapes import row_out
-from app.core.auth import Identity, admit_if_allowed, create_user, current_user, identity
+from app.core.auth import (
+    Identity,
+    admit_if_allowed,
+    create_user,
+    current_user,
+    identity,
+    suspended_until,
+)
 from app.core.db import user_session
 from app.core.errors import AppError
 from app.models import Invite, User
@@ -33,9 +40,10 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 def _me(who: Identity) -> MeOut:
     admitted = admit_if_allowed(who)
-    accepted, timezone, role = False, "UTC", None
+    accepted, timezone, role, suspended = False, "UTC", None, None
     if admitted:
         role = admin.role_of(who.user_id)
+        suspended = suspended_until(who.user_id)
         with user_session(who.user_id) as s:
             user = s.get(User, who.user_id)
             accepted, timezone = user.privacy_accepted_at is not None, user.timezone
@@ -46,6 +54,7 @@ def _me(who: Identity) -> MeOut:
         privacy_accepted=accepted,
         timezone=timezone,
         admin_role=role,
+        suspended_until=suspended,
     )
 
 

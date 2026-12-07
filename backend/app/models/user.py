@@ -17,3 +17,5 @@ class User(CreatedAt, Base):
     timezone: Mapped[str] = mapped_column(String(64), default="UTC", server_default="UTC")
     language: Mapped[str] = mapped_column(String(32), default="en", server_default="en")
     privacy_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # FR-57: set only by a super admin (a trigger refuses the app role); 9999-12-31 = until lifted.
+    suspended_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

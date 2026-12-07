@@ -6,6 +6,7 @@ import { cn } from '../../lib/utils'
 
 const TABS = [
   { to: '/admin', label: 'Overview', end: true },
+  { to: '/admin/users', label: 'Users' },
   { to: '/admin/audit', label: 'Audit log' },
   { to: '/admin/system', label: 'System' },
 ]
