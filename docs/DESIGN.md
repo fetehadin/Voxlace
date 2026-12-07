@@ -205,7 +205,7 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 ### 4.5 First run
 
-**Changed 21 Nov 2026 (product owner): one question, then a draft.** After sign-up (and the invite and privacy steps), a new account lands on "What did you do today?" with "One line is enough. You'll get a draft to edit in seconds." Editing beats a blank page, so nothing is asked first. Under the first drafts, an optional card asks two one-tap questions (what you do, why you post) and offers "Import your past posts"; "Not now" hides it for a week, and accounts that already have a role never see it. The old four-step setup still opens at `/welcome` but nothing sends anyone there. Everything else waits in Profile.
+**Changed 21 Nov 2026 (product owner): one question, then a draft.** After sign-up (and the invite and privacy steps), a new account lands on "What did you do today?". Until the first chat, the line under the heading says how it works: "Write one line about your day. You get a draft for each app you pick. Nothing posts until you approve it." (7 Dec 2026; the motto returns after). Editing beats a blank page, so nothing is asked first. New accounts start with all three apps picked, or the apps they used on /try. App chips that are off show a dashed outline so they read as tappable. Until posts are imported, each draft's footer says "General style · Import your posts to sound like you". Under the first drafts, an optional card, "Make your drafts sound like you", leads with "Import your posts" and offers "Answer two questions" (what you do, why you post); "Not now" hides it for a week, and accounts that already have a role never see it. The old four-step setup still opens at `/welcome` but nothing sends anyone there. Everything else waits in Profile.
 
 ### 4.6 Homepage (logged out)
 
@@ -243,7 +243,8 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 - **Role chips** change the starter chips and the example draft only; they don't save anything. The example card says "Example" and disappears once the visitor has a real draft.
 - The box is the same `Composer` as the app (pill, platform chips inside, round send button).
-- Under the box, one quiet line: no account needed, nothing saved, and guest drafts use a general style until you import your posts.
+- Under the box, one quiet line: "No account needed. Nothing you write is saved on our server." All three apps start picked, and the choice is remembered for the new account. Each guest draft says **General style**, with a line under it that it sounds like you once you import your posts.
+- A guest draft's **Approve** button opens an explainer first: what Approve does for that app, "Nothing posts until you approve it, now or at a time you pick.", and **Create a free account to approve** (the draft comes with you) (7 Dec 2026).
 - Writing shows the app's writing card per platform with **Stop** (§7); a guest's late answer after Stop is dropped, because nothing is saved.
 - Logged in, `/try` opens the app.
 

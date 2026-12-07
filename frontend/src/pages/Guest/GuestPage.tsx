@@ -14,10 +14,12 @@ import { ApiError } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
 import { Icon } from '../../components/Icon'
 import { starterLabel, startersFor } from '../../lib/starters'
-import { chip, chipOn, primary, secondary } from '../../lib/ui'
+import { chip, chipOn, primary } from '../../lib/ui'
 import { Wordmark } from '../../components/Logo'
 import { ghost } from '../../lib/ui'
 import { exampleFor, ROLES, type Role } from './roles'
+import { WHERE } from '../Home/homeContent'
+import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 
 const QUICK = ['Shorter', 'Punchier', 'End with a question']
 
@@ -32,7 +34,7 @@ const QUICK = ['Shorter', 'Punchier', 'End with a question']
 export function GuestPage() {
   const saved = loadGuest()
   const [topic, setTopic] = useState(saved?.topic ?? '')
-  const [platforms, setPlatforms] = useState<Platform[]>(['x', 'linkedin'])
+  const [platforms, setPlatforms] = useState<Platform[]>(savedPlatforms)
   const [drafts, setDrafts] = useState<GuestDraft[]>(saved?.drafts ?? [])
   const [role, setRole] = useState<Role | null>(null)
   const [asked, setAsked] = useState<Platform[]>([])
@@ -50,6 +52,7 @@ export function GuestPage() {
   function generate() {
     if (empty || !platforms.length || writing) return
     const run = ++request.current
+    savePlatforms(platforms) // a new account starts with the apps they tried (7 Dec 2026)
     setAsked(platforms)
     write.mutate(
       { topic: topic.trim(), platforms },
@@ -67,6 +70,7 @@ export function GuestPage() {
   function writeIdea(starter: 'quote' | 'fact') {
     if (!platforms.length || writing) return
     const run = ++request.current
+    savePlatforms(platforms)
     setAsked(platforms)
     write.mutate(
       { starter, platforms },
@@ -159,8 +163,7 @@ export function GuestPage() {
           </div>
         )}
         <p className="mt-3 text-sm text-muted">
-          No account needed. Nothing you write is saved on our server. Guest drafts use a general
-          style; create an account and import your posts to sound like you.
+          No account needed. Nothing you write is saved on our server.
         </p>
         {write.error &&
           (write.error instanceof ApiError && write.error.code === 'guest_limit' ? (
@@ -220,7 +223,9 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
   const [ask, setAsk] = useState('')
   const [question, setQuestion] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [approving, setApproving] = useState(false)
   const askId = useId()
+  const approveId = useId()
 
   function change(instruction: string) {
     if (!instruction.trim() || revise.isPending) return
@@ -252,6 +257,10 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
         <PlatformMark platform={draft.platform} className="size-5" />
         <span className="sr-only">{LABEL[draft.platform]}</span>
         <span className="text-xs font-semibold text-thread">AI draft</span>
+        {/* Says what a guest is judging (7 Dec 2026): not their voice yet. */}
+        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+          General style
+        </span>
         <span className="ml-auto">
           <LengthCounter
             text={draft.text}
@@ -309,10 +318,47 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
         >
           {copied ? 'Copied' : 'Copy text'}
         </button>
-        <Link to="/login" state={{ mode: 'signup' }} className={secondary}>
-          Save, approve and schedule: create an account
-        </Link>
+        {/* "You approve every post" taught where it happens (7 Dec 2026): a real Approve that
+            first says what approving does on this app, then asks for the account. */}
+        <button
+          type="button"
+          aria-expanded={approving}
+          aria-controls={approveId}
+          onClick={() => setApproving((v) => !v)}
+          className={primary}
+        >
+          Approve
+        </button>
       </div>
+      {approving && (
+        <div id={approveId} className="mt-3 rounded-panel border border-line p-4 text-sm">
+          <p>
+            <span className="font-semibold">When you approve:</span> {WHERE[draft.platform]}
+          </p>
+          <p className="mt-1 text-muted">
+            Nothing posts until you approve it, now or at a time you pick.
+          </p>
+          <Link
+            to="/login"
+            state={{ mode: 'signup' }}
+            className={cn(primary, 'mt-3 w-full sm:w-auto')}
+          >
+            Create a free account to approve
+          </Link>
+          <p className="mt-2 text-xs text-muted">This draft comes with you.</p>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">
+        Not your voice yet.{' '}
+        <Link
+          to="/login"
+          state={{ mode: 'signup' }}
+          className="text-thread underline underline-offset-4"
+        >
+          It sounds like you once you import your posts
+        </Link>
+        .
+      </p>
     </article>
   )
 }

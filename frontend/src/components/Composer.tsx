@@ -418,8 +418,9 @@ export function PlatformChips({
         const on = value.includes(p)
         return (
           <Tooltip key={p} content={LABEL[p]}>
-            {/* The logo is the name (DESIGN.md §5): full colour when on, faded grey when off,
-                and a dot under it so "on" never rests on colour alone (WCAG 1.4.1). */}
+            {/* The logo is the name (DESIGN.md §5): full colour when on; off, a softer grey logo
+                in a dashed ring, so it reads "tap to add", not "disabled" (7 Dec 2026). A dot
+                under a picked one, so "on" never rests on colour alone (WCAG 1.4.1). */}
             <button
               type="button"
               aria-pressed={on}
@@ -430,14 +431,14 @@ export function PlatformChips({
               className={cn(
                 'group relative grid size-9 place-items-center rounded-full transition-colors duration-(--duration) ease-(--ease)',
                 // A soft wash of the app's own colour when it's picked (owner, 6 Dec 2026).
-                on ? PICKED[p] : 'hover:bg-sunken',
+                on ? PICKED[p] : 'border border-dashed border-edge/50 hover:bg-sunken',
               )}
             >
               <PlatformMark
                 platform={p}
                 className={cn(
                   'size-5 transition-[opacity,filter] duration-(--duration) ease-(--ease)',
-                  on ? 'opacity-100' : 'opacity-40 grayscale group-hover:opacity-80',
+                  on ? 'opacity-100' : 'opacity-60 grayscale group-hover:opacity-90',
                 )}
               />
               <span
