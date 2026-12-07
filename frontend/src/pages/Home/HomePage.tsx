@@ -1,12 +1,12 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { BuiltBy } from '../../components/BuiltBy'
 import { Link } from 'react-router'
 import { Wordmark } from '../../components/Logo'
 import { PlatformMark } from '../../components/PlatformMark'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { cn } from '../../lib/utils'
-import { AppReplay } from './AppReplay'
 import { FAQ, NEVER, STEPS, TRY, WHERE } from './homeContent'
+import { ThreadHero } from './ThreadHero'
 
 const big =
   'inline-flex min-h-12 items-center justify-center rounded-full px-6 text-md font-semibold transition-opacity duration-(--duration) ease-(--ease) hover:opacity-90'
@@ -27,43 +27,14 @@ function WaysIn() {
   )
 }
 
-/**
- * Phones only (7 Dec 2026): the replay's three beats in one row right under the buttons, since
- * the window's approve moment is far below the fold there. Decorative: the paragraph above says
- * the same in words.
- */
-function PhoneBeats() {
-  const beat =
-    'home-in flex flex-col items-center gap-2 rounded-panel border border-line bg-surface px-2 py-3 text-center'
-  return (
-    <div aria-hidden="true" className="mt-8 grid grid-cols-3 gap-2 text-xs md:hidden">
-      <div className={beat} style={{ '--at': '0.2s' } as CSSProperties}>
-        <span className="rounded-full rounded-br-sm bg-bubble px-2.5 py-1">One line</span>
-        <span className="text-muted">about your day</span>
-      </div>
-      <div className={beat} style={{ '--at': '0.5s' } as CSSProperties}>
-        <span className="flex h-6 items-center gap-1.5">
-          {PLATFORMS.map((p) => (
-            <PlatformMark key={p} platform={p} className="size-4" />
-          ))}
-        </span>
-        <span className="text-muted">a draft for each</span>
-      </div>
-      <div className={beat} style={{ '--at': '0.8s' } as CSSProperties}>
-        <span className="home-approve rounded-full bg-thread px-2.5 py-1 font-semibold text-paper">
-          Approved
-        </span>
-        <span className="text-muted">only by you</span>
-      </div>
-    </div>
-  )
-}
-
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={`${id}-title`} id={id} className="scroll-mt-20 border-t border-line">
       <div className="mx-auto max-w-wide px-5 py-20 md:px-8 md:py-24">
-        <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-tight md:text-[2.25rem]">
+        <h2
+          id={`${id}-title`}
+          className="font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] md:text-[2.75rem]"
+        >
           {title}
         </h2>
         {children}
@@ -74,16 +45,18 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 /**
  * The homepage for logged-out visitors (FR-50, DESIGN.md §4.6): led by the motto, "Drafts in
- * your voice. You approve every post." The app itself replays a check-in in the hero; then how
- * it works, where posts go, what Voxlace never does, questions and the two ways in. Trying it
- * as a guest lives at /try (FR-47).
+ * your voice. You approve every post." On warm paper (the paper world, DESIGN.md §5), the hero's
+ * thread runs from a check-in to three drafts and the approved one; then how it works, where
+ * posts go, what Voxlace never does, questions and the two ways in. Trying it as a guest lives
+ * at /try (FR-47).
  *
- * `still` renders the finished replay with no motion: the build's prerendered HTML (Google's
+ * `still` renders the finished hero with no motion: the build's prerendered HTML (Google's
  * branding check reads it), which React then replaces with the moving version.
  */
 export function HomePage({ still = false }: { still?: boolean }) {
   return (
     <div
+      data-world="paper"
       className={cn('min-h-screen bg-paper text-ink', !still && 'home-live')}
       // index.html clears this prerendered copy for logged-in visitors and other pages.
       data-prerendered={still ? 'home' : undefined}
@@ -116,32 +89,47 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </header>
 
       <main>
-        {/* The hero is the app's own dark theme: the window in it looks like the real thing. */}
-        <section data-theme="dark" className="bg-paper text-ink">
-          <div className="mx-auto max-w-wide px-5 pt-12 md:px-8 md:pt-14">
-            <h1 className="max-w-4xl text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.035em]">
-              <span className="block text-balance">Drafts in your voice.</span>
-              <span className="block text-balance text-muted">You approve every post.</span>
-            </h1>
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
-              <p className="max-w-[34rem] text-lg leading-relaxed text-pretty text-muted">
+        <section>
+          <div className="mx-auto grid max-w-wide items-center gap-12 px-5 pt-12 pb-16 md:px-8 md:pt-16 lg:grid-cols-[1fr_1.08fr] lg:pb-20">
+            <div>
+              <h1 className="font-display text-[clamp(2.6rem,4.4vw,3.5rem)] leading-[1.02] font-medium tracking-[-0.02em]">
+                <span className="block text-balance">Drafts in your voice.</span>
+                <span className="block text-balance text-muted">You approve every post.</span>
+              </h1>
+              <p className="mt-5 max-w-[30rem] text-lg leading-relaxed text-pretty text-muted">
                 Voxlace learns how you write from your own posts. Tell it what you did today in one
                 line, and it drafts that day’s post for X, LinkedIn and Telegram.
               </p>
-              <WaysIn />
+              <div className="mt-8">
+                <WaysIn />
+              </div>
+              <p className="mt-4 text-sm text-muted">
+                No account needed to try. Nothing posts until you approve it.
+              </p>
             </div>
-            <PhoneBeats />
-            <div className="mt-10 md:mt-12">
-              <AppReplay />
-            </div>
+            <ThreadHero />
           </div>
         </section>
 
         <Section id="how" title="How it works">
-          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+          {/* The hero's thread again: it joins the three steps and ends filled at the approval. */}
+          <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 bottom-1.5 left-1.5 w-px bg-thread md:top-1.5 md:right-1/3 md:bottom-auto md:h-px md:w-auto"
+            />
             {STEPS.map((s, i) => (
-              <li key={s.title} className="border-t-2 border-ink pt-5">
-                <span className="text-sm font-semibold text-thread">Step {i + 1}</span>
+              <li key={s.title} className="relative pl-9 md:pl-0">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute top-0 left-0 block size-3.5 rounded-full border-[1.5px] border-thread md:relative',
+                    i === STEPS.length - 1 ? 'bg-thread' : 'bg-paper',
+                  )}
+                />
+                <span className="text-sm font-semibold text-thread md:mt-5 md:block">
+                  Step {i + 1}
+                </span>
                 <h3 className="mt-2 text-lg font-semibold">{s.title}</h3>
                 <p className="mt-2 max-w-xs text-muted">{s.body}</p>
               </li>
@@ -170,10 +158,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
           <ul className="mt-10 grid gap-x-8 sm:grid-cols-2">
             {NEVER.map((n) => (
               <li key={n} className="flex gap-4 border-b border-line py-5 text-lg md:text-xl">
-                <span
-                  aria-hidden="true"
-                  className="mt-1 size-2.5 flex-none rounded-full bg-signal"
-                />
+                <span aria-hidden="true" className="mt-3.5 h-px w-4 flex-none bg-ink" />
                 {n}
               </li>
             ))}
@@ -209,9 +194,17 @@ export function HomePage({ still = false }: { still?: boolean }) {
           </p>
         </Section>
 
-        <section data-theme="dark" className="bg-paper text-ink">
+        <section aria-labelledby="start-title" className="border-t border-line bg-sidebar">
           <div className="mx-auto max-w-wide px-5 py-20 md:px-8 md:py-28">
-            <h2 className="max-w-3xl text-[clamp(2rem,4.5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.03em]">
+            {/* The thread's last stretch, ending in the filled dot of an approved post. */}
+            <span aria-hidden="true" className="flex items-center">
+              <span className="h-px w-16 bg-thread" />
+              <span className="size-2.5 rounded-full bg-thread" />
+            </span>
+            <h2
+              id="start-title"
+              className="mt-8 max-w-3xl font-display text-[clamp(2.2rem,4.6vw,3.5rem)] leading-[1.05] font-medium tracking-[-0.02em]"
+            >
               What did you do today?
             </h2>
             <p className="mt-4 max-w-xl text-lg text-muted">

@@ -7,10 +7,12 @@ import { AppShell } from './components/AppShell'
 import { AuthGate } from './components/AuthGate'
 import { AppError, RouteError } from './components/Splash'
 // Self-hosted fonts (no third-party requests from user pages). Inter for all text, JetBrains
-// Mono for code, Noto Sans Ethiopic so Amharic renders (Inter has no Ethiopic letters).
+// Mono for code, Noto Sans Ethiopic so Amharic renders (Inter has no Ethiopic letters),
+// Newsreader for the public pages' headlines only.
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/newsreader/500.css'
 import '@fontsource/noto-sans-ethiopic/400.css'
 import '@fontsource/noto-sans-ethiopic/600.css'
 import './index.css'

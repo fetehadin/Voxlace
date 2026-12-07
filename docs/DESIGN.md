@@ -208,33 +208,33 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 
 ### 4.6 Homepage (logged out)
 
-**Redesigned 29 Nov 2026 by the product owner (after three prototypes; the product tour won, with the bento's two-column FAQ).** A logged-out visitor at `/` gets a minimal product tour led by the motto. It answers, in order: what Voxlace does, how, where posts go, what it never does, questions. There is no writing box here: every call to action is **Try it free** (the guest box at `/try`) or **Create an account** (sign-up).
+**Redesigned 29 Nov 2026 by the product owner (after three prototypes; the product tour won, with the bento's two-column FAQ). Restyled 7 Dec 2026 as direction A, "the thread" (owner's pick of two mock-ups, run through the Unslop, Impeccable and Taste checks):** warm paper and ink, a serif for headlines, and one teal thread as the signature. A logged-out visitor at `/` gets a minimal product tour led by the motto. It answers, in order: what Voxlace does, how, where posts go, what it never does, questions. There is no writing box here: every call to action is **Try it free** (the guest box at `/try`) or **Create an account** (sign-up).
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │ voxlace   How it works  Questions          Log in [Try it free]│ sticky, paper, hairline
-├──────────────────── dark (the app's own dark theme) ─────────┤
-│ Drafts in your voice.                                          │ the motto, 2 lines,
-│ You approve every post.            (line 2 in --ink-2)         │ clamp 2.6–5rem, 600
-│ Voxlace learns how you write…      [Try it free] [Create an…]  │
-│ ┌ app window: sidebar │ check-in bubble ───────────────────┐   │ the one moving moment
-│ │                     │ [X draft] [LinkedIn] [Telegram]    │   │ (§10)
-│ │                     │ X: (Approved for Tue 09:00)        │   │
-├─┴─────────────────────┴────────────────────────────────────┴───┤
-│ How it works     Step 1 · Step 2 · Step 3 (a real sequence)    │ 2px ink rule over each
-│ Where your posts go   one row per platform: logo, name, what   │ hairline rows
-│ Voxlace never   four promises, an amber dot each, 2 columns    │
+├──────────────────── the paper world (§5) ────────────────────┤
+│ Drafts in your voice.          (check-in bubble)•             │ the motto in Newsreader
+│ You approve every post.            ╰──╮                       │ 500, line 2 in --ink-2
+│ Voxlace learns how you write…  [X draft]╰─╮                   │
+│ [Try it free] [Create an account]      ╭─[LinkedIn draft]    │ the thread: one teal
+│ No account needed to try. …  [Telegram draft]                │ line, check-in → drafts
+│                              (Approved for Tue 09:00)        │ → the approved pill
+├──────────────────────────────────────────────────────────────┤
+│ How it works   ○───────────○───────────●  Step 1 · 2 · 3      │ the thread again; the
+│ Where your posts go   one row per platform: logo, name, what   │ last dot is filled
+│ Voxlace never   four promises, a short ink dash each, 2 cols   │
 │ Questions   12, two columns of <details>, then a contact line  │
-├──────────────────── dark ────────────────────────────────────┤
-│ What did you do today?   [Try it free] [Create an account]     │
+├──────────────────── --sidebar band ──────────────────────────┤
+│ ──● What did you do today?   [Try it free] [Create an account] │
 ├──────────────────────────────────────────────────────────────┤
 │ footer: wordmark, the motto, Privacy, Terms, Contact           │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **The fold (7 Dec 2026):** at 1280×800 the replay's approve moment ("Approved for Tue 09:00") shows without scrolling. On phones, where the window sits below the fold, a row of three small beats goes under the buttons: *One line* · the three logos · *Approved*.
-- **One bold thing:** the app window in the hero. Everything else is quiet: Inter 400 and 600 only, the app's tokens, left-aligned, hairline dividers, no gradients, glows or card grids. The two dark bands are the app's own dark theme (`data-theme="dark"`), so the window looks like the real app in both themes.
-- **The window replays once** (§10): the check-in types in, the three drafts write themselves paragraph by paragraph, then the X draft is approved for a time (a `--thread` pill). It is decorative (`aria-hidden`); its `<figcaption>` says what it shows. The drafts are written for the page, never a user's posts.
+- **The fold:** at 1280×800 the whole thread, ending at "Approved for Tue 09:00", shows without scrolling. Below 1024px the cards stack under the buttons and the thread runs straight down their left edge.
+- **One bold thing:** the thread (`pages/Home/ThreadHero.tsx`). Everything else is quiet: Newsreader 500 for the h1 and h2s only, Inter 400 and 600 for the rest, left-aligned, hairline dividers, no gradients, glows or card grids. The thread is the only teal on the page besides the step labels: it appears in the hero, joins the three steps and opens the last band.
+- **The thread draws itself once** (§10): the check-in types in, the line draws from it, the three drafts appear along it, then the Telegram draft is approved for a time (a `--thread` pill). It is decorative (`aria-hidden`); its `<figcaption>` says what it shows. The drafts are written for the page, never a user's posts.
 - **Honest by rule:** every sentence must match what the app does today, and changes in the same PR as the behaviour (`pages/Home/homeContent.ts`). No testimonials until there's real beta feedback; Amharic is named only once FR-56's test is done.
 - **Prerendered:** the build writes the still, finished scene into `dist/index.html` (Google's branding check and search engines read it without JavaScript); `index.html` clears it for logged-in visitors and other pages.
 - The header is sticky; `scroll-padding-top` keeps a focused control clear of it (WCAG 2.4.11).
@@ -300,16 +300,19 @@ Tabs: **About you** (role, experience, discipline, your time zone, language), **
 | `--danger` on `--paper` / `--bubble` | 6.6 / 5.9 | 6.4 / 5.2 |
 | `--edge` on `--paper` / `--composer` (input outlines) | 3.5 / 3.5 | 5.2 / 4.9 |
 
+**The paper world (7 Dec 2026, direction A "the thread").** The public pages set `data-world="paper"` on their outer element, and the tokens above take warm values inside it. The app's own pages keep the neutrals. Light / dark: `--paper` `#F7F3EC` / `#181613`, `--surface` `#FFFDF9` / `#211E1A`, `--sunken` and `--bubble` `#ECE5D8` / `#2C2823`, `--sidebar` `#F1EBE1` / `#1D1A17` (the closing band), `--line` `#E8E1D5` / `#34302A`, `--edge` `#8A8173` / `#8F877B`, `--ink` `#1C1A17` / `#EFE9DF`, `--ink-2` `#5D564B` / `#B0A796`, `--primary` `#1C1A17` / `#F3EDE3`, `--on-primary` `#F7F3EC` / `#1C1A17`, `--thread` as in the app. Cards there use `shadow-card` (a warm, faint two-layer shadow). Measured: `--ink-2` on `--paper` 6.6:1 light, 7.6:1 dark; `--thread` on `--paper` 5.7:1 light, 8.8:1 dark (also the approved pill's text on teal); `--edge` on `--paper` 3.5:1 light, 5.1:1 dark. The thread itself is the signature: one 1.5px teal line from a check-in to an approved post, never decoration elsewhere.
+
 ### Type
 
 | Role | Typeface | Fallback for Amharic (FR-24) | Notes |
 |---|---|---|---|
 | Everything: interface and the user's writing | **Inter** 400/600 (chosen 20 Nov 2026) | **Noto Sans Ethiopic** | One family, like ChatGPT. Sentence case. |
+| Headlines on the public pages only (the paper world: h1 and h2) | **Newsreader** 500 (7 Dec 2026) | Noto Sans Ethiopic | `font-display`. Never body text, never inside the app |
 | Code, keys, repo names | **JetBrains Mono** 400 | — | `font-mono`, and every `code` / `pre` / `kbd` by default |
 | Platform previews | The platform's own system stack (+ Noto Sans Ethiopic) | same | So the preview looks like the real post |
 | Numbers in counters | Inter with `tabular-nums` | — | Digits don't jump while typing |
 
-Inter has no Ethiopic letters, so the browser takes each Amharic character from Noto Sans Ethiopic, named right after it. All three fonts are OFL-licensed and **self-hosted** through `@fontsource` packages, so user pages make no third-party font requests.
+Inter has no Ethiopic letters, so the browser takes each Amharic character from Noto Sans Ethiopic, named right after it. All four fonts are OFL-licensed and **self-hosted** through `@fontsource` packages, so user pages make no third-party font requests.
 
 | Token | Size | Use |
 |---|---|---|
@@ -440,7 +443,7 @@ Also:
 - Breakpoints: below 768px the sidebar becomes a bottom bar and the editor becomes one column with an Edit / Preview switch.
 - **Every browser, every phone (owner, 6 Dec 2026):** the same look in the last two versions of Chrome, Safari, Firefox, Samsung Internet and Edge. The page is never wider than the screen: `main` clips sideways overflow (`overflow-x: clip`, so sticky bars still work) and every row that scrolls sideways carries the `scroll-row` class, which positions it (absolute screen-reader text inside can't widen the page), hides its scrollbar and fades the edge that has more (`useScrollFade`). On touch screens typing boxes are at least 16px, so iPhones don't zoom in on tap. Text follows the phone's own text-size setting (rem units, no fixed root size). Writing boxes grow with their text: `field-sizing: content` where the browser has it, a small script (`lib/autoGrow.ts`) in Firefox.
 - **Motion only in response to the user,** and one signature moment: the draft text streaming in. No fade-ins on every section, no hover animation on every card.
-- **One exception (29 Nov 2026):** the homepage's app window replays that same moment once on load (§4.6). Never with reduced motion, never on any other page.
+- **One exception (29 Nov 2026; the thread since 7 Dec 2026):** the homepage's thread draws itself from a check-in to the approved draft once on load (§4.6). Never with reduced motion, never in the prerendered copy, never on any other page.
 
 ---
 
