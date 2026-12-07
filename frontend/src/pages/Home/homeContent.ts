@@ -21,7 +21,7 @@ export const REPLAY = {
     ],
     telegram: [
       'Quick update 👋',
-      'The "logged out after a minute" bug is gone. You now stay signed in.',
+      'The “logged out after a minute” bug is gone. You now stay signed in.',
       'Thanks for the reports!',
     ],
   },

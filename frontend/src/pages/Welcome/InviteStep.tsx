@@ -8,50 +8,54 @@ export function InviteStep({ email }: { email: string }) {
   const [code, setCode] = useState('')
   const redeem = useRedeemInvite()
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Enter your invite code</h1>
-      <p className="mt-2 text-muted">
-        Voxlace is invite-only for now. Your code came with your invitation.
-      </p>
-      <form
-        className="mt-8 flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (code.trim()) redeem.mutate(code)
-        }}
-      >
-        <label htmlFor="invite" className="text-sm font-semibold">
-          Invite code
-        </label>
-        <input
-          id="invite"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          autoComplete="one-time-code"
-          placeholder="VX-XXXXXX-XXXXXX"
-          className="min-h-10 rounded-control border border-edge bg-surface px-3 uppercase"
-        />
-        {redeem.isError && <ErrorNote>{redeem.error.message}</ErrorNote>}
-        <button
-          type="submit"
-          disabled={!code.trim() || redeem.isPending}
-          className="min-h-10 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-sunken disabled:text-muted"
+    <div data-world="paper" className="min-h-dvh bg-paper text-ink">
+      <main className="mx-auto max-w-md px-4 py-16">
+        <h1 className="font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance">
+          Enter your invite code
+        </h1>
+        <p className="mt-2 text-muted">
+          Voxlace is invite-only for now. Your code came with your invitation.
+        </p>
+        <form
+          className="mt-8 flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (code.trim()) redeem.mutate(code)
+          }}
         >
-          {redeem.isPending ? 'Checking…' : 'Join Voxlace'}
-        </button>
-      </form>
-      <p className="mt-6 text-sm text-muted">
-        Logged in as {email}.{' '}
-        {supabase && (
+          <label htmlFor="invite" className="text-sm font-semibold">
+            Invite code
+          </label>
+          <input
+            id="invite"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="one-time-code"
+            placeholder="VX-XXXXXX-XXXXXX"
+            className="min-h-10 rounded-control border border-edge bg-surface px-3 uppercase"
+          />
+          {redeem.isError && <ErrorNote>{redeem.error.message}</ErrorNote>}
           <button
-            type="button"
-            onClick={() => supabase?.auth.signOut()}
-            className="underline underline-offset-4"
+            type="submit"
+            disabled={!code.trim() || redeem.isPending}
+            className="min-h-10 rounded-full bg-primary px-4 text-sm font-semibold text-on-primary disabled:bg-sunken disabled:text-muted"
           >
-            Log out
+            {redeem.isPending ? 'Checking…' : 'Join Voxlace'}
           </button>
-        )}
-      </p>
-    </main>
+        </form>
+        <p className="mt-6 text-sm text-muted">
+          Logged in as {email}.{' '}
+          {supabase && (
+            <button
+              type="button"
+              onClick={() => supabase?.auth.signOut()}
+              className="underline underline-offset-4"
+            >
+              Log out
+            </button>
+          )}
+        </p>
+      </main>
+    </div>
   )
 }

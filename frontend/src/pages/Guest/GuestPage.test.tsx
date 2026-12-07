@@ -108,6 +108,9 @@ test('/try is just the box: a heading, Log in and Create an account, no homepage
   expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/login')
   expect(screen.getByRole('link', { name: 'Voxlace home' })).toHaveAttribute('href', '/')
   expect(screen.queryByRole('heading', { name: 'Questions' })).not.toBeInTheDocument()
+  // No Privacy · Terms line at its foot (owner, 7 Dec 2026): only the credit.
+  expect(screen.queryByRole('link', { name: 'Privacy' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Terms' })).not.toBeInTheDocument()
 })
 
 test('a role changes the starters and the example; a starter fills the box (FR-50)', async () => {
