@@ -540,6 +540,14 @@ function Status({
  * (FR-36), "Post to Telegram now" sends it to the channel on this click (rule 4); otherwise
  * the hand-off copies the text and opens the platform (FR-12).
  */
+/** After approving with a time: what happens at that time, per platform (rule 4: you post). */
+const NEXT = {
+  x: 'At that time you get a reminder here. One tap opens X with your post ready; you press Post.',
+  linkedin:
+    'At that time you get a reminder here. One tap copies it and opens LinkedIn; you paste and post.',
+  telegram: 'At that time you get a reminder here. One tap copies it for your Telegram channel.',
+} as const
+
 function Approved({
   quick,
   draft,
@@ -579,12 +587,19 @@ function Approved({
             {formatShort(draft.scheduled_for, zone)} passed. Post now or pick another time.
           </p>
         ) : (
-          <p>
-            <span className="font-semibold">
-              {viaBot ? `Posts to ${hand.botChannel}` : 'Planned for'}
-            </span>{' '}
-            {formatWhen(draft.scheduled_for, zone)}
-          </p>
+          <>
+            <p>
+              <span className="font-semibold">
+                {viaBot ? `Posts to ${hand.botChannel}` : 'Planned for'}
+              </span>{' '}
+              {formatWhen(draft.scheduled_for, zone)}
+            </p>
+            {/* What happens next, in words (critique F2, 7 Dec 2026): a tooltip isn't enough
+                on a phone or for a screen reader. */}
+            <p className="mt-1 text-muted">
+              {viaBot ? 'The bot posts it then. Nothing else to do.' : NEXT[draft.platform]}
+            </p>
+          </>
         ))
       )}
       {picked?.warning && <p className="mt-1 text-signal">{picked.warning}</p>}
