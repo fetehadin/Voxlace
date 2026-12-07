@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { authMessage, supabase } from '../../lib/auth'
 import { AuthShell, authField, authPrimary, textLink } from './AuthShell'
 import { GoogleButton, googleEnabled } from './GoogleButton'
+import { TRY } from '../Home/homeContent'
 
 type Mode = 'login' | 'signup' | 'forgot'
 
@@ -240,7 +241,7 @@ export function LoginPage() {
       {!forgot && (
         <p className="mt-2 text-center text-sm text-muted">
           Just looking?{' '}
-          <Link to="/" className={textLink}>
+          <Link to={TRY} className={textLink}>
             Try it without an account
           </Link>
         </p>

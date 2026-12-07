@@ -14,7 +14,7 @@ import { ApiError } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
 import { Icon } from '../../components/Icon'
 import { starterLabel, startersFor } from '../../lib/starters'
-import { chip, chipOn, primary } from '../../lib/ui'
+import { chip, primary } from '../../lib/ui'
 import { Wordmark } from '../../components/Logo'
 import { ghost } from '../../lib/ui'
 import { exampleFor, ROLES, type Role } from './roles'
@@ -102,25 +102,12 @@ export function GuestPage() {
       </header>
       <main className="mx-auto max-w-column px-4 pt-10 pb-6 md:px-6 md:pt-16">
         <h1 className="text-2xl font-semibold tracking-tight text-balance">Try Voxlace</h1>
-        <p className="mt-2 text-muted">
-          Say what you did today and get a draft for X, LinkedIn and Telegram. No account needed.
+        <p className="mt-2 text-pretty text-muted">
+          Say what you did today and get a draft for X, LinkedIn and Telegram.
         </p>
 
-        <div role="group" aria-label="I am a" className="mt-6 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted">I'm a</span>
-          {ROLES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              aria-pressed={role === r.id}
-              onClick={() => setRole(role === r.id ? null : r.id)}
-              className={cn(chip, role === r.id && chipOn)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
+        {/* The box leads (7 Dec 2026): people rush, so what they came to do comes first. The
+            role chips and the one-tap ideas fold into quiet lines under it. */}
         <label htmlFor={boxId} className="mt-6 mb-2 block font-semibold">
           What did you do today?
         </label>
@@ -140,29 +127,55 @@ export function GuestPage() {
           menu="below"
         />
         {empty && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {startersFor(role ?? undefined).map((s) => (
-              <button key={s} type="button" onClick={() => pickStarter(s)} className={chip}>
-                {starterLabel(s)}
-              </button>
-            ))}
+          <>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {startersFor(role ?? undefined).map((s) => (
+                <button key={s} type="button" onClick={() => pickStarter(s)} className={chip}>
+                  {starterLabel(s)}
+                </button>
+              ))}
+            </div>
+            <div
+              role="group"
+              aria-label="I am a"
+              className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm"
+            >
+              <span className="mr-1 text-muted">Ideas for a</span>
+              {ROLES.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  aria-pressed={role === r.id}
+                  onClick={() => setRole(role === r.id ? null : r.id)}
+                  className={cn(
+                    'min-h-8 rounded-full px-2.5 text-muted hover:bg-sunken hover:text-ink',
+                    role === r.id && 'bg-sunken font-semibold text-ink',
+                  )}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
             {/* FR-61: guests get a life quote or a general fact, written in one tap. */}
-            {(['quote', 'fact'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                disabled={writing || !platforms.length}
-                onClick={() => writeIdea(s)}
-                className={chip}
-              >
-                <Icon name="sparkle" className="size-4 text-thread" />
-                {s === 'quote' ? 'Quote' : 'Fact'}
-                <span className="sr-only">: write an idea post</span>
-              </button>
-            ))}
-          </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
+              <span className="mr-1 text-muted">Nothing today? One tap:</span>
+              {(['quote', 'fact'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={writing || !platforms.length}
+                  onClick={() => writeIdea(s)}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-ink hover:bg-sunken disabled:opacity-40"
+                >
+                  <Icon name="sparkle" className="size-4 text-thread" />
+                  {s === 'quote' ? 'Quote' : 'Fact'}
+                  <span className="sr-only">: write an idea post</span>
+                </button>
+              ))}
+            </div>
+          </>
         )}
-        <p className="mt-3 text-sm text-muted">
+        <p className="mt-3 text-sm text-pretty text-muted">
           No account needed. Nothing you write is saved on our server.
         </p>
         {write.error &&

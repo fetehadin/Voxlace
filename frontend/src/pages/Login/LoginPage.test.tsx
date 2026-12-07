@@ -150,3 +150,11 @@ test('Google sits under the main button, after an "or" line', async () => {
   const signup = screen.getByRole('button', { name: 'Sign up with Google' })
   expect(create.compareDocumentPosition(signup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
+
+test('"Try it without an account" opens the guest box at /try, not the homepage', () => {
+  renderLogin()
+  expect(screen.getByRole('link', { name: 'Try it without an account' })).toHaveAttribute(
+    'href',
+    '/try',
+  )
+})
