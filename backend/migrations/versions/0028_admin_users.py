@@ -170,7 +170,7 @@ BEGIN
   DELETE FROM public.users WHERE id = p_user;
 END $$"""
 
-# The bot doesn't post for a suspended account (same as 0019 plus the users join).
+# The bot doesn't post for a suspended account (0023's function plus the users join).
 TELEGRAM_DUE = (
     "CREATE OR REPLACE FUNCTION telegram_drafts_due(max_late interval) "
     "RETURNS TABLE(user_id uuid, draft_id uuid) "
@@ -181,10 +181,10 @@ TELEGRAM_DUE = (
     "AND (u.suspended_until IS NULL OR u.suspended_until <= now()) "
     "WHERE d.platform = 'telegram' AND d.status = 'approved' "
     "AND d.bot_failed_at IS NULL AND d.scheduled_for <= now() "
-    "AND d.scheduled_for > now() - max_late "
+    "AND d.scheduled_for > now() - max_late AND d.attachments = '[]'::jsonb "
     "ORDER BY d.scheduled_for $$"
 )
-TELEGRAM_DUE_0019 = TELEGRAM_DUE.replace(
+TELEGRAM_DUE_0023 = TELEGRAM_DUE.replace(
     "JOIN public.users u ON u.id = d.user_id "
     "AND (u.suspended_until IS NULL OR u.suspended_until <= now()) ",
     "",
@@ -216,7 +216,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(TELEGRAM_DUE_0019)
+    op.execute(TELEGRAM_DUE_0023)
     for name, _, _ in reversed(FUNCTIONS):
         op.execute(f"DROP FUNCTION IF EXISTS {name}")
     op.execute("DROP TRIGGER IF EXISTS users_guard_suspension ON users")
