@@ -79,6 +79,8 @@ There's no separate editor page any more: a draft is edited in its thread. `/dra
 
 ### First run: from sign-up to first draft in under 5 minutes
 
+**Sign-up and log-in pages (7 Dec 2026, product owner):** email and password first with the main button (**Create account** / **Log in**), then an "or" line and Google's own button under it, the usual place right after the main action. Google draws that button (GIS, FR-27), so only its preset styles exist; we use its white **outline** style with the plain coloured G in both themes (the dark style puts the G in a white circle on grey). On sign-up the terms line sits under both, since it covers both.
+
 Activation is a success metric (SRS §9), so onboarding asks only what the first draft needs. Everything else can wait. *(21 Nov 2026: the flow below is now "write first, optional questions after the draft"; see §4.5.)*
 
 ```mermaid

@@ -3,11 +3,6 @@ import { ErrorNote } from '../../components/ErrorNote'
 import { authMessage, supabase } from '../../lib/auth'
 import { googleClientId, loadGoogle, makeNonce } from '../../lib/google'
 
-function isDark() {
-  const chosen = document.documentElement.dataset.theme
-  return chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-}
-
 /**
  * Google's own "Continue with Google" button (FR-27, see lib/google.ts). Google draws it in an
  * iframe, so its look follows Google's brand rules, not our tokens. A Google login for an email
@@ -62,7 +57,9 @@ export function GoogleButton({ signup, onSignedIn }: { signup: boolean; onSigned
           el.replaceChildren()
           google.renderButton(el, {
             type: 'standard',
-            theme: isDark() ? 'filled_black' : 'outline',
+            // Google's white button with the plain coloured G, in light and dark alike (owner,
+            // 7 Dec 2026): the dark one puts the G in a white circle on grey.
+            theme: 'outline',
             size: 'large',
             shape: 'pill',
             text: signup ? 'signup_with' : 'continue_with',
