@@ -7,6 +7,7 @@ import { PlatformMark } from '../../components/PlatformMark'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
+import { loadGuest } from '../../lib/guest'
 import { markWelcomed } from '../../lib/welcome'
 import { REPLAY, WHERE } from '../Home/homeContent'
 
@@ -43,6 +44,8 @@ export function HowItWorks() {
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
   const last = step === STEPS.length - 1
+  // Drafts written on /try move into the account right after this (AuthGate).
+  const [fromGuest] = useState(() => Boolean(loadGuest()?.drafts.length))
   const card = STEPS[step]
 
   // Move focus to the new card's title, so a screen reader reads it (not on first load).
@@ -95,11 +98,14 @@ export function HowItWorks() {
           {last ? (
             <>
               <button type="button" className={primary} onClick={() => finish('/')}>
-                Write my first post
+                {fromGuest ? 'Open my drafts' : 'Write my first post'}
               </button>
-              <button type="button" className={secondary} onClick={() => finish('/import')}>
-                Import my posts first
-              </button>
+              {/* A guest's drafts open next, wherever the app goes; so no second road for them. */}
+              {!fromGuest && (
+                <button type="button" className={secondary} onClick={() => finish('/import')}>
+                  Import my posts first
+                </button>
+              )}
             </>
           ) : (
             <button type="button" className={primary} onClick={() => setStep(step + 1)}>
