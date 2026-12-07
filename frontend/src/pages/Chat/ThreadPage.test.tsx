@@ -256,6 +256,10 @@ test('nothing is handed off before approval; approve asks for one date and time 
   await userEvent.click(within(open).getByRole('button', { name: 'Approve for this time' }))
   await vi.waitFor(() => expect(sent('POST /drafts/d1/schedule')).toHaveLength(1))
   expect(sent('POST /drafts/d1/schedule')[0]).toMatchObject({ at: expect.stringMatching(/Z$/) })
+  // What happens at that time is said in words, not only in a tooltip (critique F2).
+  expect(
+    await within(open).findByText(/One tap opens X with your post ready; you press Post/),
+  ).toBeInTheDocument()
   const tab = vi.spyOn(window, 'open').mockReturnValue(null)
   await userEvent.click(await within(open).findByRole('button', { name: 'Send now' }))
   expect(tab).toHaveBeenCalledOnce()

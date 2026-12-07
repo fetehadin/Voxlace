@@ -27,18 +27,23 @@ export const REPLAY = {
   },
 } as const
 
+/**
+ * How it works, in one order everywhere: the homepage's three steps and the three cards of How
+ * Voxlace works (critique F4, 7 Dec 2026). Writing comes first, as in the app: importing your
+ * posts is what makes the drafts yours, not what you must do before the first one.
+ */
 export const STEPS = [
   {
-    title: 'Teach it your voice',
-    body: 'Upload the posts you already wrote. X, LinkedIn and Telegram each let you download them.',
+    title: 'Say what you did today',
+    body: 'Write one line about your day. Voxlace drafts a post for X, LinkedIn and Telegram, each in its own format.',
   },
   {
-    title: 'Say what you did',
-    body: 'One line about your day is enough. No blank page, no prompt to write.',
+    title: 'It learns your voice',
+    body: 'Upload the posts you already wrote: each app lets you download them. The file is read once and deleted. Until then, drafts use a general style.',
   },
   {
-    title: 'Approve, then post',
-    body: 'Ask for changes in plain words and pick a time. Nothing goes out until you approve it.',
+    title: 'You approve every post',
+    body: 'Ask for changes in plain words, then approve it now or for a time. Nothing goes out until you do.',
   },
 ] as const
 

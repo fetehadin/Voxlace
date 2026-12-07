@@ -71,3 +71,14 @@ test('a guest bringing drafts gets one way on: Open my drafts', async () => {
   expect(screen.getByRole('button', { name: 'Open my drafts' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Import my posts first' })).not.toBeInTheDocument()
 })
+
+test('arrow keys move between cards and Esc skips', async () => {
+  renderIntro()
+  await screen.findByText('1 of 3')
+  await userEvent.keyboard('{ArrowRight}')
+  expect(screen.getByText('2 of 3')).toBeInTheDocument()
+  await userEvent.keyboard('{ArrowLeft}')
+  expect(screen.getByText('1 of 3')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(await screen.findByText('The new chat')).toBeInTheDocument()
+})

@@ -9,28 +9,14 @@ import { primary, secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { loadGuest } from '../../lib/guest'
 import { markWelcomed } from '../../lib/welcome'
-import { REPLAY, WHERE } from '../Home/homeContent'
+import { REPLAY, STEPS, WHERE } from '../Home/homeContent'
 
 /** Delay for one part of a card's picture, read by the homepage's `home-in` animation. */
 const at = (seconds: number) => ({ '--at': `${seconds}s` }) as CSSProperties
 
-const STEPS = [
-  {
-    title: 'Say what you did today',
-    body: 'Write one line about your day. Voxlace drafts a post for X, LinkedIn and Telegram, each in its own format.',
-    picture: <OneLine />,
-  },
-  {
-    title: 'It learns your voice',
-    body: 'Upload the export of your posts. The file is read once and deleted. Until then, drafts use a general style.',
-    picture: <YourVoice />,
-  },
-  {
-    title: 'You approve every post',
-    body: 'Ask for changes in plain words, then approve it now or for a time. Nothing goes out until you do.',
-    picture: <YouApprove />,
-  },
-]
+// The homepage's three steps, each with its picture: one wording for both (critique F4).
+const PICTURES = [<OneLine key="one" />, <YourVoice key="voice" />, <YouApprove key="approve" />]
+const CARDS = STEPS.map((s, i) => ({ ...s, picture: PICTURES[i] }))
 
 /**
  * How Voxlace works (DESIGN.md §4.5, FR-50, 7 Dec 2026): three cards, shown once to a new
@@ -43,10 +29,10 @@ export function HowItWorks() {
   const id = useMe().data?.id
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
-  const last = step === STEPS.length - 1
+  const last = step === CARDS.length - 1
   // Drafts written on /try move into the account right after this (AuthGate).
   const [fromGuest] = useState(() => Boolean(loadGuest()?.drafts.length))
-  const card = STEPS[step]
+  const card = CARDS[step]
 
   // Move focus to the new card's title, so a screen reader reads it (not on first load).
   const moved = useRef(false)
@@ -59,6 +45,20 @@ export function HowItWorks() {
     if (id) markWelcomed(id)
     navigate(to, { replace: true })
   }
+
+  // → and ← move between cards, Esc skips (critique F19).
+  const keys = useRef({ step, finish })
+  keys.current = { step, finish }
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const now = keys.current.step
+      if (e.key === 'ArrowRight' && now < CARDS.length - 1) setStep(now + 1)
+      else if (e.key === 'ArrowLeft' && now > 0) setStep(now - 1)
+      else if (e.key === 'Escape') keys.current.finish('/')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[560px] flex-col px-4 py-6">
@@ -83,7 +83,7 @@ export function HowItWorks() {
         </div>
 
         <p className="mt-8 text-sm text-muted">
-          {step + 1} of {STEPS.length}
+          {step + 1} of {CARDS.length}
         </p>
         <h1
           ref={heading}
@@ -121,14 +121,6 @@ export function HowItWorks() {
               Back
             </button>
           )}
-          <span className="ml-auto flex gap-1.5" aria-hidden="true">
-            {STEPS.map((s, i) => (
-              <span
-                key={s.title}
-                className={cn('size-1.5 rounded-full', i === step ? 'bg-ink' : 'bg-edge')}
-              />
-            ))}
-          </span>
         </div>
       </div>
 
@@ -143,7 +135,14 @@ export function HowItWorks() {
   )
 }
 
-/** Card 1: the homepage's check-in, then the first line of each app's draft. */
+/** How each app's draft opens: a short Telegram greeting needs its next line to say anything. */
+const OPENING = {
+  x: REPLAY.drafts.x[0],
+  linkedin: REPLAY.drafts.linkedin[0],
+  telegram: `${REPLAY.drafts.telegram[0]} ${REPLAY.drafts.telegram[1]}`,
+}
+
+/** Card 1: the homepage's check-in, then how each app's draft opens. */
 function OneLine() {
   return (
     <div className="text-sm">
@@ -154,11 +153,12 @@ function OneLine() {
         {PLATFORMS.map((p, i) => (
           <div
             key={p}
-            className="home-in flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2.5"
+            className="home-in flex items-start gap-3 rounded-control border border-line bg-surface px-3 py-2.5"
             style={at(1.4 + i * 0.2)}
           >
-            <PlatformMark platform={p} className="size-4 flex-none" />
-            <span className="truncate">{REPLAY.drafts[p][0]}</span>
+            <PlatformMark platform={p} className="mt-0.5 size-4 flex-none" />
+            {/* Each app's opening in whole sentences, never cut with "…" (critique F16). */}
+            <span className="text-pretty">{OPENING[p]}</span>
           </div>
         ))}
       </div>
@@ -216,11 +216,14 @@ function MiniDraft({
 function YouApprove() {
   return (
     <div className="text-sm">
-      <div className="flex items-center gap-3 rounded-control border border-line bg-surface px-3 py-2.5">
-        <PlatformMark platform="x" className="size-4 flex-none" />
-        <span className="truncate">{REPLAY.drafts.x[2]}</span>
+      <div className="rounded-control border border-line bg-surface px-3 py-2.5">
+        <div className="flex items-start gap-3">
+          <PlatformMark platform="x" className="mt-0.5 size-4 flex-none" />
+          <span className="whitespace-pre-line">{REPLAY.drafts.x.join('\n')}</span>
+        </div>
+        {/* Its own line under the whole draft, so the post reads in full (critique F16). */}
         <span
-          className="home-approve ml-auto flex-none rounded-full bg-thread px-3 py-1 text-xs font-semibold text-paper"
+          className="home-approve mt-2.5 inline-block rounded-full bg-thread px-3 py-1 text-xs font-semibold text-paper"
           style={at(0.5)}
         >
           Approved for Tue 09:00
