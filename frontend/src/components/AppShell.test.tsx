@@ -104,14 +104,16 @@ test('the theme icon in the header switches light ⇄ dark (no mixed theme in v3
   expect(seen).toEqual(['dark', 'light', 'dark'])
 })
 
-test('the collapse button sits at the bottom of the sidebar, keeps labels and is remembered', async () => {
+test('the fold button sits outside the floating sidebar, keeps labels and is remembered', async () => {
   const { unmount } = renderShell()
-  const button = within(sidebar()).getByRole('button', { name: 'Collapse sidebar' })
-  await userEvent.click(button)
+  // Outside the card, at the top of the page (owner, 10 Dec 2026).
+  expect(within(sidebar()).queryByRole('button', { name: 'Collapse sidebar' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
   expect(within(sidebar()).getByRole('link', { name: 'New chat' })).toBeInTheDocument()
+  expect(within(sidebar()).getByRole('link', { name: 'Chats' })).toBeInTheDocument()
   unmount()
   renderShell()
-  expect(within(sidebar()).getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute(
+  expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute(
     'aria-expanded',
     'false',
   )
@@ -144,15 +146,18 @@ test('New chat is an action, so it never shows as the current page', async () =>
   expect(link.className).not.toMatch(/bg-sunken font-semibold/)
 })
 
-test('Chats opens to the recent chats and folds away, remembered', async () => {
+test('Chats is its own section with the recent chats and a refresh button', async () => {
   renderShell()
   const side = within(sidebar())
-  const toggle = side.getByRole('button', { name: 'Chats' })
-  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(side.getByRole('heading', { name: 'Chats' })).toBeInTheDocument()
   expect(await side.findByRole('link', { name: 'Finished the importer' })).toBeInTheDocument()
-  await userEvent.click(toggle)
-  expect(side.queryByRole('link', { name: 'Finished the importer' })).not.toBeInTheDocument()
-  expect(localStorage.getItem('voxlace-chats-open')).toBe('0')
+  expect(side.getByRole('button', { name: 'Refresh chats' })).toBeInTheDocument()
+})
+
+test('Search in the sidebar opens Go to anything', async () => {
+  renderShell()
+  await userEvent.click(within(sidebar()).getByRole('button', { name: 'Search' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
 })
 
 test('the sidebar edge resizes it with the keyboard, within its limits, remembered', () => {

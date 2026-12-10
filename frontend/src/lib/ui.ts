@@ -26,7 +26,7 @@ export const iconButtonSm =
 
 /** A sidebar row (nav items and chats): full width, icon then label. */
 export const navItem =
-  'flex min-h-9 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-sm text-ink transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken'
+  'flex min-h-10 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-sm text-ink transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken'
 
 /** The current page's row: a tint and semibold text, so it never rests on colour alone. */
 export const navItemOn = 'bg-sunken font-semibold hover:bg-sunken'
