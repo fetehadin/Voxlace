@@ -296,6 +296,7 @@ test('a chat with no drafts says what appears there and offers one action', asyn
 })
 
 test('the check-in that opens a chat can be edited there (FR-6)', async () => {
+  thread = makeThread([])
   routeApi({
     'GET /threads/:id': () => thread,
     'GET /me': () => ({ id: 'u1', email: 'fete@example.com' }),
@@ -313,6 +314,38 @@ test('the check-in that opens a chat can be edited there (FR-6)', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
   expect(sent('PATCH /checkins/c1')).toEqual([{ text: 'Finished the importer and its tests' }])
   expect(await screen.findByText('Finished the importer and its tests')).toBeInTheDocument()
+})
+
+test('editing the check-in of a chat with drafts writes new ones for its platforms (FR-6, FR-8)', async () => {
+  thread = makeThread([
+    row({ id: 'd1', platform: 'x' }),
+    row({ id: 'd2', platform: 'telegram' }),
+    row({ id: 'd3', platform: 'linkedin', status: 'discarded' }),
+  ])
+  routeApi({
+    ...base(),
+    'PATCH /checkins/:id': (b) => {
+      thread = { ...thread, checkin_text: (b as { text: string }).text }
+      return { id: 'c1', ...(b as object) }
+    },
+  })
+  renderThread()
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit check-in' }))
+  // Unchanged text just closes the box: nothing is written again.
+  await userEvent.click(screen.getByRole('button', { name: 'Save and write new drafts' }))
+  expect(sent('PATCH /checkins/c1')).toEqual([])
+  expect(sent('POST /threads/t1/generate')).toEqual([])
+
+  await userEvent.click(screen.getByRole('button', { name: 'Edit check-in' }))
+  const box = screen.getByLabelText('Check-in text')
+  await userEvent.clear(box)
+  await userEvent.type(box, 'Finished the importer and its tests')
+  await userEvent.click(screen.getByRole('button', { name: 'Save and write new drafts' }))
+  expect(sent('PATCH /checkins/c1')).toEqual([{ text: 'Finished the importer and its tests' }])
+  // A discarded draft's platform is not written again.
+  await vi.waitFor(() =>
+    expect(sent('POST /threads/t1/generate')).toEqual([{ platforms: ['x', 'telegram'] }]),
+  )
 })
 
 test('with the bot connected, an approved Telegram draft is posted on one click (FR-36)', async () => {
