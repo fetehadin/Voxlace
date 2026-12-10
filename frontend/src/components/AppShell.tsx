@@ -165,7 +165,9 @@ export function AppShell() {
             </div>
           </div>
 
-          <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+          {/* Workspace and Chats scroll together, so an open Drafts pushes the chats down instead
+              of squeezing them (owner, 10 Dec 2026, like ScholarXIV). */}
+          <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
             <div className={cn('flex-none pt-5', collapsed ? 'px-2' : 'px-2.5')}>
               {!collapsed && (
                 <h2 className="px-2.5 pb-1.5 text-xs font-semibold text-muted">Workspace</h2>
@@ -450,14 +452,14 @@ function Resizer({
 
 /**
  * Your chats as their own section under the workspace (owner, 10 Dec 2026, after ScholarXIV):
- * a "Chats" heading with a refresh button, then the recent chats, scrolling on their own so
- * the workspace never moves. All chats and Archived are at its end.
+ * a "Chats" heading with a refresh button, then the recent chats. It scrolls with the
+ * workspace above it, as one list. All chats and Archived are at its end.
  */
 function ChatsSection() {
   const list = useThreads()
   return (
-    <div className="mt-5 flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-none items-center justify-between pr-3 pl-5">
+    <div className="mt-5">
+      <div className="flex items-center justify-between pr-3 pl-5">
         <h2 className="text-xs font-semibold text-muted">Chats</h2>
         <Tooltip content="Refresh chats">
           <button
@@ -470,7 +472,7 @@ function ChatsSection() {
           </button>
         </Tooltip>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-1 pb-2">
+      <div className="px-2.5 pt-1">
         <ChatList id="chats-recent" bare />
       </div>
     </div>
