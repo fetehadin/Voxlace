@@ -20,6 +20,7 @@ import { ghost } from '../../lib/ui'
 import { exampleFor, ROLES, type Role } from './roles'
 import { WHERE } from '../Home/homeContent'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
+import { useScrollFade } from '../../lib/useScrollFade'
 
 const QUICK = ['Shorter', 'Punchier', 'End with a question']
 
@@ -39,14 +40,25 @@ export function GuestPage() {
   const [role, setRole] = useState<Role | null>(null)
   const [asked, setAsked] = useState<Platform[]>([])
   const request = useRef(0)
+  // What's in the box now: a draft that lands later is saved beside it, not the old text.
+  const typed = useRef(topic)
   const write = useGuestWrite()
   const boxId = useId()
+  const startersFade = useScrollFade<HTMLDivElement>()
+  const rolesFade = useScrollFade<HTMLDivElement>()
   const empty = !topic.trim()
   const writing = write.isPending
 
-  function keep(next: GuestDraft[], text = topic) {
+  function keep(next: GuestDraft[]) {
     setDrafts(next)
-    saveGuest({ topic: text.trim(), drafts: next })
+    saveGuest({ topic: typed.current, drafts: next })
+  }
+
+  /** The box is saved as you type, so text you delete stays deleted after a refresh. */
+  function type(text: string) {
+    setTopic(text)
+    typed.current = text
+    saveGuest({ topic: text, drafts })
   }
 
   function generate() {
@@ -74,12 +86,12 @@ export function GuestPage() {
     setAsked(platforms)
     write.mutate(
       { starter, platforms },
-      { onSuccess: (r) => run === request.current && keep(r.drafts, '') },
+      { onSuccess: (r) => run === request.current && keep(r.drafts) },
     )
   }
 
   function pickStarter(s: string) {
-    setTopic(s)
+    type(s)
     document.getElementById(boxId)?.focus()
   }
 
@@ -116,7 +128,7 @@ export function GuestPage() {
         <Composer
           id={boxId}
           value={topic}
-          onChange={setTopic}
+          onChange={type}
           onSubmit={generate}
           canSubmit={!empty && platforms.length > 0}
           busy={writing}
@@ -128,21 +140,33 @@ export function GuestPage() {
           rows={2}
           menu="below"
         />
+        {/* Phones (beta feedback, 10 Dec 2026): the starters and the roles are one row each
+            that you swipe sideways, like the idea buttons on New chat, instead of three
+            wrapped lines of chips under the box. Wider screens still wrap. */}
         {empty && (
           <>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div
+              ref={startersFade}
+              className="scroll-row -mx-4 mt-3 flex gap-2 px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+            >
               {startersFor(role ?? undefined).map((s) => (
-                <button key={s} type="button" onClick={() => pickStarter(s)} className={chip}>
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => pickStarter(s)}
+                  className={cn(chip, 'flex-none')}
+                >
                   {starterLabel(s)}
                 </button>
               ))}
             </div>
             <div
+              ref={rolesFade}
               role="group"
               aria-label="I am a"
-              className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm"
+              className="scroll-row -mx-4 mt-3 flex items-center gap-1 px-4 text-sm md:mx-0 md:flex-wrap md:px-0"
             >
-              <span className="mr-1 text-muted">Ideas for a</span>
+              <span className="mr-1 flex-none text-muted">Ideas for a</span>
               {ROLES.map((r) => (
                 <button
                   key={r.id}
@@ -150,7 +174,7 @@ export function GuestPage() {
                   aria-pressed={role === r.id}
                   onClick={() => setRole(role === r.id ? null : r.id)}
                   className={cn(
-                    'min-h-8 rounded-full px-2.5 text-muted hover:bg-sunken hover:text-ink',
+                    'min-h-8 flex-none rounded-full px-2.5 text-muted hover:bg-sunken hover:text-ink',
                     role === r.id && 'bg-sunken font-semibold text-ink',
                   )}
                 >
