@@ -107,6 +107,22 @@ export function AppShell() {
     </Tooltip>
   )
 
+  // Top corner closes, the theme sits at the bottom: the same places as the phone's ☰ menu
+  // (beta feedback, 10 Dec 2026).
+  const collapseButton = (
+    <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        className={iconButtonSm}
+      >
+        <Icon name={collapsed ? 'expand' : 'collapse'} />
+      </button>
+    </Tooltip>
+  )
+
   return (
     <div
       className="min-h-screen md:grid"
@@ -146,7 +162,7 @@ export function AppShell() {
             <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
               {count > 0 && <Bell notifications={notifications} />}
               {goButton}
-              {themeButton}
+              {collapseButton}
             </div>
           </div>
 
@@ -206,17 +222,7 @@ export function AppShell() {
                 </span>
               </NavLink>
             </Tip>
-            <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-              <button
-                type="button"
-                onClick={toggleCollapsed}
-                aria-expanded={!collapsed}
-                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className={iconButtonSm}
-              >
-                <Icon name={collapsed ? 'expand' : 'collapse'} />
-              </button>
-            </Tooltip>
+            {themeButton}
           </div>
         </div>
       </aside>
@@ -311,7 +317,10 @@ function NavItem({
   )
 }
 
-/** Drafts opens to X · LinkedIn · Telegram (DESIGN.md §2). Remembered per browser. */
+/**
+ * Drafts opens to X, LinkedIn and Telegram, one row each with its logo and name, listed like
+ * the chats (DESIGN.md §2; beta feedback, 10 Dec 2026). Open or shut is remembered per browser.
+ */
 function DraftsGroup({ collapsed }: { collapsed: boolean }) {
   const onDrafts = useLocation().pathname.startsWith('/drafts')
   const [open, setOpen] = useState(() => remembered(DRAFTS_OPEN_KEY, true))
@@ -344,27 +353,17 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
         <Icon name={open ? 'chevron-down' : 'chevron-right'} className="ml-auto size-4" />
       </button>
       {open && (
-        <ul
-          id="drafts-platforms"
-          className="mt-0.5 mb-1 ml-[19px] flex gap-1 border-l border-line pl-2"
-        >
+        <ul id="drafts-platforms" className="mt-0.5 mb-1 flex flex-col gap-0.5 pl-[30px]">
           {PLATFORMS.map((p) => (
             <li key={p}>
-              <Tooltip content={LABEL[p]}>
-                <NavLink
-                  to={`/drafts/${p}`}
-                  className={({ isActive }) =>
-                    cn(
-                      'grid size-9 place-items-center rounded-control transition-colors duration-(--duration) ease-(--ease)',
-                      isActive ? 'bg-sunken' : 'hover:bg-sunken',
-                    )
-                  }
-                >
-                  {/* The logo is the name (product owner, 27 Nov 2026); screen readers hear it. */}
-                  <PlatformMark platform={p} className="size-5" />
-                  <span className="sr-only">{LABEL[p]} drafts</span>
-                </NavLink>
-              </Tooltip>
+              <NavLink
+                to={`/drafts/${p}`}
+                aria-label={`${LABEL[p]} drafts`}
+                className={({ isActive }) => cn(navItem, isActive && navItemOn)}
+              >
+                <PlatformMark platform={p} className="size-[18px] flex-none" />
+                <span className="truncate">{LABEL[p]}</span>
+              </NavLink>
             </li>
           ))}
         </ul>
