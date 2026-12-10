@@ -29,10 +29,9 @@ const THEME_ICON: Record<Theme, IconName> = { light: 'moon', dark: 'sun' }
 const NEXT: Record<Theme, Theme> = { light: 'dark', dark: 'light' }
 const COLLAPSED_KEY = 'voxlace-sidebar-collapsed'
 const DRAFTS_OPEN_KEY = 'voxlace-drafts-open'
-const CHATS_OPEN_KEY = 'voxlace-chats-open'
 const WIDTH_KEY = 'voxlace-sidebar-width'
 /** The sidebar's width range when you drag its edge; dragging past MIN collapses it. */
-export const SIDEBAR = { min: 208, max: 420, initial: 260, rail: 64, collapseBelow: 160 }
+export const SIDEBAR = { min: 208, max: 420, initial: 260, rail: 72, collapseBelow: 160 }
 const TZ_SENT_KEY = 'voxlace-timezone-sent'
 
 /**
@@ -107,8 +106,7 @@ export function AppShell() {
     </Tooltip>
   )
 
-  // Top corner closes, the theme sits at the bottom: the same places as the phone's ☰ menu
-  // (beta feedback, 10 Dec 2026).
+  // Outside the card, at the top of the page (owner, 10 Dec 2026, after ScholarXIV).
   const collapseButton = (
     <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
       <button
@@ -118,7 +116,7 @@ export function AppShell() {
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         className={iconButtonSm}
       >
-        <Icon name={collapsed ? 'expand' : 'collapse'} />
+        <Icon name="panel" />
       </button>
     </Tooltip>
   )
@@ -136,9 +134,11 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      {/* Flush with the page's edge, square corners (owner, 30 Nov 2026); drag its right edge
-          to make it wider or narrower. */}
-      <aside className="sticky top-0 hidden h-screen border-r border-line bg-sidebar md:block">
+      {/* A floating card inset from the page's edges (owner, 10 Dec 2026, after ScholarXIV):
+          the wordmark and the theme on top, the workspace, your chats scrolling on their own,
+          and you at the foot. The button that folds it sits outside it, at the top of the
+          page. Drag its right edge to make it wider or narrower. */}
+      <aside className="sticky top-0 hidden h-screen py-2 pl-2 md:block">
         {!collapsed && (
           <Resizer
             width={width}
@@ -149,61 +149,58 @@ export function AppShell() {
             }}
           />
         )}
-        <div className="flex h-full flex-col overflow-hidden">
+        <div className="flex h-full flex-col overflow-hidden rounded-panel border border-line bg-sidebar shadow-card">
           <div
             className={cn(
-              'flex items-center border-b border-line px-3 py-3',
-              collapsed ? 'flex-col gap-2' : 'justify-between pl-4',
+              'flex flex-none items-center pt-4 pb-1',
+              collapsed ? 'flex-col gap-3 px-2' : 'justify-between pr-3 pl-5',
             )}
           >
             <span className="text-ink">
-              {collapsed ? <LogoMark className="size-6" /> : <Wordmark className="h-6 w-auto" />}
+              {collapsed ? <LogoMark className="size-7" /> : <Wordmark className="h-6 w-auto" />}
             </span>
-            <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
+            <div className={cn('flex items-center gap-0.5', collapsed && 'flex-col')}>
               {count > 0 && <Bell notifications={notifications} />}
-              {goButton}
-              {collapseButton}
+              {!collapsed && themeButton}
             </div>
           </div>
 
-          {/* Workspace on top, fixed, so the places never move; the chat history fills the
-              rest and scrolls on its own (DESIGN.md §2, 30 Nov 2026). */}
-          <nav
-            aria-label="Main"
-            className={cn(
-              'flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-3',
-              collapsed && 'items-center',
-            )}
-          >
-            {!collapsed && (
-              <h2 className="px-2.5 pb-1 text-xs font-semibold text-muted">Workspace</h2>
-            )}
-            <ul className={cn('flex flex-none flex-col gap-0.5', collapsed && 'items-center')}>
-              <li>
-                <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
-              </li>
-              <li>
-                <ChatsGroup collapsed={collapsed} />
-              </li>
-              <li>
-                <DraftsGroup collapsed={collapsed} />
-              </li>
-              <li>
-                <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
-              </li>
-            </ul>
+          <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+            <div className={cn('flex-none pt-5', collapsed ? 'px-2' : 'px-2.5')}>
+              {!collapsed && (
+                <h2 className="px-2.5 pb-1.5 text-xs font-semibold text-muted">Workspace</h2>
+              )}
+              <ul className={cn('flex flex-col gap-0.5', collapsed && 'items-center')}>
+                <li>
+                  <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
+                </li>
+                <li>
+                  <SearchItem collapsed={collapsed} onOpen={() => setGoOpen(true)} />
+                </li>
+                {collapsed && (
+                  <li>
+                    <NavItem to="/chats" icon="chat" label="Chats" collapsed />
+                  </li>
+                )}
+                <li>
+                  <DraftsGroup collapsed={collapsed} />
+                </li>
+                <li>
+                  <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
+                </li>
+              </ul>
+            </div>
+            {!collapsed && <ChatsSection />}
           </nav>
 
-          <div
-            className={cn('flex gap-1 p-2', collapsed ? 'flex-col items-center' : 'items-center')}
-          >
+          <div className={cn('flex-none p-2', collapsed && 'flex justify-center')}>
             <Tip content="Profile" show={collapsed}>
               <NavLink
                 to="/profile"
                 className={({ isActive }) =>
                   cn(
-                    'flex min-w-0 flex-1 items-center gap-3 rounded-full p-1.5 transition-colors duration-(--duration) ease-(--ease)',
-                    collapsed ? 'justify-center' : 'bg-bubble pr-3',
+                    'flex min-w-0 items-center gap-3 rounded-control p-1.5 transition-colors duration-(--duration) ease-(--ease)',
+                    collapsed ? 'justify-center' : 'w-full pr-3',
                     isActive ? 'bg-sunken' : 'hover:bg-sunken',
                   )
                 }
@@ -222,7 +219,6 @@ export function AppShell() {
                 </span>
               </NavLink>
             </Tip>
-            {themeButton}
           </div>
         </div>
       </aside>
@@ -250,7 +246,7 @@ export function AppShell() {
         className="relative min-w-0 overflow-x-clip bg-paper pb-16 outline-none md:pb-0"
       >
         <TopBarProvider>
-          <TopBar path={behind?.pathname} />
+          <TopBar path={behind?.pathname} lead={collapseButton} />
           {/* Profile floats over the page you were on (DESIGN §4.7), like Claude's Settings. */}
           {behind && <PageBehind location={behind} />}
           <BehindProfile.Provider value={behind ? behind.pathname + behind.search : '/'}>
@@ -453,69 +449,63 @@ function Resizer({
 }
 
 /**
- * Chats opens to your recent chats (owner, 30 Nov 2026): a chat you just started shows up at
- * once. The row refreshes the list on hover; All chats and Archived are at its end.
+ * Your chats as their own section under the workspace (owner, 10 Dec 2026, after ScholarXIV):
+ * a "Chats" heading with a refresh button, then the recent chats, scrolling on their own so
+ * the workspace never moves. All chats and Archived are at its end.
  */
-function ChatsGroup({ collapsed }: { collapsed: boolean }) {
-  const path = useLocation().pathname
-  const onChats = path === '/chats' || path.startsWith('/chat/')
-  const [open, setOpen] = useState(() => remembered(CHATS_OPEN_KEY, true))
+function ChatsSection() {
   const list = useThreads()
-  if (collapsed)
-    return (
-      <Tooltip content="Chats" side="right">
-        <NavLink
-          to="/chats"
-          className={cn(navItem, 'size-10 justify-center px-0', onChats && navItemOn)}
-        >
-          <Icon name="chat" className="size-[18px] flex-none" />
-          <span className="sr-only">Chats</span>
-        </NavLink>
-      </Tooltip>
-    )
   return (
-    <div className="flex-none">
-      <div className="group/chats relative">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="chats-recent"
-          onClick={() => {
-            remember(CHATS_OPEN_KEY, !open)
-            setOpen(!open)
-          }}
-          className={cn(navItem, 'pr-16', path === '/chats' && navItemOn)}
-        >
-          <Icon name="chat" className="size-[18px] flex-none" />
-          Chats
-          <Icon
-            name={open ? 'chevron-down' : 'chevron-right'}
-            className="absolute right-2.5 size-4"
-          />
-        </button>
+    <div className="mt-5 flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-none items-center justify-between pr-3 pl-5">
+        <h2 className="text-xs font-semibold text-muted">Chats</h2>
         <Tooltip content="Refresh chats">
           <button
             type="button"
             aria-label="Refresh chats"
             onClick={() => void list.refetch()}
-            className={cn(
-              iconButtonSm,
-              'absolute top-0.5 right-8 size-8 opacity-0 group-hover/chats:opacity-100 focus-visible:opacity-100',
-              list.isFetching && 'animate-spin',
-            )}
+            className={cn(iconButtonSm, 'size-7', list.isFetching && 'animate-spin')}
           >
             <Icon name="refresh" className="size-4" />
           </button>
         </Tooltip>
       </div>
-      {open && <ChatList id="chats-recent" />}
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pt-1 pb-2">
+        <ChatList id="chats-recent" bare />
+      </div>
     </div>
+  )
+}
+
+/** Search opens Go to anything (⌘K), as a row like the places around it. */
+function SearchItem({ collapsed, onOpen }: { collapsed: boolean; onOpen: () => void }) {
+  return (
+    <Tip content="Search" show={collapsed}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-keyshortcuts="Control+K Meta+K"
+        className={cn('group/search', navItem, collapsed && 'size-10 justify-center px-0')}
+      >
+        <Icon name="search" className="size-[18px] flex-none" />
+        <span className={collapsed ? 'sr-only' : 'truncate'}>Search</span>
+        {!collapsed && (
+          <span
+            aria-hidden="true"
+            className="ml-auto flex gap-0.5 opacity-0 transition-opacity duration-(--duration) group-hover/search:opacity-100 group-focus-visible/search:opacity-100"
+          >
+            <Kbd>{MOD}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        )}
+      </button>
+    </Tip>
   )
 }
 
 /**
  * The phone's ☰ (DESIGN.md §2, owner, 6 Dec 2026): phones have no sidebar, so this slides in
- * from the left with New chat, your five latest chats, All chats and the theme.
+ * from the left with New chat, your five latest chats and All chats; the theme sits beside ✕.
  * It closes when you go somewhere.
  */
 function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () => void }) {
@@ -556,9 +546,14 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
         </NavLink>
         <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
         <ChatList bare />
-        <button type="button" onClick={onSwitchTheme} className={cn(navItem, 'mt-auto')}>
-          <Icon name={THEME_ICON[theme]} className="size-[18px] flex-none" />
-          {theme === 'light' ? 'Dark mode' : 'Light mode'}
+        {/* Beside ✕ at the top, where the desktop sidebar has it (owner, 10 Dec 2026). */}
+        <button
+          type="button"
+          onClick={onSwitchTheme}
+          aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+          className={cn(iconButtonSm, 'absolute top-3 right-13 size-9 text-ink')}
+        >
+          <Icon name={THEME_ICON[theme]} className="size-[18px]" />
         </button>
       </SheetContent>
     </Sheet>
