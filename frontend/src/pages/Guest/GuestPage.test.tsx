@@ -178,3 +178,17 @@ test('a guest gets a life quote in one tap (FR-61)', async () => {
   expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
   expect(calls[0].body).toEqual({ starter: 'quote', platforms: ['x', 'linkedin', 'telegram'] })
 })
+
+test('text deleted after writing stays deleted after a refresh (beta feedback)', async () => {
+  const first = renderGuest()
+  const box = screen.getByLabelText('What did you do today?')
+  await userEvent.type(box, 'Fixed sign-up')
+  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
+  await screen.findByRole('article', { name: 'X draft' })
+  await userEvent.clear(box)
+  first.unmount()
+  renderGuest()
+  expect(screen.getByLabelText('What did you do today?')).toHaveValue('')
+  // The drafts are still there.
+  expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
+})
