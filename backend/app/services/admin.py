@@ -295,3 +295,8 @@ def update_feedback(user_id: uuid.UUID, item: uuid.UUID, status: str, reply: str
         if isinstance(e.orig, NoDataFound):
             raise AppError("not_found", "That feedback doesn't exist any more.", 404) from e
         raise
+
+
+def ai(user_id: uuid.UUID, days: int) -> dict[str, Any]:
+    """FR-57: the AI's last `days` UTC days from `ai_calls` (migration 0030)."""
+    return _call(user_id, "SELECT admin_ai(:d)", {"d": days})[0][0]

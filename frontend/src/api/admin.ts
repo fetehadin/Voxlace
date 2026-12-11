@@ -207,3 +207,32 @@ export function useUpdateFeedback() {
     },
   })
 }
+
+/** GET /admin/ai: the AI's last days from `ai_calls`, numbers only (FR-57). */
+export type AdminAI = {
+  days: number
+  calls: number
+  failed: number
+  people: number
+  guest_calls: number
+  own_key_calls: number
+  daily: { day: string; calls: number; failed: number }[]
+  models: {
+    provider: string
+    model: string
+    calls: number
+    failed: number
+    median_ms: number | null
+    p95_ms: number | null
+    tokens_in: number
+    tokens_out: number
+  }[]
+  purposes: { purpose: string; calls: number; failed: number }[]
+  errors: { error: string; calls: number }[]
+}
+
+export const useAdminAI = (days: number) =>
+  useQuery({
+    queryKey: ['admin', 'ai', days],
+    queryFn: () => api<AdminAI>(`/admin/ai?days=${days}`),
+  })

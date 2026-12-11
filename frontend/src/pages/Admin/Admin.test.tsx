@@ -3,9 +3,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, vi } from 'vitest'
-import { adminAudit, adminFeedback, adminOverview } from '../../api/mocks/admin'
-import { routeApi, sent } from '../../test/fakeApi'
+import { adminAI, adminAudit, adminFeedback, adminOverview } from '../../api/mocks/admin'
+import { calls, routeApi, sent } from '../../test/fakeApi'
 import { AdminLayout } from './AdminLayout'
+import { AITab } from './AITab'
 import { AuditTab } from './AuditTab'
 import { FeedbackTab } from './FeedbackTab'
 import { OverviewTab } from './OverviewTab'
@@ -58,6 +59,7 @@ beforeEach(() => {
       admin_role: role,
     }),
     'GET /admin/overview': () => adminOverview,
+    'GET /admin/ai': () => adminAI(14),
     'GET /admin/audit': () => ({ entries: adminAudit, next_before: null }),
     'GET /admin/users': () => ({ users: [row], total: 1 }),
     'GET /admin/feedback/counts': () => ({ new: 2, open: 3 }),
@@ -97,6 +99,7 @@ const renderAt = (path: string) =>
             <Route path="system" element={<SystemTab />} />
             <Route path="users" element={<UsersTab />} />
             <Route path="feedback" element={<FeedbackTab />} />
+            <Route path="ai" element={<AITab />} />
             <Route path="users/:id" element={<UserPage />} />
           </Route>
         </Routes>
@@ -197,4 +200,23 @@ test('new feedback shows as a badge, a banner and an inbox where an admin replie
   expect(sent('PATCH /admin/feedback/f1')).toEqual([
     { status: 'resolved', reply: 'Fixed, thanks!' },
   ])
+})
+
+test("the AI tab shows calls per model and job, and the errors in the provider's words", async () => {
+  renderAt('/admin/ai')
+  const models = await screen.findByRole('region', { name: 'By model' })
+  expect(within(models).getByText('google:gemini-flash-latest')).toBeVisible()
+  expect(within(models).getByText('2.4 s')).toBeVisible()
+  const jobs = screen.getByRole('region', { name: 'By job' })
+  expect(within(jobs).getByText('Writing drafts')).toBeVisible()
+  expect(within(jobs).getByText('Chat titles')).toBeVisible()
+  expect(screen.getByText(/429 RESOURCE_EXHAUSTED/)).toBeVisible()
+  expect(
+    screen.getByRole('img', { name: /AI calls each day: .* in the last 14 days/ }),
+  ).toBeVisible()
+
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: '30 days' }))
+  await vi.waitFor(() => expect(calls()).toContain('GET /admin/ai?days=30'))
+  expect(screen.getByRole('link', { name: 'AI' })).toHaveAttribute('aria-current', 'page')
 })
