@@ -52,10 +52,10 @@ class Settings(BaseSettings):
     gemini_thinking_level: str = ""
     groq_api_key: str = ""
     # Contact form (POST /contact, 11 Dec 2026): emailed through Resend to the support inbox.
-    # Empty key turns it off (the page then copies the address). Until a domain is verified in
-    # Resend, onboarding@resend.dev can only send to the Resend account's own address.
+    # Empty key turns it off (the page then copies the address). The sender must be on
+    # voxlace.fetehadin.com, the domain verified in Resend: the key may only send from it.
     resend_api_key: str = ""
-    contact_from: str = "Voxlace <onboarding@resend.dev>"
+    contact_from: str = "Voxlace <contact@voxlace.fetehadin.com>"
     contact_to: str = "voxlacesupport@gmail.com"
     # FR-60 voice input, free tiers on the app's keys. Amharic: Gemini (Flash-Lite), Whisper the
     # backup; everything else the other way round. Up to 2 minutes, 30 a day per user.

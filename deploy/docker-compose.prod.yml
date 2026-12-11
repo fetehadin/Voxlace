@@ -61,7 +61,7 @@ services:
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       # Contact form (POST /contact): emailed through Resend; an empty key turns it off.
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      CONTACT_FROM: ${CONTACT_FROM:-Voxlace <onboarding@resend.dev>}
+      CONTACT_FROM: ${CONTACT_FROM:-Voxlace <contact@voxlace.fetehadin.com>}
       CONTACT_TO: ${CONTACT_TO:-voxlacesupport@gmail.com}
     expose:
       - "8000"
