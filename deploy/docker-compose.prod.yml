@@ -59,6 +59,10 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      # Contact form (POST /contact): emailed through Resend; an empty key turns it off.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_FROM: ${CONTACT_FROM:-Voxlace <onboarding@resend.dev>}
+      CONTACT_TO: ${CONTACT_TO:-voxlacesupport@gmail.com}
     expose:
       - "8000"
     depends_on:

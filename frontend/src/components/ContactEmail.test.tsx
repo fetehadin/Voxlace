@@ -1,24 +1,56 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
+import { ApiError } from '../api/client'
+import { routeApi, sent } from '../test/fakeApi'
 import { CONTACT_EMAIL, ContactEmail } from './ContactEmail'
 
-test('Contact copies the address and says so, instead of opening a mail app', async () => {
+vi.mock('../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/client')>()),
+  api: vi.fn(),
+}))
+
+const renderLink = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ContactEmail>Contact</ContactEmail>
+    </QueryClientProvider>,
+  )
+
+async function fill(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('link', { name: 'Contact' }))
+  await user.type(screen.getByLabelText('Your email'), 'sam@example.com')
+  await user.type(screen.getByLabelText('Message'), 'Hello')
+  await user.click(screen.getByRole('button', { name: 'Send message' }))
+}
+
+test('Contact opens a form that sends the message, no mail app (11 Dec 2026)', async () => {
   const user = userEvent.setup()
-  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
-  render(<ContactEmail>Contact</ContactEmail>)
-  const link = screen.getByRole('link', { name: 'Contact' })
+  routeApi({ 'POST /contact': () => ({ sent: true }) })
+  renderLink()
   // Without JavaScript it's still a plain mailto link.
-  expect(link).toHaveAttribute('href', `mailto:${CONTACT_EMAIL}`)
-  await user.click(link)
-  expect(write).toHaveBeenCalledWith(CONTACT_EMAIL)
-  expect(await screen.findByText(`Copied ${CONTACT_EMAIL}`)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute(
+    'href',
+    `mailto:${CONTACT_EMAIL}`,
+  )
+  await fill(user)
+  expect(sent('POST /contact')).toEqual([{ email: 'sam@example.com', message: 'Hello' }])
+  expect(await screen.findByText("Sent. We'll reply to sam@example.com.")).toBeInTheDocument()
 })
 
-test('if the browser will not copy, the address shows so it can be selected', async () => {
+test('when the form cannot send, it offers to copy the address and keeps the text', async () => {
   const user = userEvent.setup()
-  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
-  render(<ContactEmail>Contact</ContactEmail>)
-  await user.click(screen.getByRole('link', { name: 'Contact' }))
-  expect(await screen.findByText(CONTACT_EMAIL)).toBeInTheDocument()
+  routeApi({
+    'POST /contact': () => {
+      throw new ApiError(503, 'contact_unavailable', "Your message couldn't be sent.")
+    },
+  })
+  renderLink()
+  await fill(user)
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  await user.click(await screen.findByRole('button', { name: 'Copy our address instead' }))
+  expect(write).toHaveBeenCalledWith(CONTACT_EMAIL)
+  expect(await screen.findByText(`Copied ${CONTACT_EMAIL}`)).toBeInTheDocument()
+  expect(screen.getByLabelText('Message')).toHaveValue('Hello')
 })
