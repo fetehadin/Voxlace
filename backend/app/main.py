@@ -18,6 +18,7 @@ from app.api import (
     attachments,
     checkins,
     drafts,
+    feedback,
     github,
     guest,
     health,
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
         telegram,
         transcribe,
         admin,
+        feedback,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     app.include_router(github.webhooks, prefix=API_PREFIX)

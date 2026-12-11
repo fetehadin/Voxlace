@@ -12,11 +12,12 @@ Two dependencies:
 
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import lru_cache
 
 import jwt
 from fastapi import Header
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.config import get_settings
@@ -124,8 +125,18 @@ def admit_if_allowed(who: Identity) -> bool:
     return False
 
 
+def suspended_until(user_id: uuid.UUID) -> datetime | None:
+    """FR-57: when a super admin's suspension ends (9999-12-31 for "until lifted"), or
+    None when the account can be used."""
+    with user_session(user_id) as s:
+        until = s.scalar(select(User.suspended_until).where(User.id == user_id))
+    return until if until is not None and until > datetime.now(UTC) else None
+
+
 def current_user(authorization: str | None = Header(default=None)) -> uuid.UUID:
     who = identity(authorization)
     if not admit_if_allowed(who):
         raise AppError("invite_required", "Enter your invite code to start using Voxlace.", 403)
+    if suspended_until(who.user_id):
+        raise AppError("account_suspended", "Your account is suspended.", 403)
     return who.user_id

@@ -45,6 +45,10 @@ export function PrivacyPage() {
           on which days you opened Voxlace and how often, so we know how many people use it. The
           Voxlace team sees these as totals and counts only, never what you wrote.
         </li>
+        <li>
+          <b>Feedback you send:</b> your message, the page you sent it from and our reply, so we can
+          fix what you tell us about. Only the Voxlace team reads it.
+        </li>
       </ul>
       <p>
         <b>Your export file is read once and deleted.</b> We never keep the uploaded file, and we

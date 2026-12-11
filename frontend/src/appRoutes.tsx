@@ -1,8 +1,12 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { AdminLayout } from './pages/Admin/AdminLayout'
 import { AuditTab } from './pages/Admin/AuditTab'
+import { FeedbackTab } from './pages/Admin/FeedbackTab'
+import { AITab } from './pages/Admin/AITab'
 import { OverviewTab } from './pages/Admin/OverviewTab'
 import { SystemTab } from './pages/Admin/SystemTab'
+import { UserPage } from './pages/Admin/UserPage'
+import { UsersTab } from './pages/Admin/UsersTab'
 import { CalendarPage } from './pages/Calendar/CalendarPage'
 import { ChatsPage } from './pages/Chats/ChatsPage'
 import { CheckinsPage } from './pages/Checkins/CheckinsPage'
@@ -42,6 +46,10 @@ export const appPages: RouteObject[] = [
     element: <AdminLayout />,
     children: [
       { index: true, element: <OverviewTab /> },
+      { path: 'users', element: <UsersTab /> },
+      { path: 'users/:id', element: <UserPage /> },
+      { path: 'feedback', element: <FeedbackTab /> },
+      { path: 'ai', element: <AITab /> },
       { path: 'audit', element: <AuditTab /> },
       { path: 'system', element: <SystemTab /> },
     ],

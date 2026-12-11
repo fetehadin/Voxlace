@@ -148,7 +148,7 @@ Works for any valid token, admitted or not.
 { "id": "6f1c…", "email": "sam@example.com", "admitted": true, "privacy_accepted": false, "timezone": "UTC", "admin_role": null }
 ```
 
-`admin_role` is `"admin"`, `"super"` or `null` (FR-57): it shows the Admin page.
+`admin_role` is `"admin"`, `"super"` or `null` (FR-57): it shows the Admin page. `suspended_until` is set while a super admin has suspended the account (year 9999 = until lifted); the app then shows only "Your account is suspended".
 
 ### `POST /me/invite`
 
@@ -651,6 +651,16 @@ Optional: off until `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` and `TELEGRAM_
 | `POST /drafts/{id}/publish` | | `DraftDetail` with `status: "published"`: sends the text to the connected channel as plain text (with attachments: the files sent in the same request, posted with the text as the caption, FR-58), then marks it Posted (as `PATCH status: published` does, including learning from it). The draft row is locked while sending, so a second click can't post twice. Errors: `409 not_approved`, `409 already_published`, `409 over_limit`, `409 no_channel`, `409 cannot_post` (no "Post messages" right), `409 telegram_refused` (Telegram said no, e.g. the bot was removed; the draft stays approved), `409 attachment_missing` (a file wasn't sent or doesn't match: add it again on this device), `503 telegram_unavailable`, `400 not_telegram`, `404 telegram_off` |
 | `POST /webhooks/telegram` | a Telegram update | No login: checked with the `X-Telegram-Bot-Api-Secret-Token` header (constant-time; `401 bad_secret` without it). Always `200 {ok: true}` otherwise, so Telegram doesn't resend. Handles `message` (`/start <token>` pairs accounts; `/start`, `/connect`, `/help`) in private chats, and `my_chat_member` in channels (`administrator` → connect to whoever added the bot, matched by their Telegram id; `left`/`kicked` → disconnect). Register it once with `setWebhook`, `allowed_updates=["message","my_chat_member"]` |
 
+## Feedback (FR-64)
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `POST /feedback` → `201` | `{kind: "bug" \| "idea" \| "praise" \| "other", message, page?}` | `{id, kind, message, page, status: "new", reply: null, replied_at, reply_seen_at, created_at}`. `message` 3–4000 characters; `page` is the path it was sent from (starts with `/`). `429 too_much_feedback` after 10 in a day |
+| `GET /feedback` | | `{items: [...the same shape], unseen_replies}`: your last 50, newest first, with the team's replies |
+| `POST /feedback/seen` | | `204`. Marks the team's replies as read (the dot by Send feedback goes) |
+
+Users can only read and add their own; a sent message can't be changed by them (RLS). Admins answer it under `/admin/feedback`.
+
 ## Admin (FR-57, ADR 0006)
 
 Admins only. For anyone else every `/admin/*` route answers `404 not_found`, as if it didn't exist. The database checks the role again inside each admin function, so a missing check in the API still can't leak anything. Counts only: no route here returns anyone's posts, check-ins or prompts. Days are UTC days.
@@ -659,8 +669,18 @@ Admins only. For anyone else every `/admin/*` route answers `404 not_found`, as 
 |---|---|---|
 | `POST /me/visit` | | `204`. Any logged-in user: one more visit today in `usage_daily` (capped at 500 a day). The app calls it once per browser tab |
 | `GET /admin/overview` | | `{accounts, new_7d, active_today, active_7d, active_30d, visits_30d, returning_30d, retention_cohort, retention_d7, chats, checkins, drafts, drafts_by_platform: {x, linkedin, telegram}, posted, drafts_7d, posted_7d, ai_calls_today, ai_failed_today, bot_failed_7d, admins, daily: [{day, people, visits, signups}] × 30}`. `retention_cohort`: accounts made 8–37 days ago; `retention_d7`: those of them who used Voxlace 7–13 days after joining. `drafts` and the 7-day numbers leave out guest drafts |
-| `GET /admin/audit?before=&target=&limit=100` | | `{entries: [{id, admin_email, action, target_user, target_email, target_exists, details, created_at}], next_before}`, newest first; pass `next_before` as `before` for the next page (`null` at the end). Actions so far: `admin.grant` (`details.role`), `admin.revoke`. A line made on the server says `admin_email: "server command"` |
+| `GET /admin/audit?before=&target=&limit=100` | | `{entries: [{id, admin_email, action, target_user, target_email, target_exists, details, created_at}], next_before}`, newest first; pass `next_before` as `before` for the next page (`null` at the end). Actions: `admin.grant` (`details.role`), `admin.revoke`, `user.suspend` (`details.until`), `user.unsuspend`, `user.delete`, `feedback.reply`, `feedback.status`. A line made on the server says `admin_email: "server command"` |
+| `GET /admin/users?q=&limit=50&offset=0` | | `{users: [{id, email, created_at, last_active, drafts, posted, role, suspended_until}], total}`, newest first; `q` searches the email (`%` and `_` are plain letters). `last_active` is a UTC day or `null` |
+| `GET /admin/users/{id}` | | `{id, email, created_at, timezone, last_active, active_days_30d, role, suspended_until, chats, checkins, posts, drafts, posted, drafts_7d, posted_7d, ai_calls_30d, telegram, github}`: counts only. `404` when the account is gone |
+| `PUT /admin/users/{id}/role` | `{role: "admin" \| "super" \| null}` | The person, as above. **Super admins only** (`403 super_only`). `409 own_account`: nobody changes their own role. Audit `admin.grant` (`details.role`, `details.was`) or `admin.revoke` |
+| `POST /admin/users/{id}/suspend` | `{duration: "1d" \| "7d" \| "30d" \| "forever"}` | The person. Super admins only. `"forever"` stores 9999-12-31 ("until lifted"). `409 is_admin`: remove their admin access first; `409 own_account`. While suspended every other route answers them `403 account_suspended`, `GET /me` says `suspended_until`, and the bot doesn't post their Telegram drafts. Audit `user.suspend` (`details.until`) |
+| `DELETE /admin/users/{id}/suspend` | | The person, `suspended_until: null`. Super admins only. Audit `user.unsuspend` |
+| `DELETE /admin/users/{id}` | | `204`. Super admins only. Deletes the account and everything in it, like `DELETE /me`; the login at Supabase stays, so they could sign up again (suspend to keep someone out). `409 is_admin`, `409 own_account`. Audit `user.delete`, kept after the account is gone |
+| `GET /admin/feedback/counts` | | `{new, open}` (`open` = new or in progress): the inbox badge and the Overview banner |
+| `GET /admin/feedback?status=&limit=100&offset=0` | | `{items: [{id, user_id, email, kind, message, page, status, reply, replied_at, created_at}], total}`, newest first; `status` is `new`, `in_progress`, `resolved` or `archived` (none: all) |
+| `PATCH /admin/feedback/{id}` | `{status, reply?}` | The item. Any admin. `reply` left out keeps it, `""` removes it; a new reply is shown to the sender as unseen. Audit `feedback.reply` or `feedback.status` (`details.feedback`, `details.status`). `404` when it's gone |
 | `GET /admin/system` | | `{groups: [{title, checks: [{label, ok, value, hint}]}]}`. `ok`: `true` fine, `false` needs attention, `null` just how it's set up. A secret's `value` is only `"Set"` or `"Not set"`; `hint` names the setting |
+| `GET /admin/ai?days=14` | | The AI over the last `days` UTC days (1–90, default 14), from `ai_calls`: `{days, calls, failed, people, guest_calls, own_key_calls, daily: [{day, calls, failed}], models: [{provider, model, calls, failed, median_ms, p95_ms, tokens_in, tokens_out}], purposes: [{purpose, calls, failed}], errors: [{error, calls}]}`. Times are for answered calls; `errors` is the top 8, cut to 120 characters. Numbers and the providers' error messages only, never prompts or drafts |
 
 The first super admin is made on the server: `python -m app.dev make-admin you@example.com --super` (the account must have signed in once). `--remove` takes admin access away.
 

@@ -22,4 +22,5 @@ A SECURITY DEFINER function runs with its owner's rights, so it can count across
 - Migration 0027 adds `admins`, `admin_audit` (kept when accounts are deleted, emails copied in) and `usage_daily` (one row per person per UTC day; a normal user-owned table under RLS).
 - The first super admin is made on the server with `python -m app.dev make-admin EMAIL --super`, as the table owner; it leaves an audit line from "server command".
 - Every new admin view is a new function in a migration: more SQL to write, but each one says exactly what it exposes.
-- Nobody may change their own role (when roles can be changed in the app), so there is always a super admin.
+- Nobody may change their own role, so there is always a super admin. Suspending and deleting need a super admin, and an admin must lose admin access first.
+- Migration 0028 adds `users.suspended_until`, which only the admin functions may change: a trigger refuses the change from the app role, so nobody lifts their own suspension. The Telegram sender skips suspended accounts.

@@ -23,6 +23,7 @@ import { LogoMark, Wordmark } from './Logo'
 import { Kbd, Tooltip } from './ui/tooltip'
 import { CommandBar, MOD, useCommandShortcuts } from './CommandBar'
 import { DoneNotice } from './DoneNotice'
+import { FeedbackDialog } from './FeedbackDialog'
 import { TopBar, TopBarProvider, useChatId } from './TopBar'
 
 // The icon shows where a click takes you: a moon in light mode, a sun in dark mode.
@@ -187,6 +188,9 @@ export function AppShell() {
                 </li>
               )}
             </ul>
+            <div className={cn('mt-auto pt-3', collapsed && 'flex justify-center')}>
+              <FeedbackDialog collapsed={collapsed} />
+            </div>
           </nav>
 
           <div
@@ -573,6 +577,7 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
             Admin
           </NavLink>
         )}
+        <FeedbackDialog />
         <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
         <ChatList bare />
         <button type="button" onClick={onSwitchTheme} className={cn(navItem, 'mt-auto')}>
