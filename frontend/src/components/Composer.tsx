@@ -338,7 +338,7 @@ export function Composer({
                     <Icon name="stop" className="size-4 fill-current" />
                   </button>
                 </Tooltip>
-              ) : showSendLabel ? (
+              ) : showSendLabel && !oneLine ? (
                 // The new chat's main action says what it writes; aria-disabled (not disabled)
                 // keeps it focusable, so its tooltip still explains Enter.
                 <Tooltip

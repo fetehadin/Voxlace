@@ -79,7 +79,7 @@ export function DraftsPage({ platform }: { platform: Platform }) {
       </PageBar>
       {/* Phones have no sidebar: switch apps here (owner, 11 Dec 2026). The status you're on
           comes along. */}
-      <nav aria-label="Apps" className="mb-3 flex gap-2 md:hidden">
+      <nav aria-label="Apps" className="mt-2 mb-3 flex gap-2 md:hidden">
         {PLATFORMS.map((p) => (
           <NavLink
             key={p}
