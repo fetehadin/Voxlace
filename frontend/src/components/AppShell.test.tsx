@@ -44,6 +44,7 @@ beforeEach(() => {
     'GET /platforms/telegram': () => ({ channel: null }),
     'GET /telegram': () => ({ channel: null }),
     'GET /drafts': () => ({ items: [] }),
+    'GET /feedback': () => ({ items: [], unseen_replies: 0 }),
   })
 })
 
@@ -229,6 +230,7 @@ test('Admin shows in the sidebar only for admins, and each tab counts one visit 
     'GET /threads': () => ({ items: [] }),
     'GET /telegram': () => ({ channel: null }),
     'GET /drafts': () => ({ items: [] }),
+    'GET /feedback': () => ({ items: [], unseen_replies: 0 }),
   })
   renderShell()
   expect(await within(sidebar()).findByRole('link', { name: 'Admin' })).toHaveAttribute(

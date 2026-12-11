@@ -144,3 +144,33 @@ def test_system_says_whether_secrets_are_set_never_their_value(api, make_admin, 
         "hint": "GEMINI_API_KEY",
     }
     assert checks["Database answered in"]["value"].endswith(" ms")
+
+
+def test_the_ai_tab_counts_calls_per_model_and_error(api, make_admin, owner_engine):
+    make_admin(api.state["user"])
+    with owner_engine.begin() as conn:
+        for ok, err in (
+            (True, None),
+            (False, "429: quota exceeded"),
+            (False, "429: quota exceeded"),
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO ai_calls (id, user_id, purpose, kind, ok, provider, model, "
+                    "key_source, error, attempts, routes_tried, latency_ms) VALUES "
+                    "(gen_random_uuid(), :u, 'draft', 'generate', :ok, 'google', 'test-model-x', "
+                    "'default', :err, 1, 1, 900)"
+                ),
+                {"u": api.state["user"], "ok": ok, "err": err},
+            )
+    r = api.get("/api/v1/admin/ai", params={"days": 7})
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["daily"]) == 7 and body["daily"][-1]["calls"] >= 3
+    model = next(m for m in body["models"] if m["model"] == "test-model-x")
+    assert model["calls"] == 3 and model["failed"] == 2 and model["median_ms"] == 900
+    assert any(e["error"] == "429: quota exceeded" and e["calls"] >= 2 for e in body["errors"])
+
+
+def test_the_ai_tab_is_admins_only(api):
+    assert api.get("/api/v1/admin/ai").status_code == 404

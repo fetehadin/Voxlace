@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, json } from './client'
+import type { FeedbackKind, FeedbackStatus } from './feedback'
 
 /** FR-57, docs/API.md "Admin". Numbers only, never anyone's posts. Admins only (404 otherwise). */
 
@@ -163,3 +164,75 @@ export function useDeleteUser(id: string) {
 
 /** "Until I lift it" is stored as the last day of year 9999. */
 export const untilLifted = (iso: string) => new Date(iso).getUTCFullYear() >= 9999
+
+/** FR-64: the feedback inbox. Any admin may answer. */
+export type AdminFeedback = {
+  id: string
+  user_id: string
+  email: string
+  kind: FeedbackKind
+  message: string
+  page: string | null
+  status: FeedbackStatus
+  reply: string | null
+  replied_at: string | null
+  created_at: string
+}
+
+export const useFeedbackCounts = (enabled = true) =>
+  useQuery({
+    queryKey: ['admin', 'feedback-counts'],
+    queryFn: () => api<{ new: number; open: number }>('/admin/feedback/counts'),
+    enabled,
+  })
+
+export const useAdminFeedback = (status: FeedbackStatus | 'all') =>
+  useQuery({
+    queryKey: ['admin', 'feedback', status],
+    queryFn: () =>
+      api<{ items: AdminFeedback[]; total: number }>(
+        `/admin/feedback${status === 'all' ? '' : `?status=${status}`}`,
+      ),
+  })
+
+export function useUpdateFeedback() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...b }: { id: string; status: FeedbackStatus; reply?: string }) =>
+      api<AdminFeedback>(`/admin/feedback/${id}`, json('PATCH', b)),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['admin', 'feedback'] })
+      void client.invalidateQueries({ queryKey: ['admin', 'feedback-counts'] })
+      void client.invalidateQueries({ queryKey: ['admin', 'audit'] })
+    },
+  })
+}
+
+/** GET /admin/ai: the AI's last days from `ai_calls`, numbers only (FR-57). */
+export type AdminAI = {
+  days: number
+  calls: number
+  failed: number
+  people: number
+  guest_calls: number
+  own_key_calls: number
+  daily: { day: string; calls: number; failed: number }[]
+  models: {
+    provider: string
+    model: string
+    calls: number
+    failed: number
+    median_ms: number | null
+    p95_ms: number | null
+    tokens_in: number
+    tokens_out: number
+  }[]
+  purposes: { purpose: string; calls: number; failed: number }[]
+  errors: { error: string; calls: number }[]
+}
+
+export const useAdminAI = (days: number) =>
+  useQuery({
+    queryKey: ['admin', 'ai', days],
+    queryFn: () => api<AdminAI>(`/admin/ai?days=${days}`),
+  })

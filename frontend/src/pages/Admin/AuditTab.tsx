@@ -12,6 +12,8 @@ const ACTION: Record<string, string> = {
   'user.suspend': 'Suspended the account',
   'user.unsuspend': 'Lifted the suspension',
   'user.delete': 'Deleted the account',
+  'feedback.reply': 'Replied to feedback',
+  'feedback.status': 'Changed a feedback status',
 }
 
 function what(e: AuditEntry, zone?: string): string {

@@ -1,4 +1,6 @@
-import { useAdminOverview, type AdminOverview } from '../../api/admin'
+import { Link } from 'react-router'
+import { useAdminOverview, useFeedbackCounts, type AdminOverview } from '../../api/admin'
+import { Icon } from '../../components/Icon'
 import { ErrorNote } from '../../components/ErrorNote'
 import { PanelSkeleton } from '../../components/Skeleton'
 import { DailyChart } from './DailyChart'
@@ -17,6 +19,7 @@ export function OverviewTab() {
 }
 
 function Overview({ o }: { o: AdminOverview }) {
+  const counts = useFeedbackCounts().data
   const byPlatform = Object.entries(o.drafts_by_platform)
     .sort((a, b) => b[1] - a[1])
     .map(([p, n]) => `${PLATFORM[p] ?? p} ${formatNumber(n)}`)
@@ -25,6 +28,22 @@ function Overview({ o }: { o: AdminOverview }) {
 
   return (
     <>
+      {counts && counts.new > 0 && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-panel border border-line bg-surface px-4 py-3">
+          <p>
+            {counts.new === 1
+              ? '1 new piece of feedback waiting'
+              : `${formatNumber(counts.new)} new pieces of feedback waiting`}
+          </p>
+          <Link
+            to="/admin/feedback"
+            className="inline-flex items-center gap-1 font-semibold text-thread"
+          >
+            Open the inbox
+            <Icon name="arrow-right" className="size-4" />
+          </Link>
+        </div>
+      )}
       <StatGroup title="People">
         <Stat value={o.accounts} label="accounts" sub={`${formatNumber(o.new_7d)} new this week`} />
         <Stat value={o.active_today} label="used it today" />
@@ -76,18 +95,23 @@ function Overview({ o }: { o: AdminOverview }) {
         <Stat
           value={o.ai_calls_today}
           label="AI calls today"
-          sub={o.ai_calls_today ? `${pct(answered, o.ai_calls_today)} answered` : undefined}
-        />
-        <Stat
-          value={o.ai_failed_today}
-          label="AI calls failed today"
-          tone={o.ai_failed_today ? 'danger' : undefined}
+          sub={
+            o.ai_calls_today
+              ? `${pct(answered, o.ai_calls_today)} answered · ${formatNumber(o.ai_failed_today)} failed`
+              : undefined
+          }
         />
         <Stat
           value={o.bot_failed_7d}
           label="bot couldn't post"
           sub="last 7 days"
           tone={o.bot_failed_7d ? 'danger' : undefined}
+        />
+        <Stat
+          value={counts?.open ?? 0}
+          label="open feedback"
+          sub={counts ? `${formatNumber(counts.new)} new` : undefined}
+          tone={counts?.new ? 'danger' : undefined}
         />
         <Stat value={o.admins} label={o.admins === 1 ? 'admin' : 'admins'} />
       </StatGroup>

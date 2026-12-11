@@ -1,4 +1,4 @@
-import type { AdminOverview, AuditEntry, SystemGroup } from '../admin'
+import type { AdminAI, AdminFeedback, AdminOverview, AuditEntry, SystemGroup } from '../admin'
 
 /** Plausible admin numbers for `VITE_USE_MOCKS=true` (FR-57). */
 const today = new Date()
@@ -76,3 +76,86 @@ export const adminSystem: SystemGroup[] = [
     ],
   },
 ]
+
+export const adminFeedback: AdminFeedback[] = [
+  {
+    id: 'f1',
+    user_id: '00000000-0000-4000-8000-000000000002',
+    email: 'tester@example.com',
+    kind: 'bug',
+    message: 'Approve for tomorrow put it on today on my phone.',
+    page: '/calendar',
+    status: 'new',
+    reply: null,
+    replied_at: null,
+    created_at: new Date(today.getTime() - 2 * 3_600_000).toISOString(),
+  },
+  {
+    id: 'f2',
+    user_id: '00000000-0000-4000-8000-000000000003',
+    email: 'builder@example.com',
+    kind: 'idea',
+    message: 'Could the LinkedIn draft keep my line breaks?',
+    page: '/chat/abc',
+    status: 'new',
+    reply: null,
+    replied_at: null,
+    created_at: new Date(today.getTime() - 26 * 3_600_000).toISOString(),
+  },
+]
+
+export const adminAI = (n: number): AdminAI => {
+  const days = Array.from({ length: n }, (_, i) => {
+    const d = new Date(today.getTime() - (n - 1 - i) * 86_400_000)
+    return {
+      day: d.toISOString().slice(0, 10),
+      calls: 20 + ((i * 7) % 15),
+      failed: i % 5 === 0 ? 3 : 0,
+    }
+  })
+  const calls = days.reduce((a, d) => a + d.calls, 0)
+  const failed = days.reduce((a, d) => a + d.failed, 0)
+  return {
+    days: n,
+    calls,
+    failed,
+    people: 9,
+    guest_calls: Math.round(calls * 0.1),
+    own_key_calls: Math.round(calls * 0.2),
+    daily: days,
+    models: [
+      {
+        provider: 'google',
+        model: 'gemini-flash-latest',
+        calls: Math.round(calls * 0.8),
+        failed,
+        median_ms: 2400,
+        p95_ms: 7100,
+        tokens_in: calls * 2100,
+        tokens_out: calls * 420,
+      },
+      {
+        provider: 'groq',
+        model: 'llama-3.3-70b-versatile',
+        calls: calls - Math.round(calls * 0.8),
+        failed: 0,
+        median_ms: 800,
+        p95_ms: 1900,
+        tokens_in: calls * 400,
+        tokens_out: calls * 90,
+      },
+    ],
+    purposes: [
+      { purpose: 'draft', calls: Math.round(calls * 0.6), failed },
+      { purpose: 'revise', calls: Math.round(calls * 0.25), failed: 0 },
+      {
+        purpose: 'thread_title',
+        calls: calls - Math.round(calls * 0.6) - Math.round(calls * 0.25),
+        failed: 0,
+      },
+    ],
+    errors: failed
+      ? [{ error: '429 RESOURCE_EXHAUSTED: quota exceeded for model', calls: failed }]
+      : [],
+  }
+}

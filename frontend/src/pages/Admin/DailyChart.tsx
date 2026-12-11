@@ -12,7 +12,7 @@ const dayLabel = new Intl.DateTimeFormat('en-US', {
 const label = (day: string) => dayLabel.format(new Date(`${day}T00:00:00Z`))
 
 /**
- * 30 days as bars (DESIGN.md §4.8): grey, today in ink, so it never rests on colour alone
+ * Days as bars (DESIGN.md §4.8): grey, today in ink, so it never rests on colour alone
  * (today is also the last bar and named under it). Each bar has its number as a tooltip, and
  * "Show as a table" gives every number to keyboard and screen-reader users.
  */
@@ -44,7 +44,7 @@ export function DailyChart({
       </div>
       <div
         role="img"
-        aria-label={`${title}: ${say(total)} in the last 30 days, ${say(days.at(-1)?.[metric] ?? 0)} today.`}
+        aria-label={`${title}: ${say(total)} in the last ${days.length} days, ${say(days.at(-1)?.[metric] ?? 0)} today.`}
         className="mt-4 flex h-28 items-end gap-[3px] border-b border-line"
       >
         {days.map((d, i) => {

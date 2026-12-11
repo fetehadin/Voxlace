@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
+import { useFeedbackCounts } from '../../api/admin'
 import { useMe } from '../../api/me'
 import { PanelSkeleton } from '../../components/Skeleton'
 import { PageBar } from '../../components/TopBar'
@@ -7,6 +8,8 @@ import { cn } from '../../lib/utils'
 const TABS = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/users', label: 'Users' },
+  { to: '/admin/feedback', label: 'Feedback' },
+  { to: '/admin/ai', label: 'AI' },
   { to: '/admin/audit', label: 'Audit log' },
   { to: '/admin/system', label: 'System' },
 ]
@@ -21,6 +24,7 @@ const ROLE_NAME = { admin: 'Admin', super: 'Super admin' } as const
 export function AdminLayout() {
   const me = useMe()
   const role = me.data?.admin_role
+  const fresh = useFeedbackCounts(Boolean(role)).data?.new ?? 0
 
   if (me.isPending)
     return (
@@ -58,6 +62,17 @@ export function AdminLayout() {
                 }
               >
                 {t.label}
+                {t.to === '/admin/feedback' && fresh > 0 && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="ml-1.5 grid min-w-5 place-items-center rounded-full bg-danger px-1.5 text-xs font-semibold text-on-primary tabular-nums"
+                    >
+                      {fresh}
+                    </span>
+                    <span className="sr-only">{` ${fresh} new`}</span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}

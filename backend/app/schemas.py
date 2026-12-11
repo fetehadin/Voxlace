@@ -952,3 +952,108 @@ class AdminRoleIn(BaseModel):
 
 class AdminSuspendIn(BaseModel):
     duration: Literal["1d", "7d", "30d", "forever"]
+
+
+# --- Feedback (FR-64) ---
+
+FeedbackKind = Literal["bug", "idea", "praise", "other"]
+FeedbackStatus = Literal["new", "in_progress", "resolved", "archived"]
+
+
+class FeedbackIn(BaseModel):
+    kind: FeedbackKind
+    message: str = Field(min_length=3, max_length=4000)
+    page: str | None = Field(None, max_length=200, pattern=r"^/")
+
+    @field_validator("message")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if len(v.strip()) < 3:
+            raise ValueError("Write at least a few words.")
+        return v
+
+
+class FeedbackOut(BaseModel):
+    id: uuid.UUID
+    kind: FeedbackKind
+    message: str
+    page: str | None
+    status: FeedbackStatus
+    reply: str | None
+    replied_at: datetime | None
+    reply_seen_at: datetime | None
+    created_at: datetime
+
+
+class FeedbackListOut(BaseModel):
+    items: list[FeedbackOut]
+    unseen_replies: int
+
+
+class AdminFeedbackOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    email: str
+    kind: FeedbackKind
+    message: str
+    page: str | None
+    status: FeedbackStatus
+    reply: str | None
+    replied_at: datetime | None
+    created_at: datetime
+
+
+class AdminFeedbackListOut(BaseModel):
+    items: list[AdminFeedbackOut]
+    total: int
+
+
+class FeedbackCountsOut(BaseModel):
+    new: int
+    open: int  # new or in progress
+
+
+class AdminFeedbackPatchIn(BaseModel):
+    status: FeedbackStatus
+    reply: str | None = Field(None, max_length=4000)  # null leaves it; "" removes it
+
+
+class AdminAIDayOut(BaseModel):
+    day: date
+    calls: int
+    failed: int
+
+
+class AdminAIModelOut(BaseModel):
+    provider: str
+    model: str
+    calls: int
+    failed: int
+    median_ms: int | None
+    p95_ms: int | None
+    tokens_in: int
+    tokens_out: int
+
+
+class AdminAIPurposeOut(BaseModel):
+    purpose: str
+    calls: int
+    failed: int
+
+
+class AdminAIErrorOut(BaseModel):
+    error: str
+    calls: int
+
+
+class AdminAIOut(BaseModel):
+    days: int
+    calls: int
+    failed: int
+    people: int
+    guest_calls: int
+    own_key_calls: int
+    daily: list[AdminAIDayOut]
+    models: list[AdminAIModelOut]
+    purposes: list[AdminAIPurposeOut]
+    errors: list[AdminAIErrorOut]
