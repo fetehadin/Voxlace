@@ -12,7 +12,11 @@ import { TermsPage } from './pages/Legal/TermsPage'
  * logged-out homepage and goes to dist/index.html itself (Caddy serves it for /).
  */
 export const pages = {
-  home: { title: 'Voxlace', path: '/', element: <HomePage still /> },
+  home: {
+    title: 'Voxlace: posts for X, LinkedIn and Telegram in your own voice',
+    path: '/',
+    element: <HomePage still />,
+  },
   privacy: { title: 'Privacy policy · Voxlace', path: '/privacy', element: <PrivacyPage /> },
   terms: { title: 'Terms of use · Voxlace', path: '/terms', element: <TermsPage /> },
 }

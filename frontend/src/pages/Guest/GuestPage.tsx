@@ -17,7 +17,6 @@ import { starterLabel, startersFor } from '../../lib/starters'
 import { chip, primary } from '../../lib/ui'
 import { Wordmark } from '../../components/Logo'
 import { ghost } from '../../lib/ui'
-import { exampleFor, ROLES, type Role } from './roles'
 import { WHERE } from '../Home/homeContent'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { useScrollFade } from '../../lib/useScrollFade'
@@ -37,17 +36,16 @@ export function GuestPage() {
   const [topic, setTopic] = useState(saved?.topic ?? '')
   const [platforms, setPlatforms] = useState<Platform[]>(savedPlatforms)
   const [drafts, setDrafts] = useState<GuestDraft[]>(saved?.drafts ?? [])
-  const [role, setRole] = useState<Role | null>(null)
   const [asked, setAsked] = useState<Platform[]>([])
   const request = useRef(0)
   // What's in the box now: a draft that lands later is saved beside it, not the old text.
   const typed = useRef(topic)
   const write = useGuestWrite()
   const boxId = useId()
-  const startersFade = useScrollFade<HTMLDivElement>()
-  const rolesFade = useScrollFade<HTMLDivElement>()
+  const ideasFade = useScrollFade<HTMLDivElement>()
   const empty = !topic.trim()
   const writing = write.isPending
+  const started = writing || drafts.length > 0
 
   function keep(next: GuestDraft[]) {
     setDrafts(next)
@@ -95,8 +93,6 @@ export function GuestPage() {
     document.getElementById(boxId)?.focus()
   }
 
-  const example = exampleFor(role)
-
   return (
     <div data-world="paper" className="min-h-screen bg-paper text-ink">
       <header className="flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:px-6">
@@ -112,98 +108,79 @@ export function GuestPage() {
           </Link>
         </nav>
       </header>
-      <main className="mx-auto max-w-column px-4 pt-10 pb-6 md:px-6 md:pt-16">
-        <h1 className="font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance md:text-[2.5rem]">
-          Try Voxlace
+      {/* Landing-like (owner, 11 Dec 2026): until there are drafts, the question and the box sit
+          in the middle of the screen, wider, with one row of ideas under it and nothing else.
+          The thread's teal line and dot lead into the question, as on the homepage. */}
+      <main
+        className={cn(
+          'mx-auto flex w-full max-w-2xl flex-col px-4 md:px-6',
+          started ? 'pt-10 pb-6 md:pt-14' : 'min-h-[calc(100dvh-4.25rem)] justify-center py-10',
+        )}
+      >
+        <span aria-hidden="true" className="flex items-center">
+          <span className="h-px w-12 bg-thread" />
+          <span className="size-2 rounded-full bg-thread" />
+        </span>
+        <h1 className="mt-6 font-display text-[clamp(2.2rem,5vw,3.25rem)] leading-[1.05] font-medium tracking-[-0.02em] text-balance">
+          What did you do today?
         </h1>
-        <p className="mt-2 text-pretty text-muted">
-          Say what you did today and get a draft for X, LinkedIn and Telegram.
+        <p className="mt-3 text-lg text-pretty text-muted">
+          One line becomes a draft for X, LinkedIn and Telegram. No account needed, nothing saved on
+          our server.
         </p>
 
-        {/* The box leads (7 Dec 2026): people rush, so what they came to do comes first. The
-            role chips and the one-tap ideas fold into quiet lines under it. */}
-        <label htmlFor={boxId} className="mt-6 mb-2 block font-semibold">
+        <label htmlFor={boxId} className="sr-only">
           What did you do today?
         </label>
-        <Composer
-          id={boxId}
-          value={topic}
-          onChange={type}
-          onSubmit={generate}
-          canSubmit={!empty && platforms.length > 0}
-          busy={writing}
-          onStop={stop}
-          placeholder="What you made, fixed or learned…"
-          maxLength={4000}
-          sendLabel={platforms.length > 1 ? `Write ${platforms.length} drafts` : 'Write a draft'}
-          platforms={{ value: platforms, onChange: setPlatforms }}
-          rows={2}
-          menu="below"
-        />
-        {/* Phones (beta feedback, 10 Dec 2026): the starters and the roles are one row each
-            that you swipe sideways, like the idea buttons on New chat, instead of three
-            wrapped lines of chips under the box. Wider screens still wrap. */}
+        <div className="mt-8">
+          <Composer
+            id={boxId}
+            value={topic}
+            onChange={type}
+            onSubmit={generate}
+            canSubmit={!empty && platforms.length > 0}
+            busy={writing}
+            onStop={stop}
+            placeholder="What you made, fixed or learned…"
+            maxLength={4000}
+            sendLabel={platforms.length > 1 ? `Write ${platforms.length} drafts` : 'Write a draft'}
+            platforms={{ value: platforms, onChange: setPlatforms }}
+            rows={2}
+            menu="below"
+          />
+        </div>
+        {/* One row of ideas: three starters, then a quote or a fact written in one tap (FR-61).
+            On phones it's a row you swipe sideways. */}
         {empty && (
-          <>
-            <div
-              ref={startersFade}
-              className="scroll-row -mx-4 mt-3 flex gap-2 px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-            >
-              {startersFor(role ?? undefined).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => pickStarter(s)}
-                  className={cn(chip, 'flex-none')}
-                >
-                  {starterLabel(s)}
-                </button>
-              ))}
-            </div>
-            <div
-              ref={rolesFade}
-              role="group"
-              aria-label="I am a"
-              className="scroll-row -mx-4 mt-3 flex items-center gap-1 px-4 text-sm md:mx-0 md:flex-wrap md:px-0"
-            >
-              <span className="mr-1 flex-none text-muted">Ideas for a</span>
-              {ROLES.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  aria-pressed={role === r.id}
-                  onClick={() => setRole(role === r.id ? null : r.id)}
-                  className={cn(
-                    'min-h-8 flex-none rounded-full px-2.5 text-muted hover:bg-sunken hover:text-ink',
-                    role === r.id && 'bg-sunken font-semibold text-ink',
-                  )}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-            {/* FR-61: guests get a life quote or a general fact, written in one tap. */}
-            <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm">
-              <span className="mr-1 text-muted">Nothing today? One tap:</span>
-              {(['quote', 'fact'] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={writing || !platforms.length}
-                  onClick={() => writeIdea(s)}
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-ink hover:bg-sunken disabled:opacity-40"
-                >
-                  <Icon name="sparkle" className="size-4 text-thread" />
-                  {s === 'quote' ? 'Quote' : 'Fact'}
-                  <span className="sr-only">: write an idea post</span>
-                </button>
-              ))}
-            </div>
-          </>
+          <div
+            ref={ideasFade}
+            className="scroll-row -mx-4 mt-3 flex gap-2 px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+          >
+            {startersFor(undefined).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => pickStarter(s)}
+                className={cn(chip, 'flex-none')}
+              >
+                {starterLabel(s)}
+              </button>
+            ))}
+            {(['quote', 'fact'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                disabled={writing || !platforms.length}
+                onClick={() => writeIdea(s)}
+                className={cn(chip, 'flex-none')}
+              >
+                <Icon name="sparkle" className="size-4 text-thread" />
+                {s === 'quote' ? 'Quote' : 'Fact'}
+                <span className="sr-only">: write an idea post</span>
+              </button>
+            ))}
+          </div>
         )}
-        <p className="mt-3 text-sm text-pretty text-muted">
-          No account needed. Nothing you write is saved on our server.
-        </p>
         {write.error &&
           (write.error instanceof ApiError && write.error.code === 'guest_limit' ? (
             <p role="status" className="mt-3 text-sm text-muted">
@@ -225,37 +202,23 @@ export function GuestPage() {
             {LABEL[f.platform]}: {f.message}
           </p>
         ))}
-        <div className="mt-8 flex flex-col gap-4">
-          {writing && asked.map((p) => <WritingCard key={p} platform={p} onStop={stop} />)}
-          {drafts.length === 0 && !writing && <ExampleCard text={example.draft} />}
-          {drafts.map((d, i) => (
-            <GuestCard
-              key={`${d.platform}-${i}`}
-              draft={d}
-              onChange={(next) => keep(drafts.map((x, j) => (j === i ? next : x)))}
-            />
-          ))}
-        </div>
-
-        <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
-          <BuiltBy />
-        </p>
+        {started && (
+          <div className="mt-8 flex flex-col gap-4">
+            {writing && asked.map((p) => <WritingCard key={p} platform={p} onStop={stop} />)}
+            {drafts.map((d, i) => (
+              <GuestCard
+                key={`${d.platform}-${i}`}
+                draft={d}
+                onChange={(next) => keep(drafts.map((x, j) => (j === i ? next : x)))}
+              />
+            ))}
+          </div>
+        )}
       </main>
+      <footer className="mx-auto max-w-2xl px-4 pb-8 text-center text-sm text-muted md:px-6">
+        <BuiltBy />
+      </footer>
     </div>
-  )
-}
-
-/** A made-up draft for the chosen role, shown until the visitor has real ones (FR-50). */
-function ExampleCard({ text }: { text: string }) {
-  return (
-    <article aria-label="Example draft" className="rounded-panel border border-line bg-surface p-4">
-      <header className="flex items-center gap-2 text-sm">
-        <PlatformMark platform="x" />
-        <span className="font-semibold">Example</span>
-        <span className="text-muted">· what an X draft looks like</span>
-      </header>
-      <p className="mt-3 text-md leading-writing whitespace-pre-wrap text-muted">{text}</p>
-    </article>
   )
 }
 

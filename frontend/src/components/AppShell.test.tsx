@@ -146,12 +146,12 @@ test('New chat is an action, so it never shows as the current page', async () =>
   expect(link.className).not.toMatch(/bg-sunken font-semibold/)
 })
 
-test('Chats is its own section with the recent chats and a refresh button', async () => {
+test('Chats is its own section with the recent chats, no refresh button', async () => {
   renderShell()
   const side = within(sidebar())
   expect(side.getByRole('heading', { name: 'Chats' })).toBeInTheDocument()
   expect(await side.findByRole('link', { name: 'Finished the importer' })).toBeInTheDocument()
-  expect(side.getByRole('button', { name: 'Refresh chats' })).toBeInTheDocument()
+  expect(side.queryByRole('button', { name: 'Refresh chats' })).toBeNull()
 })
 
 test('Search in the sidebar opens Go to anything', async () => {

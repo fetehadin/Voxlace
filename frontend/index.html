@@ -7,23 +7,54 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
+    <!-- Search (owner, 11 Dec 2026): the site's name is Voxlace, not the parent domain. Google
+         takes the site name from the WebSite data below and og:site_name. -->
     <meta
       name="description"
-      content="Posts for X, LinkedIn and Telegram, written in your own voice."
+      content="Voxlace turns one line about your day into posts for X, LinkedIn and Telegram that sound like you. You approve every post. Try it free, no account needed."
     />
-    <meta property="og:title" content="Voxlace" />
+    <link rel="canonical" href="https://voxlace.fetehadin.com/" />
+    <meta property="og:site_name" content="Voxlace" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Voxlace: posts in your own voice" />
     <meta
       property="og:description"
-      content="Posts for X, LinkedIn and Telegram, written in your own voice."
+      content="One line about your day becomes posts for X, LinkedIn and Telegram that sound like you. You approve every post."
     />
     <meta property="og:image" content="https://voxlace.fetehadin.com/og-image.png?v=2" />
-    <meta property="og:url" content="https://voxlace.fetehadin.com" />
+    <meta property="og:url" content="https://voxlace.fetehadin.com/" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Voxlace: posts in your own voice" />
+    <meta
+      name="twitter:description"
+      content="One line about your day becomes posts for X, LinkedIn and Telegram that sound like you."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Voxlace",
+            "alternateName": "Voxlace app",
+            "url": "https://voxlace.fetehadin.com/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Voxlace",
+            "url": "https://voxlace.fetehadin.com/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "description": "Turns one line about your day into posts for X, LinkedIn and Telegram that sound like you. You approve every post."
+          }
+        ]
+      }
+    </script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
     />
-    <title>Voxlace</title>
+    <title>Voxlace: posts for X, LinkedIn and Telegram in your own voice</title>
   </head>
   <body>
     <div id="root"></div>
@@ -32,6 +63,23 @@
       // visitors without JavaScript. Every other route gets this same file, and a logged-in
       // visitor gets the app at /: swap it for the opening mark there before it paints.
       ;(function () {
+        // Only the public pages belong in search results; app screens and log-in don't
+        // (owner, 11 Dec 2026: Google showed the log-in page first). Each public page names
+        // its own address as the canonical one.
+        var path = location.pathname.replace(/\/+$/, '') || '/'
+        var head = document.head
+        if (['/', '/try', '/privacy', '/terms'].indexOf(path) === -1) {
+          var robots = document.createElement('meta')
+          robots.name = 'robots'
+          robots.content = 'noindex'
+          head.appendChild(robots)
+        } else {
+          var canonical = head.querySelector('link[rel="canonical"]')
+          if (canonical)
+            canonical.href = 'https://voxlace.fetehadin.com' + (path === '/' ? '/' : path)
+          if (path === '/try')
+            document.title = 'Try Voxlace free: a draft for X, LinkedIn and Telegram'
+        }
         var root = document.getElementById('root')
         if (!root.querySelector('[data-prerendered="home"]')) return
         var loggedIn = false

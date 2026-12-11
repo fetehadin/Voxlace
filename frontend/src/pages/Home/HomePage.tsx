@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { BuiltBy } from '../../components/BuiltBy'
+import { ContactEmail } from '../../components/ContactEmail'
 import { Link } from 'react-router'
 import { Wordmark } from '../../components/Logo'
 import { PlatformMark } from '../../components/PlatformMark'
@@ -166,31 +167,32 @@ export function HomePage({ still = false }: { still?: boolean }) {
         </Section>
 
         <Section id="questions" title="Questions">
-          <div className="mt-10 grid gap-x-12 md:grid-cols-2">
-            {FAQ.map(([q, a]) => (
-              <details key={q} className="group border-b border-line">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                  {q}
-                  <span
-                    aria-hidden="true"
-                    className="grid size-7 flex-none place-items-center rounded-full border border-line text-muted transition-transform duration-(--duration) group-open:rotate-45"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="pb-5 leading-relaxed text-muted">{a}</p>
-              </details>
+          {/* Two independent columns (owner, 11 Dec 2026): an open answer only pushes down the
+              questions under it, never leaves an empty block beside it. One answer open at a
+              time (name="faq"). */}
+          <div className="mt-10 grid items-start gap-x-12 md:grid-cols-2">
+            {[0, 1].map((col) => (
+              <div key={col}>
+                {FAQ.filter((_, i) => i % 2 === col).map(([q, a]) => (
+                  <details key={q} name="faq" className="group border-b border-line">
+                    <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                      {q}
+                      <span
+                        aria-hidden="true"
+                        className="grid size-7 flex-none place-items-center rounded-full border border-line text-muted transition-transform duration-(--duration) group-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="pb-5 leading-relaxed text-muted">{a}</p>
+                  </details>
+                ))}
+              </div>
             ))}
           </div>
           <p className="mt-8 text-muted">
             Something else? Write to{' '}
-            <a
-              href="mailto:voxlacesupport@gmail.com"
-              className="text-ink underline underline-offset-4"
-            >
-              voxlacesupport@gmail.com
-            </a>
-            .
+            <ContactEmail className="text-ink underline underline-offset-4" />
           </p>
         </Section>
 
@@ -218,19 +220,18 @@ export function HomePage({ still = false }: { still?: boolean }) {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-wide flex-wrap items-center gap-x-8 gap-y-3 px-5 py-8 text-sm text-muted md:px-8">
+        {/* The credit in the middle, between the wordmark and the links (owner, 11 Dec 2026). */}
+        <div className="mx-auto flex max-w-wide flex-col gap-y-4 px-5 py-8 text-sm text-muted md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:px-8">
           <Wordmark className="h-5 w-auto text-ink" />
-          <BuiltBy />
-          <span className="flex gap-5 md:ml-auto">
+          <BuiltBy className="md:text-center" />
+          <span className="flex gap-5 md:justify-self-end">
             <Link to="/privacy" className="hover:text-ink">
               Privacy
             </Link>
             <Link to="/terms" className="hover:text-ink">
               Terms
             </Link>
-            <a href="mailto:voxlacesupport@gmail.com" className="hover:text-ink">
-              Contact
-            </a>
+            <ContactEmail className="hover:text-ink">Contact</ContactEmail>
           </span>
         </div>
       </footer>
