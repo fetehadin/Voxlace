@@ -505,9 +505,9 @@ function SearchItem({ collapsed, onOpen }: { collapsed: boolean; onOpen: () => v
 
 /**
  * The phone's ☰ (DESIGN.md §2; like ChatGPT's, owner, 11 Dec 2026): phones have no sidebar and
- * no tab bar, so everything is here. Drafts for each app and Calendar on top, your chats under
- * them (the list scrolls), and at the foot New chat beside your avatar → Profile. The theme
- * sits beside ✕. It closes when you go somewhere.
+ * no tab bar, so everything is here. New chat first, then Drafts for each app and Calendar, your
+ * chats under them (the list scrolls), and at the foot your avatar and name → Profile (owner,
+ * 11 Dec 2026). The theme sits beside ✕. It closes when you go somewhere.
  */
 function PhoneMenu({
   theme,
@@ -536,7 +536,7 @@ function PhoneMenu({
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="w-[85%] max-w-sm gap-0 bg-sidebar p-0"
+        className="w-[75%] max-w-80 gap-0 bg-sidebar p-0"
         // Focus the panel, not its first link, so nothing lights up the moment it opens.
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -545,13 +545,21 @@ function PhoneMenu({
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">
-          Your drafts, the calendar, your chats, New chat and Profile.
+          New chat, your drafts, the calendar, your chats and Profile.
         </SheetDescription>
         <Wordmark className="mt-5 mb-3 ml-5 h-5 w-auto flex-none self-start text-ink" />
         <nav
           aria-label="Main"
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
         >
+          <NavLink
+            to="/"
+            end
+            className="mb-2 flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
+          >
+            <Icon name="plus" className="size-[18px]" />
+            New chat
+          </NavLink>
           <ul className="flex flex-col gap-0.5">
             {PLATFORMS.map((p) => (
               <li key={p}>
@@ -582,28 +590,23 @@ function PhoneMenu({
           <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
           <ChatList bare />
         </nav>
-        <div className="flex flex-none items-center gap-2 border-t border-line px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <NavLink
-            to="/"
-            end
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
-          >
-            <Icon name="plus" className="size-[18px]" />
-            New chat
-          </NavLink>
+        <div className="flex-none border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <NavLink
             to="/profile"
-            aria-label={`Profile & settings (${name})`}
-            className="ml-auto grid size-11 place-items-center rounded-full"
+            className="flex min-h-12 min-w-0 items-center gap-3 rounded-control p-1.5 pr-3"
           >
             <StrengthRing>
               <span
                 aria-hidden="true"
-                className="grid size-9 place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
+                className="grid size-9 flex-none place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
               >
                 {name.charAt(0).toUpperCase()}
               </span>
             </StrengthRing>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-semibold">{name}</span>
+              <span className="block text-xs text-muted">Profile &amp; settings</span>
+            </span>
           </NavLink>
         </div>
         {/* Beside ✕ at the top, where the desktop sidebar has it (owner, 10 Dec 2026). */}

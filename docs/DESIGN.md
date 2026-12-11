@@ -63,7 +63,7 @@ Grounded in Microsoft's 18 Guidelines for Human-AI Interaction (G1–G18) and re
 
 **Credit (owners, 30 Nov 2026):** "Built by Fetehadin.com and nezira.work" (`BuiltBy`, each name linking to its site in a new tab) appears only in the formal places: the homepage footer, the Privacy · Terms line under the log-in and sign-up pages, the foot of `/try` (alone: no Privacy · Terms there, owner 7 Dec 2026), the foot of the Privacy and Terms pages, and the foot of Profile → Account; the page's `<meta name="author">` names both. Never inside the working screens.
 
-On mobile there is no tab bar (owner, 11 Dec 2026, like ChatGPT): everything is in the ☰ panel, so the message box sits right on the keyboard.
+On mobile there is no tab bar (owner, 11 Dec 2026, like ChatGPT): everything is in the ☰ panel, so the message box sits right on the keyboard. The panel is 75% of the screen, at most 320px. From the top: **New chat** (the dark full-width button), the three apps' drafts, Calendar, Admin (admins only), Send feedback, then Chats (the list scrolls); at the foot your avatar, name and "Profile & settings" on the left (owner, 11 Dec 2026).
 
 | Place | Purpose | Requirements |
 |---|---|---|
