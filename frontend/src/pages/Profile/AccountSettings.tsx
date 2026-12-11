@@ -50,6 +50,9 @@ export function AccountSettings() {
         >
           {exporting ? 'Preparing…' : 'Export my data'}
         </button>
+        <Link to="/welcome" className={secondary}>
+          How Voxlace works
+        </Link>
         <Link to="/status" className={secondary}>
           System status
         </Link>

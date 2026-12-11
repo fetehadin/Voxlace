@@ -41,6 +41,8 @@ class FakeAI:
             raise AIUnavailable("all models failed")
         if purpose == "proofread":  # a hand edit's mistake check: nothing to fix by default
             return GenerationResult("NO MISTAKES", "gemini-flash-latest", "google", "v")
+        if purpose == "facts_check":  # rule 10's made-up facts check: nothing added by default
+            return GenerationResult("NOTHING ADDED", "gemini-flash-latest", "google", "v")
         return GenerationResult(
             "Shipped it 🚀\n@sam", "gemini-flash-latest", "google", "gemini-3.8-flash"
         )

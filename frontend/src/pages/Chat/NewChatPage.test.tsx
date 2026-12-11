@@ -80,6 +80,7 @@ const renderPage = () =>
   )
 
 test('Enter saves the check-in and opens the chat writing the picked platforms', async () => {
+  localStorage.setItem('voxlace-platforms', JSON.stringify(['telegram']))
   renderPage()
   const box = screen.getByLabelText('What happened today?')
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
@@ -97,7 +98,7 @@ test('Shift+Enter is a new line; an empty box sends nothing', async () => {
   expect(box).toHaveValue('One\nTwo')
 })
 
-test('a chat always writes drafts: no "Save as a check-in" and no /save', async () => {
+test('Options has no "Save as a check-in"; "/" lists /save (11 Dec 2026)', async () => {
   renderPage()
   await userEvent.click(screen.getByRole('button', { name: 'Options' }))
   expect(await screen.findByRole('menu')).toBeInTheDocument()
@@ -105,7 +106,7 @@ test('a chat always writes drafts: no "Save as a check-in" and no /save', async 
   expect(screen.queryByRole('menuitem', { name: /Past check-ins/ })).not.toBeInTheDocument()
   await userEvent.keyboard('{Escape}')
   await userEvent.type(screen.getByLabelText('What happened today?'), '/sa')
-  expect(screen.queryByRole('option', { name: /save/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('option', { name: /save/ })).toBeInTheDocument()
 })
 
 test('"/" lists commands: /linkedin writes for LinkedIn only', async () => {
@@ -142,13 +143,21 @@ test('a new account goes straight to the box: no setup first (§4.5)', async () 
   renderPage()
   expect(await screen.findByLabelText('What happened today?')).toBeInTheDocument()
   expect(
-    await screen.findByText("One line is enough. You'll get a draft to edit in seconds."),
+    await screen.findByText(
+      /Write one line about your day. You get a draft for each app you pick. Nothing posts until you approve it./,
+    ),
   ).toBeInTheDocument()
 })
 
-test('the button says what Enter writes; with no app picked it waits for one', async () => {
+test('a new account starts with all three apps picked (7 Dec 2026)', () => {
   renderPage()
-  // Telegram is the remembered default here.
+  expect(screen.getByRole('button', { name: 'Write 3 drafts' })).toBeInTheDocument()
+})
+
+test('the button says what Enter writes; with no app picked it saves a check-in', async () => {
+  localStorage.setItem('voxlace-platforms', JSON.stringify(['telegram']))
+  renderPage()
+  // Telegram is the remembered choice here.
   expect(screen.getByRole('button', { name: 'Write a Telegram draft' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   expect(screen.getByRole('button', { name: 'Write 2 drafts' })).toBeInTheDocument()
@@ -156,13 +165,22 @@ test('the button says what Enter writes; with no app picked it waits for one', a
   expect(screen.queryByText(/For Telegram and X/)).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'X' }))
   await userEvent.click(screen.getByRole('button', { name: 'Telegram' }))
-  expect(screen.getByText('Pick X, LinkedIn or Telegram to write drafts for.')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Pick an app' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
+  // No app picked: the button saves the check-in in a new chat, no drafts (11 Dec 2026).
+  expect(
+    screen.getByText('Saves a check-in. Pick X, LinkedIn or Telegram to write drafts too.'),
+  ).toBeInTheDocument()
   await userEvent.type(screen.getByLabelText('What happened today?'), 'Hi{Enter}')
-  expect(sent('POST /threads')).toEqual([])
+  expect(await screen.findByText('at /chat/t9 null')).toBeInTheDocument()
+  expect(sent('POST /threads')[0]).toMatchObject({ text: 'Hi' })
+})
+
+test('"/save" saves the rest as a check-in even with apps picked (11 Dec 2026)', async () => {
+  renderPage()
+  await userEvent.type(screen.getByLabelText('What happened today?'), '/save Shipped the parser')
+  expect(screen.getByRole('button', { name: 'Save check-in' })).toBeInTheDocument()
+  await userEvent.keyboard('{Enter}')
+  expect(await screen.findByText('at /chat/t9 null')).toBeInTheDocument()
+  expect(sent('POST /threads')[0]).toMatchObject({ text: 'Shipped the parser' })
 })
 
 test('phone: the box is bare (no Options) and there are no recent drafts', async () => {

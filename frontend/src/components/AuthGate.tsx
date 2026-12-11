@@ -6,6 +6,7 @@ import { useClaimGuest } from '../api/guest'
 import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
 import { clearGuest, loadGuest } from '../lib/guest'
+import { useNeedsWelcome } from '../lib/welcome'
 import { GuestPage } from '../pages/Guest/GuestPage'
 import { HomePage } from '../pages/Home/HomePage'
 import { AppError, Splash } from './Splash'
@@ -16,8 +17,8 @@ import { isSuspended } from '../pages/Admin/format'
 
 /**
  * The way in, in order: logged in (FR-27) → admitted (FR-28; open unless invite-only) → not
- * suspended (FR-57) →
- * privacy notice accepted (FR-37) → the guest's drafts saved, if any (FR-47) → the app.
+ * suspended (FR-57) → privacy notice accepted (FR-37) → the guest's drafts saved, if any (FR-47)
+ * → How Voxlace works, once, for a new account (FR-50) → the app.
  * Logged out, the home page is guest mode; every other page asks to log in. Without
  * Supabase settings (local dev) there's no login step.
  */
@@ -68,19 +69,38 @@ export function AuthGate({ children }: { children: ReactNode }) {
       />
     )
   if (!me.data.privacy_accepted) return <PrivacyStep />
-  return <ClaimGuest>{children}</ClaimGuest>
+  // The intro decides first, from the account as it was before any guest drafts move in: a
+  // guest who signs up is new too, and their drafts open right after it (critique F1, 7 Dec).
+  return (
+    <IntroOnce>
+      <ClaimGuest>{children}</ClaimGuest>
+    </IntroOnce>
+  )
 }
 
-/** Drafts written as a guest in this browser move into the account once, then open. */
+/** A new account (no role, no chats) sees How Voxlace works once, before the app (§4.5). */
+function IntroOnce({ children }: { children: ReactNode }) {
+  const needs = useNeedsWelcome()
+  const { pathname } = useLocation()
+  if (needs === 'loading') return <Splash />
+  if (needs && pathname !== '/welcome') return <Navigate to="/welcome" replace />
+  return children
+}
+
+/**
+ * Drafts written as a guest in this browser move into the account once, then open. Not during
+ * How Voxlace works: they move in when it's done, so the intro isn't cut short.
+ */
 function ClaimGuest({ children }: { children: ReactNode }) {
   const claim = useClaimGuest()
   const navigate = useNavigate()
   const started = useRef(false)
-  const [pending, setPending] = useState(() => Boolean(loadGuest()?.drafts.length))
+  const hold = useLocation().pathname === '/welcome'
+  const [pending, setPending] = useState(() => !hold && Boolean(loadGuest()?.drafts.length))
 
   useEffect(() => {
     const guest = loadGuest()
-    if (started.current || !guest?.drafts.length) return
+    if (hold || started.current || !guest?.drafts.length) return
     started.current = true
     claim.mutate(
       guest.drafts.map((d) => d.receipt),
@@ -97,7 +117,7 @@ function ClaimGuest({ children }: { children: ReactNode }) {
         onSettled: () => setPending(false),
       },
     )
-  }, [claim, navigate])
+  }, [claim, navigate, hold])
 
   if (pending) return <Splash label="Saving the drafts you wrote as a guest" />
   return children

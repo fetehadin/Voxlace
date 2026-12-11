@@ -53,7 +53,8 @@ export function useChatId(path?: string): string | undefined {
  * title with its menu (`path`: the page behind Profile while it is open). It never draws a line under
  * itself (owner, 30 Nov 2026): the page scrolls under it. Phones have their own header in AppShell.
  */
-export function TopBar({ path }: { path?: string }) {
+/** `lead`: the sidebar's fold button, first in the bar (owner, 10 Dec 2026). */
+export function TopBar({ path, lead }: { path?: string; lead?: React.ReactNode }) {
   const setSlot = useContext(SlotContext)?.[1]
   const chatId = useChatId(path)
   return (
@@ -61,7 +62,8 @@ export function TopBar({ path }: { path?: string }) {
       data-testid="top-bar"
       className={cn('sticky top-0 z-20 hidden h-16 items-center bg-paper md:flex')}
     >
-      {chatId && <ChatTitleMenu chatId={chatId} className="ml-6" />}
+      {lead && <div className="ml-3 flex-none">{lead}</div>}
+      {chatId && <ChatTitleMenu chatId={chatId} className={lead ? 'ml-2' : 'ml-6'} />}
       <div ref={setSlot} className="flex min-w-0 flex-1 items-center" />
     </div>
   )

@@ -27,9 +27,9 @@ const BOX = 'new-chat-box'
 
 /**
  * A new chat, and the first run (DESIGN.md §4.1, §4.5, FR-6, FR-46): "Every day has a story." Enter writes drafts for
- * the platforms picked in the box, straight away. A chat always writes drafts (owner, 6 Dec 2026):
- * with no app picked the button waits ("Pick an app"). A failure keeps the text exactly where it
- * was (NFR-4).
+ * the platforms picked in the box, straight away. With no app picked, or after "/save", the
+ * button saves the text as the day's check-in in a new chat, with no drafts yet (owner, 11 Dec
+ * 2026; FR-6). A failure keeps the text exactly where it was (NFR-4).
  */
 export function NewChatPage() {
   // The welcome's last step may hand over a suggested first topic.
@@ -51,11 +51,16 @@ export function NewChatPage() {
   const fade = useScrollFade<HTMLDivElement>()
   const firstTime = threads !== undefined && threads.length === 0
 
-  function start(write: Platform[]) {
-    if (empty || !write.length || create.isPending) return
-    savePlatforms(write)
+  // "/save what I did" saves without drafts, whatever is picked.
+  const saveCommand = /^\/save(\s+|$)/i.exec(text)
+  const body = saveCommand ? text.slice(saveCommand[0].length).trim() : text.trim()
+
+  function start(picked: Platform[]) {
+    if (!body || create.isPending) return
+    const write = saveCommand ? [] : picked
+    if (write.length) savePlatforms(write)
     create.mutate(
-      { text: text.trim(), day: dateIn(new Date(), zone) },
+      { text: body, day: dateIn(new Date(), zone) },
       // The chat writes the drafts as it opens: no second "which platforms?" step. Picked
       // files wait under the chat until its drafts arrive (FR-58).
       {
@@ -65,7 +70,8 @@ export function NewChatPage() {
             files.picked.map((f) => f.meta.id),
           )
           files.clear()
-          navigate(`/chat/${t.id}`, { state: { write } })
+          // Saved only: the chat opens on its check-in, with Write drafts ready.
+          navigate(`/chat/${t.id}`, write.length ? { state: { write } } : undefined)
         },
       },
     )
@@ -90,6 +96,7 @@ export function NewChatPage() {
       run: () => setPlatforms([p]),
     })),
     { name: 'all', hint: 'Write for every platform', run: () => setPlatforms([...PLATFORMS]) },
+    { name: 'save', hint: 'Save as a check-in, no drafts yet', run: () => setText('/save ') },
   ]
 
   // Used once: drop it from history, so Back or a reload doesn't suggest it again.
@@ -97,22 +104,25 @@ export function NewChatPage() {
     if (handed) navigate(location.pathname, { replace: true, state: null })
   }, [handed, location.pathname, navigate])
 
-  // No app picked: nothing to write for, so the button waits (owner, 6 Dec 2026).
-  const noApps = platforms.length === 0
-  const sendLabel =
-    platforms.length === 1
+  // No app picked (or "/save"): the button saves a check-in instead (owner, 11 Dec 2026).
+  const saving = platforms.length === 0 || saveCommand !== null
+  const sendLabel = saving
+    ? 'Save check-in'
+    : platforms.length === 1
       ? `Write a ${LABEL[platforms[0]]} draft`
-      : platforms.length > 1
-        ? `Write ${platforms.length} drafts`
-        : 'Pick an app'
+      : `Write ${platforms.length} drafts`
 
   const heading = (
     <>
       <h1 className="text-center text-2xl font-semibold tracking-tight text-balance">
         Every day has a story.
       </h1>
+      {/* First run (7 Dec 2026): the line under the heading says how it works, right above
+          the box, instead of the motto; after the first chat the motto comes back. */}
       <p className="mt-2 text-center text-balance text-muted">
-        Let's turn yours into something worth sharing.
+        {firstTime
+          ? 'Write one line about your day. You get a draft for each app you pick. Nothing posts until you approve it.'
+          : "Let's turn yours into something worth sharing."}
       </p>
     </>
   )
@@ -127,12 +137,12 @@ export function NewChatPage() {
         value={text}
         onChange={setText}
         onSubmit={() => start(platforms)}
-        canSubmit={!empty && !noApps}
+        canSubmit={body.length > 0}
         busy={create.isPending}
         placeholder={wide ? 'Tell Voxlace what happened today…' : 'What happened today?'}
         sendLabel={sendLabel}
         showSendLabel
-        shortSendLabel={noApps ? undefined : 'Write'}
+        shortSendLabel={saving ? 'Save' : 'Write'}
         platforms={{ value: platforms, onChange: setPlatforms }}
         attach={{
           onFiles: (f) => void files.add(f),
@@ -153,7 +163,13 @@ export function NewChatPage() {
         rows={2}
         // The logos already say who it's for, and the tooltips give the keys (product owner,
         // 3 Dec 2026): the line under the box only speaks up when no platform is picked.
-        footer={noApps ? 'Pick X, LinkedIn or Telegram to write drafts for.' : undefined}
+        footer={
+          saveCommand
+            ? 'Saves a check-in, no drafts yet.'
+            : saving
+              ? 'Saves a check-in. Pick X, LinkedIn or Telegram to write drafts too.'
+              : undefined
+        }
         // Phones keep the box bare: no Options (owner, 6 Dec 2026); each app's voice is in
         // Profile.
         options={
@@ -195,7 +211,7 @@ export function NewChatPage() {
       key={s.key}
       type="button"
       onClick={() => writeIdea(s.key)}
-      disabled={idea.isPending || noApps}
+      disabled={idea.isPending || platforms.length === 0}
       className={cn(chip, 'flex-none')}
     >
       <Icon name="sparkle" className="size-4 text-thread" />
@@ -214,20 +230,14 @@ export function NewChatPage() {
     </>
   )
 
-  // Phones (owner, 6 Dec 2026): the heading in the middle, the box at the bottom where the
+  // Phones (owner, 6 Dec 2026; 11 Dec: no tab bar, so the box sits on the keyboard): the
+  // heading in the middle, the box at the bottom where the
   // thumb is, one row of idea buttons you swipe sideways just above it. No recent drafts and
   // no Options; your chats are in the ☰ menu.
   if (!wide)
     return (
-      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col px-3 pb-3">
-        <div className="flex flex-1 flex-col justify-center px-4 py-8">
-          {empty && heading}
-          {firstTime && empty && (
-            <p className="mt-4 text-center text-sm text-muted">
-              One line is enough. You'll get a draft to edit in seconds.
-            </p>
-          )}
-        </div>
+      <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col px-3 pb-2">
+        <div className="flex flex-1 flex-col justify-center px-4 py-8">{empty && heading}</div>
         {empty && (
           <div ref={fade} className="scroll-row -mx-3 mb-2 flex gap-2 px-3 pb-1">
             {latest && (
@@ -255,11 +265,6 @@ export function NewChatPage() {
       {heading}
       {box}
       {notes}
-      {firstTime && empty && (
-        <p className="mt-4 text-center text-sm text-muted">
-          One line is enough. You'll get a draft to edit in seconds.
-        </p>
-      )}
       {/* One quiet row (FR-59, FR-61, 5 Dec 2026): the profession's starter, then the idea
           starters (one tap writes a post); the GitHub line only when there's recent work, dated
           so old work is never called today. */}

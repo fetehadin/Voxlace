@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { authMessage, supabase } from '../../lib/auth'
 import { AuthShell, authField, authPrimary, textLink } from './AuthShell'
 import { GoogleButton, googleEnabled } from './GoogleButton'
+import { TRY } from '../Home/homeContent'
 
 type Mode = 'login' | 'signup' | 'forgot'
 
@@ -123,14 +124,6 @@ export function LoginPage() {
   const action = signup ? 'Create account' : forgot ? 'Send reset link' : 'Log in'
   return (
     <AuthShell title={title} lead={lead}>
-      {!forgot && googleEnabled() && (
-        <>
-          <GoogleButton signup={signup} onSignedIn={() => navigate('/', { replace: true })} />
-          <p className="my-6 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
-            or
-          </p>
-        </>
-      )}
       <form
         className="flex flex-col"
         onSubmit={(e) => {
@@ -211,20 +204,30 @@ export function LoginPage() {
         <button type="submit" disabled={busy} className={`${authPrimary} mt-6`}>
           {busy ? 'One moment…' : action}
         </button>
-        {signup && (
-          <p className="mt-3 text-center text-xs text-muted">
-            By creating an account you agree to the{' '}
-            <Link to="/terms" className={textLink}>
-              terms
-            </Link>{' '}
-            and{' '}
-            <Link to="/privacy" className={textLink}>
-              privacy policy
-            </Link>
-            .
-          </p>
-        )}
       </form>
+      {/* Google under the form's own button (owner, 7 Dec 2026): the usual place, easy to find
+          right after the main action. The terms line sits under both, since it covers both. */}
+      {!forgot && googleEnabled() && (
+        <>
+          <p className="my-5 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+            or
+          </p>
+          <GoogleButton signup={signup} onSignedIn={() => navigate('/', { replace: true })} />
+        </>
+      )}
+      {signup && (
+        <p className="mt-3 text-center text-xs text-muted">
+          By creating an account you agree to the{' '}
+          <Link to="/terms" className={textLink}>
+            terms
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" className={textLink}>
+            privacy policy
+          </Link>
+          .
+        </p>
+      )}
       <p className="mt-8 text-center text-sm text-muted">
         {forgot ? 'Remembered it?' : signup ? 'Already have an account?' : 'New here?'}{' '}
         <button
@@ -238,7 +241,7 @@ export function LoginPage() {
       {!forgot && (
         <p className="mt-2 text-center text-sm text-muted">
           Just looking?{' '}
-          <Link to="/" className={textLink}>
+          <Link to={TRY} className={textLink}>
             Try it without an account
           </Link>
         </p>

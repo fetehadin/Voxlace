@@ -67,7 +67,7 @@ export function WritingCard({
       </div>
       {/* Polite and named: screen readers hear each step once, not a ticking timer. */}
       <p aria-live="polite" className="mt-4 flex items-center gap-2 text-sm text-muted">
-        <Icon name="nib" className="size-4 animate-pulse text-thread" />
+        <Icon name="nib" className="size-4 text-thread motion-safe:animate-pulse" />
         {step}…
       </p>
       <div aria-hidden="true" className="mt-4 flex flex-col gap-3">

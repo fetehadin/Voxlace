@@ -46,7 +46,8 @@ def test_a_guest_gets_one_draft_per_platform_and_nothing_is_stored(guest, owner_
     assert r.status_code == 200
     body = r.json()
     assert [d["platform"] for d in body["drafts"]] == ["x", "linkedin", "telegram"]
-    assert body["drafts"][0]["text"] == "Shipped it 🚀\n@sam"
+    # The fake AI signs off "@sam", a handle the guest never gave: it goes (critique F5).
+    assert body["drafts"][0]["text"] == "Shipped it 🚀"
     assert body["drafts"][0]["length"]["limit"] == 280
     assert all(d["receipt"] for d in body["drafts"])
     assert counts(owner_engine) == before  # no draft, check-in or prompt saved
@@ -68,6 +69,22 @@ def test_the_guest_prompt_uses_only_what_the_guest_wrote_and_the_shared_shapes(g
     assert "Fixed the sign-up bug" in seen[0]
     assert "Inspiration (not their voice)" in seen[0]
     assert "About the writer" not in seen[0]  # a guest has no summary card
+
+
+def test_a_guest_draft_loses_what_the_model_made_up(guest):
+    """Rule 10: the facts check cuts work the guest never described."""
+
+    class Pads(FakeAI):
+        def generate(self, prompt, purpose="draft", temperature=0.9):
+            if purpose == "facts_check":
+                return GenerationResult("Fixed the sign-up bug today.", "m", "google", "v")
+            return GenerationResult(
+                "Fixed the sign-up bug today. I rewrote the whole auth layer.", "m", "google", "v"
+            )
+
+    guest.state["ai"] = Pads()
+    r = write(guest, ["telegram"], topic="Fixed the sign-up bug today")
+    assert r.json()["drafts"][0]["text"] == "Fixed the sign-up bug today."
 
 
 def test_the_guest_limit_stops_before_any_ai_call(guest, monkeypatch):

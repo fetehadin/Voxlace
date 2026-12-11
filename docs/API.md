@@ -158,6 +158,10 @@ Works for any valid token, admitted or not.
 
 Returns the same shape as `GET /me`. Codes are case-insensitive and work once; a code made for one email works only for that email. Error: `400 invalid_invite`. Admins create codes with `python -m app.dev invite [--email sam@example.com]`.
 
+### `POST /contact` (no login)
+
+The homepage's and legal pages' Contact (11 Dec 2026). `{"email": "you@example.com", "message": "…", "name"?: "…"}` → `202 {"sent": true}`: the message is emailed to the support inbox through Resend, with the visitor's address as Reply-To, so a reply goes straight back to them. The text is never stored or logged. `email` must look like an address (`400 invalid_email`); `message` 1–4000 characters (`400 missing_text`); `name` up to 100. At most 5 messages per visitor an hour and 200 in all a day: `429 contact_limit`. Not set up (no `RESEND_API_KEY`) or Resend refused: `503 contact_unavailable`, and the page offers to copy the support address instead.
+
 ### Guest mode (FR-47)
 
 No login needed. Nothing of the guest's is stored: the API writes only a counter per UTC day and per hashed IP address (an IPv6 address counts by its /64 block, one home or phone). The address comes from the edge Worker's `X-Voxlace-Client-IP` header, trusted only when `X-Voxlace-Edge` matches the server's `EDGE_SECRET`; otherwise it's the address that reached the API. Limits: `GUEST_DAILY_DRAFTS` per visitor (default 12) and `GUEST_DAILY_TOTAL` for all guests (default 300). Each platform drafted and each revision counts 1. Past either one: `429 guest_limit`. Without `GUEST_SIGNING_KEY` in production: `503 guest_off`.

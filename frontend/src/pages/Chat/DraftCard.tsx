@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { DraftFiles } from '../../components/DraftFiles'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed, StatusPill } from '../../components/StatusPill'
 import { usePatchAnyDraft, useRestoreVersion, useUndoFixes } from '../../api/drafts'
 import { useProfile } from '../../api/profile'
 import { fixCount, wordDiff } from '../../lib/wordDiff'
-import { useMe, useZone } from '../../api/me'
+import { useMe, useProfileStrength, useZone } from '../../api/me'
 import { useTelegram } from '../../api/telegram'
 import { useConvertDraft, useScheduleDraft } from '../../api/threads'
 import type { DraftRow, ScheduleResult, ThreadCard } from '../../api/types'
@@ -347,6 +348,7 @@ export function DraftCard({
           <Icon name="nib" className="size-3.5" />
           AI draft
         </span>
+        <GeneralStyle />
       </footer>
 
       {revisable && mode !== 'edit' && (
@@ -538,6 +540,14 @@ function Status({
  * (FR-36), "Post to Telegram now" sends it to the channel on this click (rule 4); otherwise
  * the hand-off copies the text and opens the platform (FR-12).
  */
+/** After approving with a time: what happens at that time, per platform (rule 4: you post). */
+const NEXT = {
+  x: 'At that time you get a reminder here. One tap opens X with your post ready; you press Post.',
+  linkedin:
+    'At that time you get a reminder here. One tap copies it and opens LinkedIn; you paste and post.',
+  telegram: 'At that time you get a reminder here. One tap copies it for your Telegram channel.',
+} as const
+
 function Approved({
   quick,
   draft,
@@ -563,8 +573,25 @@ function Approved({
 }) {
   const hand = useHandOff(draft)
   const viaBot = hand.viaBot
+  // The homepage's thread ends at an approved post (DESIGN.md §4.5, 7 Dec 2026): while the plan
+  // stands, the line above it is teal and ends in a filled dot. A missed time or a bot error
+  // keeps the plain line.
+  const onTrack =
+    !draft.bot_error && !!draft.scheduled_for && !isMissed(draft.scheduled_for, new Date())
   return (
-    <div className="mt-4 border-t border-line pt-4 text-sm">
+    <div
+      data-thread={onTrack || undefined}
+      className={cn(
+        'relative mt-4 border-t pt-4 text-sm',
+        onTrack ? 'border-thread' : 'border-line',
+      )}
+    >
+      {onTrack && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-[4.5px] left-0 size-2 rounded-full bg-thread"
+        />
+      )}
       {draft.bot_error ? (
         // The bot tried at its time and Telegram said no (ADR 0001): say why, offer a way on.
         <p className="text-danger">
@@ -577,12 +604,19 @@ function Approved({
             {formatShort(draft.scheduled_for, zone)} passed. Post now or pick another time.
           </p>
         ) : (
-          <p>
-            <span className="font-semibold">
-              {viaBot ? `Posts to ${hand.botChannel}` : 'Planned for'}
-            </span>{' '}
-            {formatWhen(draft.scheduled_for, zone)}
-          </p>
+          <>
+            <p>
+              <span className="font-semibold">
+                {viaBot ? `Posts to ${hand.botChannel}` : 'Planned for'}
+              </span>{' '}
+              {formatWhen(draft.scheduled_for, zone)}
+            </p>
+            {/* What happens next, in words (critique F2, 7 Dec 2026): a tooltip isn't enough
+                on a phone or for a screen reader. */}
+            <p className="mt-1 text-muted">
+              {viaBot ? 'The bot posts it then. Nothing else to do.' : NEXT[draft.platform]}
+            </p>
+          </>
         ))
       )}
       {picked?.warning && <p className="mt-1 text-signal">{picked.warning}</p>}
@@ -722,4 +756,22 @@ function FixNote({
           ? "Couldn't check for mistakes right now. Your words are saved as you wrote them."
           : null
   return note ? <p className="mt-3 text-sm text-muted">{note}</p> : null
+}
+
+/**
+ * Until the user has imported posts, drafts can't sound like them yet: say so where they judge
+ * the draft, with the one step that fixes it (7 Dec 2026). Silent once posts are in, or while
+ * the profile strength hasn't loaded, so it never claims a voice either way.
+ */
+function GeneralStyle() {
+  const posts = useProfileStrength().data?.items.find((i) => i.id === 'posts')
+  if (!posts || posts.done) return null
+  return (
+    <span className="text-muted">
+      General style ·{' '}
+      <Link to="/import" className="text-thread underline underline-offset-4">
+        Import your posts to sound like you
+      </Link>
+    </span>
+  )
 }

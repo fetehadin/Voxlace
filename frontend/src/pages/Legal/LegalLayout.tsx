@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
+import { ContactEmail } from '../../components/ContactEmail'
 import { BuiltBy } from '../../components/BuiltBy'
 import { Link } from 'react-router'
 import { Wordmark } from '../../components/Logo'
 
 /** Where people reach us about privacy, terms or their account. Shown on both legal pages. */
-export const CONTACT_EMAIL = 'voxlacesupport@gmail.com'
+export { CONTACT_EMAIL } from '../../components/ContactEmail'
 
 /** The day these pages last changed. Bump it whenever a word of either page changes. */
 export const LEGAL_UPDATED = '6 December 2026'
@@ -39,11 +40,7 @@ export function LegalLayout({ title, children }: { title: string; children: Reac
           {children}
         </div>
         <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
-          Questions? Email{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`} className="text-thread underline underline-offset-4">
-            {CONTACT_EMAIL}
-          </a>
-          .
+          Questions? Email <ContactEmail className="text-thread underline underline-offset-4" />
         </p>
         <p className="mt-3 text-sm">
           <BuiltBy />

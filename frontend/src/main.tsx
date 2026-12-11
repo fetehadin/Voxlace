@@ -7,10 +7,12 @@ import { AppShell } from './components/AppShell'
 import { AuthGate } from './components/AuthGate'
 import { AppError, RouteError } from './components/Splash'
 // Self-hosted fonts (no third-party requests from user pages). Inter for all text, JetBrains
-// Mono for code, Noto Sans Ethiopic so Amharic renders (Inter has no Ethiopic letters).
+// Mono for code, Noto Sans Ethiopic so Amharic renders (Inter has no Ethiopic letters),
+// Newsreader for the public pages' headlines only.
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/jetbrains-mono/400.css'
+import '@fontsource/newsreader/500.css'
 import '@fontsource/noto-sans-ethiopic/400.css'
 import '@fontsource/noto-sans-ethiopic/600.css'
 import './index.css'
@@ -21,7 +23,7 @@ import { PrivacyPage } from './pages/Legal/PrivacyPage'
 import { TermsPage } from './pages/Legal/TermsPage'
 import { LoginPage } from './pages/Login/LoginPage'
 import { ResetPasswordPage } from './pages/Login/ResetPasswordPage'
-import { WelcomePage } from './pages/Welcome/WelcomePage'
+import { HowItWorks } from './pages/Welcome/HowItWorks'
 
 applyTheme(savedTheme())
 markVisit()
@@ -39,12 +41,13 @@ const routes: RouteObject[] = [
   // Public, no login: Google's consent screen links here (FR-37).
   { path: '/privacy', element: <PrivacyPage /> },
   { path: '/terms', element: <TermsPage /> },
-  // First run: full screen, no sidebar, but behind the same login, invite and privacy steps.
+  // How Voxlace works: once for a new account, again from Profile. Full screen, no sidebar,
+  // behind the same login, invite and privacy steps.
   {
     path: '/welcome',
     element: (
       <AuthGate>
-        <WelcomePage />
+        <HowItWorks />
       </AuthGate>
     ),
   },

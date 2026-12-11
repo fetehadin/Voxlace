@@ -5,7 +5,6 @@ import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
 import { recordVisitOnce } from '../api/admin'
-import { useThreads } from '../api/threads'
 import type { Notifications } from '../api/types'
 import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
@@ -31,10 +30,9 @@ const THEME_ICON: Record<Theme, IconName> = { light: 'moon', dark: 'sun' }
 const NEXT: Record<Theme, Theme> = { light: 'dark', dark: 'light' }
 const COLLAPSED_KEY = 'voxlace-sidebar-collapsed'
 const DRAFTS_OPEN_KEY = 'voxlace-drafts-open'
-const CHATS_OPEN_KEY = 'voxlace-chats-open'
 const WIDTH_KEY = 'voxlace-sidebar-width'
 /** The sidebar's width range when you drag its edge; dragging past MIN collapses it. */
-export const SIDEBAR = { min: 208, max: 420, initial: 260, rail: 64, collapseBelow: 160 }
+export const SIDEBAR = { min: 208, max: 420, initial: 260, rail: 72, collapseBelow: 160 }
 const TZ_SENT_KEY = 'voxlace-timezone-sent'
 
 /**
@@ -42,7 +40,7 @@ const TZ_SENT_KEY = 'voxlace-timezone-sent'
  * flat, full-height sidebar with New chat, the chat history, Drafts → X · LinkedIn · Telegram,
  * Calendar, and at the bottom the collapse button and the avatar → Profile. Notifications and
  * missed posts open from a bell, at every width, so the page keeps its room. Mobile: a top bar
- * and a bottom tab bar.
+ * whose ☰ holds everything (owner, 11 Dec 2026: no bottom tab bar, so the box sits on the keyboard).
  */
 export function AppShell() {
   const [theme, setTheme] = useState<Theme | null>(savedTheme)
@@ -114,6 +112,21 @@ export function AppShell() {
     </Tooltip>
   )
 
+  // Outside the card, at the top of the page (owner, 10 Dec 2026, after ScholarXIV).
+  const collapseButton = (
+    <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        className={iconButtonSm}
+      >
+        <Icon name="panel" />
+      </button>
+    </Tooltip>
+  )
+
   return (
     <div
       className="min-h-screen md:grid"
@@ -127,9 +140,11 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      {/* Flush with the page's edge, square corners (owner, 30 Nov 2026); drag its right edge
-          to make it wider or narrower. */}
-      <aside className="sticky top-0 hidden h-screen border-r border-line bg-sidebar md:block">
+      {/* A floating card inset from the page's edges (owner, 10 Dec 2026, after ScholarXIV):
+          the wordmark and the theme on top, the workspace, your chats scrolling on their own,
+          and you at the foot. The button that folds it sits outside it, at the top of the
+          page. Drag its right edge to make it wider or narrower. */}
+      <aside className="sticky top-0 hidden h-screen py-2 pl-2 md:block">
         {!collapsed && (
           <Resizer
             width={width}
@@ -140,69 +155,66 @@ export function AppShell() {
             }}
           />
         )}
-        <div className="flex h-full flex-col overflow-hidden">
+        <div className="flex h-full flex-col overflow-hidden rounded-panel border border-line bg-sidebar shadow-card">
           <div
             className={cn(
-              'flex items-center border-b border-line px-3 py-3',
-              collapsed ? 'flex-col gap-2' : 'justify-between pl-4',
+              'flex flex-none items-center pt-4 pb-1',
+              collapsed ? 'flex-col gap-3 px-2' : 'justify-between pr-3 pl-5',
             )}
           >
             <span className="text-ink">
-              {collapsed ? <LogoMark className="size-6" /> : <Wordmark className="h-6 w-auto" />}
+              {collapsed ? <LogoMark className="size-7" /> : <Wordmark className="h-6 w-auto" />}
             </span>
-            <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
+            <div className={cn('flex items-center gap-0.5', collapsed && 'flex-col')}>
               {count > 0 && <Bell notifications={notifications} />}
-              {goButton}
-              {themeButton}
+              {!collapsed && themeButton}
             </div>
           </div>
 
-          {/* Workspace on top, fixed, so the places never move; the chat history fills the
-              rest and scrolls on its own (DESIGN.md §2, 30 Nov 2026). */}
-          <nav
-            aria-label="Main"
-            className={cn(
-              'flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-3',
-              collapsed && 'items-center',
-            )}
-          >
-            {!collapsed && (
-              <h2 className="px-2.5 pb-1 text-xs font-semibold text-muted">Workspace</h2>
-            )}
-            <ul className={cn('flex flex-none flex-col gap-0.5', collapsed && 'items-center')}>
-              <li>
-                <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
-              </li>
-              <li>
-                <ChatsGroup collapsed={collapsed} />
-              </li>
-              <li>
-                <DraftsGroup collapsed={collapsed} />
-              </li>
-              <li>
-                <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
-              </li>
-              {me.data?.admin_role && (
-                <li>
-                  <NavItem to="/admin" icon="shield" label="Admin" collapsed={collapsed} />
-                </li>
+          {/* Workspace and Chats scroll together, so an open Drafts pushes the chats down instead
+              of squeezing them (owner, 10 Dec 2026, like ScholarXIV). */}
+          <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
+            <div className={cn('flex-none pt-5', collapsed ? 'px-2' : 'px-2.5')}>
+              {!collapsed && (
+                <h2 className="px-2.5 pb-1.5 text-xs font-semibold text-muted">Workspace</h2>
               )}
-            </ul>
-            <div className={cn('mt-auto pt-3', collapsed && 'flex justify-center')}>
-              <FeedbackDialog collapsed={collapsed} />
+              <ul className={cn('flex flex-col gap-0.5', collapsed && 'items-center')}>
+                <li>
+                  <NavItem to="/" icon="plus" label="New chat" collapsed={collapsed} action />
+                </li>
+                <li>
+                  <SearchItem collapsed={collapsed} onOpen={() => setGoOpen(true)} />
+                </li>
+                {collapsed && (
+                  <li>
+                    <NavItem to="/chats" icon="chat" label="Chats" collapsed />
+                  </li>
+                )}
+                <li>
+                  <DraftsGroup collapsed={collapsed} />
+                </li>
+                <li>
+                  <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
+                </li>
+                {me.data?.admin_role && (
+                  <li>
+                    <NavItem to="/admin" icon="shield" label="Admin" collapsed={collapsed} />
+                  </li>
+                )}
+              </ul>
             </div>
+            {!collapsed && <ChatsSection />}
           </nav>
 
-          <div
-            className={cn('flex gap-1 p-2', collapsed ? 'flex-col items-center' : 'items-center')}
-          >
+          <div className={cn('flex flex-none flex-col gap-1 p-2', collapsed && 'items-center')}>
+            <FeedbackDialog collapsed={collapsed} />
             <Tip content="Profile" show={collapsed}>
               <NavLink
                 to="/profile"
                 className={({ isActive }) =>
                   cn(
-                    'flex min-w-0 flex-1 items-center gap-3 rounded-full p-1.5 transition-colors duration-(--duration) ease-(--ease)',
-                    collapsed ? 'justify-center' : 'bg-bubble pr-3',
+                    'flex min-w-0 items-center gap-3 rounded-control p-1.5 transition-colors duration-(--duration) ease-(--ease)',
+                    collapsed ? 'justify-center' : 'w-full pr-3',
                     isActive ? 'bg-sunken' : 'hover:bg-sunken',
                   )
                 }
@@ -221,17 +233,6 @@ export function AppShell() {
                 </span>
               </NavLink>
             </Tip>
-            <Tooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-              <button
-                type="button"
-                onClick={toggleCollapsed}
-                aria-expanded={!collapsed}
-                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className={iconButtonSm}
-              >
-                <Icon name={collapsed ? 'expand' : 'collapse'} />
-              </button>
-            </Tooltip>
           </div>
         </div>
       </aside>
@@ -239,7 +240,7 @@ export function AppShell() {
       {/* Mobile (owner, 6 Dec 2026): ☰ (your chats), the wordmark (in a chat, its title and
           menu), the bell when something needs you, and search. The theme toggle is in ☰. */}
       <header className="sticky top-0 z-10 flex items-center gap-1 bg-paper py-2 pr-4 pl-2 md:hidden">
-        <PhoneMenu theme={current} onSwitchTheme={switchTheme} />
+        <PhoneMenu theme={current} onSwitchTheme={switchTheme} name={name} />
         {chatId ? (
           <ChatTitleMenu chatId={chatId} className="min-w-0" />
         ) : (
@@ -256,10 +257,10 @@ export function AppShell() {
         tabIndex={-1}
         // clip: nothing on a page can make it wider than the screen (owner, 6 Dec 2026); unlike
         // hidden, it keeps the sticky top bar working.
-        className="relative min-w-0 overflow-x-clip bg-paper pb-16 outline-none md:pb-0"
+        className="relative min-w-0 overflow-x-clip bg-paper outline-none"
       >
         <TopBarProvider>
-          <TopBar path={behind?.pathname} />
+          <TopBar path={behind?.pathname} lead={collapseButton} />
           {/* Profile floats over the page you were on (DESIGN §4.7), like Claude's Settings. */}
           {behind && <PageBehind location={behind} />}
           <BehindProfile.Provider value={behind ? behind.pathname + behind.search : '/'}>
@@ -269,7 +270,6 @@ export function AppShell() {
       </main>
 
       <DoneNotice />
-      <MobileTabs />
       <CommandBar open={goOpen} onOpenChange={setGoOpen} onSwitchTheme={switchTheme} />
     </div>
   )
@@ -326,7 +326,10 @@ function NavItem({
   )
 }
 
-/** Drafts opens to X · LinkedIn · Telegram (DESIGN.md §2). Remembered per browser. */
+/**
+ * Drafts opens to X, LinkedIn and Telegram, one row each with its logo and name, listed like
+ * the chats (DESIGN.md §2; beta feedback, 10 Dec 2026). Open or shut is remembered per browser.
+ */
 function DraftsGroup({ collapsed }: { collapsed: boolean }) {
   const onDrafts = useLocation().pathname.startsWith('/drafts')
   const [open, setOpen] = useState(() => remembered(DRAFTS_OPEN_KEY, true))
@@ -359,27 +362,17 @@ function DraftsGroup({ collapsed }: { collapsed: boolean }) {
         <Icon name={open ? 'chevron-down' : 'chevron-right'} className="ml-auto size-4" />
       </button>
       {open && (
-        <ul
-          id="drafts-platforms"
-          className="mt-0.5 mb-1 ml-[19px] flex gap-1 border-l border-line pl-2"
-        >
+        <ul id="drafts-platforms" className="mt-0.5 mb-1 flex flex-col gap-0.5 pl-[30px]">
           {PLATFORMS.map((p) => (
             <li key={p}>
-              <Tooltip content={LABEL[p]}>
-                <NavLink
-                  to={`/drafts/${p}`}
-                  className={({ isActive }) =>
-                    cn(
-                      'grid size-9 place-items-center rounded-control transition-colors duration-(--duration) ease-(--ease)',
-                      isActive ? 'bg-sunken' : 'hover:bg-sunken',
-                    )
-                  }
-                >
-                  {/* The logo is the name (product owner, 27 Nov 2026); screen readers hear it. */}
-                  <PlatformMark platform={p} className="size-5" />
-                  <span className="sr-only">{LABEL[p]} drafts</span>
-                </NavLink>
-              </Tooltip>
+              <NavLink
+                to={`/drafts/${p}`}
+                aria-label={`${LABEL[p]} drafts`}
+                className={({ isActive }) => cn(navItem, isActive && navItemOn)}
+              >
+                <PlatformMark platform={p} className="size-[18px] flex-none" />
+                <span className="truncate">{LABEL[p]}</span>
+              </NavLink>
             </li>
           ))}
         </ul>
@@ -469,72 +462,62 @@ function Resizer({
 }
 
 /**
- * Chats opens to your recent chats (owner, 30 Nov 2026): a chat you just started shows up at
- * once. The row refreshes the list on hover; All chats and Archived are at its end.
+ * Your chats as their own section under the workspace (owner, 10 Dec 2026, after ScholarXIV):
+ * a "Chats" heading, then the recent chats. It scrolls with the workspace above it, as one
+ * list. No refresh button (owner, 11 Dec 2026): the list updates itself.
  */
-function ChatsGroup({ collapsed }: { collapsed: boolean }) {
-  const path = useLocation().pathname
-  const onChats = path === '/chats' || path.startsWith('/chat/')
-  const [open, setOpen] = useState(() => remembered(CHATS_OPEN_KEY, true))
-  const list = useThreads()
-  if (collapsed)
-    return (
-      <Tooltip content="Chats" side="right">
-        <NavLink
-          to="/chats"
-          className={cn(navItem, 'size-10 justify-center px-0', onChats && navItemOn)}
-        >
-          <Icon name="chat" className="size-[18px] flex-none" />
-          <span className="sr-only">Chats</span>
-        </NavLink>
-      </Tooltip>
-    )
+function ChatsSection() {
   return (
-    <div className="flex-none">
-      <div className="group/chats relative">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="chats-recent"
-          onClick={() => {
-            remember(CHATS_OPEN_KEY, !open)
-            setOpen(!open)
-          }}
-          className={cn(navItem, 'pr-16', path === '/chats' && navItemOn)}
-        >
-          <Icon name="chat" className="size-[18px] flex-none" />
-          Chats
-          <Icon
-            name={open ? 'chevron-down' : 'chevron-right'}
-            className="absolute right-2.5 size-4"
-          />
-        </button>
-        <Tooltip content="Refresh chats">
-          <button
-            type="button"
-            aria-label="Refresh chats"
-            onClick={() => void list.refetch()}
-            className={cn(
-              iconButtonSm,
-              'absolute top-0.5 right-8 size-8 opacity-0 group-hover/chats:opacity-100 focus-visible:opacity-100',
-              list.isFetching && 'animate-spin',
-            )}
-          >
-            <Icon name="refresh" className="size-4" />
-          </button>
-        </Tooltip>
+    <div className="mt-5">
+      <h2 className="px-5 pb-1 text-xs font-semibold text-muted">Chats</h2>
+      <div className="px-2.5">
+        <ChatList id="chats-recent" bare />
       </div>
-      {open && <ChatList id="chats-recent" />}
     </div>
   )
 }
 
+/** Search opens Go to anything (⌘K), as a row like the places around it. */
+function SearchItem({ collapsed, onOpen }: { collapsed: boolean; onOpen: () => void }) {
+  return (
+    <Tip content="Search" show={collapsed}>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-keyshortcuts="Control+K Meta+K"
+        className={cn('group/search', navItem, collapsed && 'size-10 justify-center px-0')}
+      >
+        <Icon name="search" className="size-[18px] flex-none" />
+        <span className={collapsed ? 'sr-only' : 'truncate'}>Search</span>
+        {!collapsed && (
+          <span
+            aria-hidden="true"
+            className="ml-auto flex gap-0.5 opacity-0 transition-opacity duration-(--duration) group-hover/search:opacity-100 group-focus-visible/search:opacity-100"
+          >
+            <Kbd>{MOD}</Kbd>
+            <Kbd>K</Kbd>
+          </span>
+        )}
+      </button>
+    </Tip>
+  )
+}
+
 /**
- * The phone's ☰ (DESIGN.md §2, owner, 6 Dec 2026): phones have no sidebar, so this slides in
- * from the left with New chat, your five latest chats, All chats and the theme.
- * It closes when you go somewhere.
+ * The phone's ☰ (DESIGN.md §2; like ChatGPT's, owner, 11 Dec 2026): phones have no sidebar and
+ * no tab bar, so everything is here. Drafts for each app and Calendar on top, your chats under
+ * them (the list scrolls), and at the foot New chat beside your avatar → Profile. The theme
+ * sits beside ✕. It closes when you go somewhere.
  */
-function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () => void }) {
+function PhoneMenu({
+  theme,
+  onSwitchTheme,
+  name,
+}: {
+  theme: Theme
+  onSwitchTheme: () => void
+  name: string
+}) {
   const [open, setOpen] = useState(false)
   const admin = Boolean(useMe().data?.admin_role)
   const where = useLocation()
@@ -544,6 +527,8 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
     if (last.current !== page) setOpen(false)
     last.current = page
   }, [page])
+  const row = ({ isActive }: { isActive: boolean }) =>
+    cn(navItem, 'min-h-11 text-md', isActive && navItemOn)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger aria-label="Menu" className={cn(iconButtonSm, 'size-10 text-ink')}>
@@ -551,7 +536,7 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="w-[80%] max-w-xs gap-0 bg-sidebar p-3 pt-4"
+        className="w-[85%] max-w-sm gap-0 bg-sidebar p-0"
         // Focus the panel, not its first link, so nothing lights up the moment it opens.
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -560,29 +545,75 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">
-          New chat, your chats and past check-ins.
+          Your drafts, the calendar, your chats, New chat and Profile.
         </SheetDescription>
-        <Wordmark className="mb-4 ml-2 h-5 w-auto self-start text-ink" />
-        <NavLink
-          to="/"
-          end
-          className="flex min-h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-on-primary"
+        <Wordmark className="mt-5 mb-3 ml-5 h-5 w-auto flex-none self-start text-ink" />
+        <nav
+          aria-label="Main"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
         >
-          <Icon name="plus" className="size-[18px]" />
-          New chat
-        </NavLink>
-        {admin && (
-          <NavLink to="/admin" className={cn(navItem, 'mt-2')}>
-            <Icon name="shield" className="size-[18px] flex-none" />
-            Admin
+          <ul className="flex flex-col gap-0.5">
+            {PLATFORMS.map((p) => (
+              <li key={p}>
+                <NavLink to={`/drafts/${p}`} className={row}>
+                  <PlatformMark platform={p} className="size-5 flex-none" />
+                  {LABEL[p]} drafts
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <NavLink to="/calendar" className={row}>
+                <Icon name="calendar" className="size-5 flex-none" />
+                Calendar
+              </NavLink>
+            </li>
+            {admin && (
+              <li>
+                <NavLink to="/admin" className={row}>
+                  <Icon name="shield" className="size-5 flex-none" />
+                  Admin
+                </NavLink>
+              </li>
+            )}
+            <li>
+              <FeedbackDialog />
+            </li>
+          </ul>
+          <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
+          <ChatList bare />
+        </nav>
+        <div className="flex flex-none items-center gap-2 border-t border-line px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <NavLink
+            to="/"
+            end
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
+          >
+            <Icon name="plus" className="size-[18px]" />
+            New chat
           </NavLink>
-        )}
-        <FeedbackDialog />
-        <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
-        <ChatList bare />
-        <button type="button" onClick={onSwitchTheme} className={cn(navItem, 'mt-auto')}>
-          <Icon name={THEME_ICON[theme]} className="size-[18px] flex-none" />
-          {theme === 'light' ? 'Dark mode' : 'Light mode'}
+          <NavLink
+            to="/profile"
+            aria-label={`Profile & settings (${name})`}
+            className="ml-auto grid size-11 place-items-center rounded-full"
+          >
+            <StrengthRing>
+              <span
+                aria-hidden="true"
+                className="grid size-9 place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
+              >
+                {name.charAt(0).toUpperCase()}
+              </span>
+            </StrengthRing>
+          </NavLink>
+        </div>
+        {/* Beside ✕ at the top, where the desktop sidebar has it (owner, 10 Dec 2026). */}
+        <button
+          type="button"
+          onClick={onSwitchTheme}
+          aria-label={theme === 'light' ? 'Dark mode' : 'Light mode'}
+          className={cn(iconButtonSm, 'absolute top-3 right-13 size-9 text-ink')}
+        >
+          <Icon name={THEME_ICON[theme]} className="size-[18px]" />
         </button>
       </SheetContent>
     </Sheet>
@@ -636,44 +667,6 @@ function Bell({ notifications, className }: { notifications?: Notifications; cla
         <NotificationsPanel />
       </SheetContent>
     </Sheet>
-  )
-}
-
-function MobileTabs() {
-  const tabs: Array<{ to: string; label: string; icon: IconName; end?: boolean }> = [
-    { to: '/', label: 'Chat', icon: 'chat', end: true },
-    { to: '/drafts/x', label: 'Drafts', icon: 'drafts' },
-    { to: '/calendar', label: 'Calendar', icon: 'calendar' },
-    { to: '/profile', label: 'Profile', icon: 'user' },
-  ]
-  const path = useLocation().pathname
-  // Drafts covers every platform's page; Chat covers New chat and every thread.
-  const active = (label: string) =>
-    label === 'Drafts'
-      ? path.startsWith('/drafts')
-      : label === 'Chat' && (path.startsWith('/chat/') || path === '/chats')
-  return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-sidebar md:hidden"
-    >
-      {tabs.map((t) => (
-        <NavLink
-          key={t.to}
-          to={t.to}
-          end={t.end}
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-14 flex-col items-center justify-center gap-1 text-xs',
-              isActive || active(t.label) ? 'font-semibold text-ink' : 'text-muted',
-            )
-          }
-        >
-          <Icon name={t.icon} />
-          {t.label}
-        </NavLink>
-      ))}
-    </nav>
   )
 }
 

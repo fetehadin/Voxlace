@@ -69,3 +69,10 @@ GITHUB_APP_SLUG=
 # The app's private key (PEM) on one line, with \n for each line break.
 GITHUB_APP_PRIVATE_KEY=
 GITHUB_WEBHOOK_SECRET=
+
+# Contact form (POST /contact, 11 Dec 2026): messages are emailed through Resend (resend.com).
+# Empty RESEND_API_KEY turns the form off (Contact then offers to copy the address).
+# CONTACT_FROM must be on the domain verified in Resend (voxlace.fetehadin.com).
+RESEND_API_KEY=
+CONTACT_FROM=Voxlace <contact@voxlace.fetehadin.com>
+CONTACT_TO=voxlacesupport@gmail.com

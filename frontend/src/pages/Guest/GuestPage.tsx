@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
-import { LegalLinks } from '../Legal/LegalLayout'
+import { BuiltBy } from '../../components/BuiltBy'
 import { useGuestRevise, useGuestWrite, type GuestDraft } from '../../api/guest'
 import type { Platform } from '../../api/types'
 import { LengthCounter } from '../../components/LengthCounter'
@@ -14,10 +14,12 @@ import { ApiError } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
 import { Icon } from '../../components/Icon'
 import { starterLabel, startersFor } from '../../lib/starters'
-import { chip, chipOn, primary, secondary } from '../../lib/ui'
+import { chip, primary } from '../../lib/ui'
 import { Wordmark } from '../../components/Logo'
 import { ghost } from '../../lib/ui'
-import { exampleFor, ROLES, type Role } from './roles'
+import { WHERE } from '../Home/homeContent'
+import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
+import { useScrollFade } from '../../lib/useScrollFade'
 
 const QUICK = ['Shorter', 'Punchier', 'End with a question']
 
@@ -32,24 +34,35 @@ const QUICK = ['Shorter', 'Punchier', 'End with a question']
 export function GuestPage() {
   const saved = loadGuest()
   const [topic, setTopic] = useState(saved?.topic ?? '')
-  const [platforms, setPlatforms] = useState<Platform[]>(['x', 'linkedin'])
+  const [platforms, setPlatforms] = useState<Platform[]>(savedPlatforms)
   const [drafts, setDrafts] = useState<GuestDraft[]>(saved?.drafts ?? [])
-  const [role, setRole] = useState<Role | null>(null)
   const [asked, setAsked] = useState<Platform[]>([])
   const request = useRef(0)
+  // What's in the box now: a draft that lands later is saved beside it, not the old text.
+  const typed = useRef(topic)
   const write = useGuestWrite()
   const boxId = useId()
+  const ideasFade = useScrollFade<HTMLDivElement>()
   const empty = !topic.trim()
   const writing = write.isPending
+  const started = writing || drafts.length > 0
 
-  function keep(next: GuestDraft[], text = topic) {
+  function keep(next: GuestDraft[]) {
     setDrafts(next)
-    saveGuest({ topic: text.trim(), drafts: next })
+    saveGuest({ topic: typed.current, drafts: next })
+  }
+
+  /** The box is saved as you type, so text you delete stays deleted after a refresh. */
+  function type(text: string) {
+    setTopic(text)
+    typed.current = text
+    saveGuest({ topic: text, drafts })
   }
 
   function generate() {
     if (empty || !platforms.length || writing) return
     const run = ++request.current
+    savePlatforms(platforms) // a new account starts with the apps they tried (7 Dec 2026)
     setAsked(platforms)
     write.mutate(
       { topic: topic.trim(), platforms },
@@ -67,22 +80,21 @@ export function GuestPage() {
   function writeIdea(starter: 'quote' | 'fact') {
     if (!platforms.length || writing) return
     const run = ++request.current
+    savePlatforms(platforms)
     setAsked(platforms)
     write.mutate(
       { starter, platforms },
-      { onSuccess: (r) => run === request.current && keep(r.drafts, '') },
+      { onSuccess: (r) => run === request.current && keep(r.drafts) },
     )
   }
 
   function pickStarter(s: string) {
-    setTopic(s)
+    type(s)
     document.getElementById(boxId)?.focus()
   }
 
-  const example = exampleFor(role)
-
   return (
-    <div className="min-h-screen">
+    <div data-world="paper" className="min-h-screen bg-paper text-ink">
       <header className="flex items-center justify-between border-b border-line bg-paper px-4 py-3 md:px-6">
         <Link to="/" aria-label="Voxlace home" className="text-ink">
           <Wordmark className="h-5 w-auto" />
@@ -96,60 +108,71 @@ export function GuestPage() {
           </Link>
         </nav>
       </header>
-      <main className="mx-auto max-w-column px-4 pt-10 pb-6 md:px-6 md:pt-16">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">Try Voxlace</h1>
-        <p className="mt-2 text-muted">
-          Say what you did today and get a draft for X, LinkedIn and Telegram. No account needed.
+      {/* Landing-like (owner, 11 Dec 2026): until there are drafts, the question and the box sit
+          in the middle of the screen, wider, with one row of ideas under it and nothing else.
+          The thread's teal line and dot lead into the question, as on the homepage. */}
+      <main
+        className={cn(
+          'mx-auto flex w-full max-w-2xl flex-col px-4 md:px-6',
+          started ? 'pt-10 pb-6 md:pt-14' : 'min-h-[calc(100dvh-4.25rem)] justify-center py-10',
+        )}
+      >
+        <span aria-hidden="true" className="flex items-center">
+          <span className="h-px w-12 bg-thread" />
+          <span className="size-2 rounded-full bg-thread" />
+        </span>
+        <h1 className="mt-6 font-display text-[clamp(2.2rem,5vw,3.25rem)] leading-[1.05] font-medium tracking-[-0.02em] text-balance">
+          What did you do today?
+        </h1>
+        <p className="mt-3 text-lg text-pretty text-muted">
+          One line becomes a draft for X, LinkedIn and Telegram. No account needed, nothing saved on
+          our server.
         </p>
 
-        <div role="group" aria-label="I am a" className="mt-6 flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted">I'm a</span>
-          {ROLES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              aria-pressed={role === r.id}
-              onClick={() => setRole(role === r.id ? null : r.id)}
-              className={cn(chip, role === r.id && chipOn)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-
-        <label htmlFor={boxId} className="mt-6 mb-2 block font-semibold">
+        <label htmlFor={boxId} className="sr-only">
           What did you do today?
         </label>
-        <Composer
-          id={boxId}
-          value={topic}
-          onChange={setTopic}
-          onSubmit={generate}
-          canSubmit={!empty && platforms.length > 0}
-          busy={writing}
-          onStop={stop}
-          placeholder="What you made, fixed or learned…"
-          maxLength={4000}
-          sendLabel={platforms.length > 1 ? `Write ${platforms.length} drafts` : 'Write a draft'}
-          platforms={{ value: platforms, onChange: setPlatforms }}
-          rows={2}
-          menu="below"
-        />
+        <div className="mt-8">
+          <Composer
+            id={boxId}
+            value={topic}
+            onChange={type}
+            onSubmit={generate}
+            canSubmit={!empty && platforms.length > 0}
+            busy={writing}
+            onStop={stop}
+            placeholder="What you made, fixed or learned…"
+            maxLength={4000}
+            sendLabel={platforms.length > 1 ? `Write ${platforms.length} drafts` : 'Write a draft'}
+            platforms={{ value: platforms, onChange: setPlatforms }}
+            rows={2}
+            menu="below"
+          />
+        </div>
+        {/* One row of ideas: three starters, then a quote or a fact written in one tap (FR-61).
+            On phones it's a row you swipe sideways. */}
         {empty && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {startersFor(role ?? undefined).map((s) => (
-              <button key={s} type="button" onClick={() => pickStarter(s)} className={chip}>
+          <div
+            ref={ideasFade}
+            className="scroll-row -mx-4 mt-3 flex gap-2 px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
+          >
+            {startersFor(undefined).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => pickStarter(s)}
+                className={cn(chip, 'flex-none')}
+              >
                 {starterLabel(s)}
               </button>
             ))}
-            {/* FR-61: guests get a life quote or a general fact, written in one tap. */}
             {(['quote', 'fact'] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 disabled={writing || !platforms.length}
                 onClick={() => writeIdea(s)}
-                className={chip}
+                className={cn(chip, 'flex-none')}
               >
                 <Icon name="sparkle" className="size-4 text-thread" />
                 {s === 'quote' ? 'Quote' : 'Fact'}
@@ -158,10 +181,6 @@ export function GuestPage() {
             ))}
           </div>
         )}
-        <p className="mt-3 text-sm text-muted">
-          No account needed. Nothing you write is saved on our server. Guest drafts use a general
-          style; create an account and import your posts to sound like you.
-        </p>
         {write.error &&
           (write.error instanceof ApiError && write.error.code === 'guest_limit' ? (
             <p role="status" className="mt-3 text-sm text-muted">
@@ -183,35 +202,23 @@ export function GuestPage() {
             {LABEL[f.platform]}: {f.message}
           </p>
         ))}
-        <div className="mt-8 flex flex-col gap-4">
-          {writing && asked.map((p) => <WritingCard key={p} platform={p} onStop={stop} />)}
-          {drafts.length === 0 && !writing && <ExampleCard text={example.draft} />}
-          {drafts.map((d, i) => (
-            <GuestCard
-              key={`${d.platform}-${i}`}
-              draft={d}
-              onChange={(next) => keep(drafts.map((x, j) => (j === i ? next : x)))}
-            />
-          ))}
-        </div>
-
-        <LegalLinks className="mt-12 border-t border-line pt-6" />
+        {started && (
+          <div className="mt-8 flex flex-col gap-4">
+            {writing && asked.map((p) => <WritingCard key={p} platform={p} onStop={stop} />)}
+            {drafts.map((d, i) => (
+              <GuestCard
+                key={`${d.platform}-${i}`}
+                draft={d}
+                onChange={(next) => keep(drafts.map((x, j) => (j === i ? next : x)))}
+              />
+            ))}
+          </div>
+        )}
       </main>
+      <footer className="mx-auto max-w-2xl px-4 pb-8 text-center text-sm text-muted md:px-6">
+        <BuiltBy />
+      </footer>
     </div>
-  )
-}
-
-/** A made-up draft for the chosen role, shown until the visitor has real ones (FR-50). */
-function ExampleCard({ text }: { text: string }) {
-  return (
-    <article aria-label="Example draft" className="rounded-panel border border-line bg-surface p-4">
-      <header className="flex items-center gap-2 text-sm">
-        <PlatformMark platform="x" />
-        <span className="font-semibold">Example</span>
-        <span className="text-muted">· what an X draft looks like</span>
-      </header>
-      <p className="mt-3 text-md leading-writing whitespace-pre-wrap text-muted">{text}</p>
-    </article>
   )
 }
 
@@ -220,7 +227,9 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
   const [ask, setAsk] = useState('')
   const [question, setQuestion] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [approving, setApproving] = useState(false)
   const askId = useId()
+  const approveId = useId()
 
   function change(instruction: string) {
     if (!instruction.trim() || revise.isPending) return
@@ -252,6 +261,10 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
         <PlatformMark platform={draft.platform} className="size-5" />
         <span className="sr-only">{LABEL[draft.platform]}</span>
         <span className="text-xs font-semibold text-thread">AI draft</span>
+        {/* Says what a guest is judging (7 Dec 2026): not their voice yet. */}
+        <span className="rounded-full border border-line px-2 py-0.5 text-xs text-muted">
+          General style
+        </span>
         <span className="ml-auto">
           <LengthCounter
             text={draft.text}
@@ -309,10 +322,47 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
         >
           {copied ? 'Copied' : 'Copy text'}
         </button>
-        <Link to="/login" state={{ mode: 'signup' }} className={secondary}>
-          Save, approve and schedule: create an account
-        </Link>
+        {/* "You approve every post" taught where it happens (7 Dec 2026): a real Approve that
+            first says what approving does on this app, then asks for the account. */}
+        <button
+          type="button"
+          aria-expanded={approving}
+          aria-controls={approveId}
+          onClick={() => setApproving((v) => !v)}
+          className={primary}
+        >
+          Approve
+        </button>
       </div>
+      {approving && (
+        <div id={approveId} className="mt-3 rounded-panel border border-line p-4 text-sm">
+          <p>
+            <span className="font-semibold">When you approve:</span> {WHERE[draft.platform]}
+          </p>
+          <p className="mt-1 text-muted">
+            Nothing posts until you approve it, now or at a time you pick.
+          </p>
+          <Link
+            to="/login"
+            state={{ mode: 'signup' }}
+            className={cn(primary, 'mt-3 w-full sm:w-auto')}
+          >
+            Create a free account to approve
+          </Link>
+          <p className="mt-2 text-xs text-muted">This draft comes with you.</p>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">
+        Not your voice yet.{' '}
+        <Link
+          to="/login"
+          state={{ mode: 'signup' }}
+          className="text-thread underline underline-offset-4"
+        >
+          It sounds like you once you import your posts
+        </Link>
+        .
+      </p>
     </article>
   )
 }

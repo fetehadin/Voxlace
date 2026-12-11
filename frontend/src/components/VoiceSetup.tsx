@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { useProfile, useSaveProfile } from '../api/profile'
 import { MAIN_GOALS, type MainGoal } from '../lib/profession'
 import { snooze, snoozed } from '../lib/storage'
-import { chip, chipOn, ghost, secondary } from '../lib/ui'
+import { chip, chipOn, ghost, primary, secondary } from '../lib/ui'
 import { cn } from '../lib/utils'
 import { Icon } from './Icon'
 
@@ -37,21 +37,31 @@ export function VoiceSetup() {
     >
       <h2 id="voice-setup" className="flex items-center gap-2 font-semibold">
         <Icon name="nib" className="size-4 text-thread" />
-        {done ? 'Thanks. Your next drafts use this.' : 'Make your drafts sound more like you'}
+        {done ? 'Thanks. Your next drafts use this.' : 'Make your drafts sound like you'}
       </h2>
       {!done && (
-        <p className="mt-1 text-muted">Optional. Two taps; change it any time in Profile.</p>
+        <p className="mt-1 text-muted">
+          Until you import your past posts, drafts use a general style. Your export file is read
+          once, then deleted; only your posts stay, to teach Voxlace how you write.
+        </p>
       )}
 
+      {/* Import is what makes Voxlace sound like you, so it leads (7 Dec 2026); the two
+          questions are the smaller, optional step. */}
       {!open ? (
-        <button
-          type="button"
-          aria-expanded={false}
-          onClick={() => setOpen(true)}
-          className={cn(secondary, 'mt-3')}
-        >
-          Answer two questions
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link to="/import" className={primary}>
+            Import your posts
+          </Link>
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setOpen(true)}
+            className={secondary}
+          >
+            Answer two questions
+          </button>
+        </div>
       ) : (
         <>
           <p className="mt-4 font-semibold">What do you do?</p>
@@ -100,10 +110,11 @@ export function VoiceSetup() {
       {save.isError && <ErrorNote className="mt-3">{save.error.message}</ErrorNote>}
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-        <Link to="/import" className="text-thread underline underline-offset-4">
-          Import your past posts
-        </Link>
-        <span className="text-muted">for a closer voice.</span>
+        {open && (
+          <Link to="/import" className="text-thread underline underline-offset-4">
+            Import your posts
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => {

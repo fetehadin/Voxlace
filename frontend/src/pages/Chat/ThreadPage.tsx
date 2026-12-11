@@ -212,6 +212,8 @@ function ThreadView({ thread }: { thread: Thread }) {
   }, [])
 
   const onSelectText = useCallback((t: string) => setSelection(t), [])
+  // An edited check-in writes again for the platforms this chat already has (8 Dec 2026).
+  const rewritePlatforms = [...new Set(live.map((d) => d.platform))]
   const byId = new Map(thread.drafts.map((d) => [d.id, d]))
   const checkinMessage = thread.messages.find((m) => m.role === 'user' && !m.draft_id)
   // Every card per draft, oldest first: the last one is in the panel, the rest are history.
@@ -276,7 +278,12 @@ function ThreadView({ thread }: { thread: Thread }) {
 
       <div className="pt-10 xl:col-start-1">
         {thread.checkin_id ? (
-          <CheckinMessage checkinId={thread.checkin_id} text={thread.checkin_text} />
+          <CheckinMessage
+            checkinId={thread.checkin_id}
+            text={thread.checkin_text}
+            rewrites={rewritePlatforms.length > 0}
+            onChanged={() => writer.write(rewritePlatforms)}
+          />
         ) : (
           <p className="text-right text-sm text-muted">You deleted this check-in.</p>
         )}
@@ -429,7 +436,7 @@ function ThreadView({ thread }: { thread: Thread }) {
 
       <div
         ref={composer}
-        className="sticky bottom-16 z-[1] mt-auto bg-paper pt-6 pb-4 md:bottom-0 xl:col-start-1 xl:row-start-3"
+        className="sticky bottom-0 z-[1] mt-auto bg-paper pt-6 pb-2 md:pb-4 xl:col-start-1 xl:row-start-3"
       >
         {pill && (
           <button
@@ -888,10 +895,21 @@ function useReviseFor() {
 type Reviser = ReturnType<typeof useReviseFor>
 
 /**
- * The day's check-in (FR-6): edit it, or delete it. Drafts already made from it stay; new
- * drafts use the edited text.
+ * The day's check-in (FR-6): edit it, or delete it. Drafts already made from it stay; saving
+ * changed text writes new drafts from it for the chat's platforms (`onChanged`).
  */
-function CheckinMessage({ checkinId, text }: { checkinId: string; text: string }) {
+function CheckinMessage({
+  checkinId,
+  text,
+  rewrites,
+  onChanged,
+}: {
+  checkinId: string
+  text: string
+  /** Saving writes new drafts, so the button says so. */
+  rewrites: boolean
+  onChanged: () => void
+}) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState(text)
   const patch = usePatchCheckin()
@@ -904,8 +922,17 @@ function CheckinMessage({ checkinId, text }: { checkinId: string; text: string }
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (value.trim())
-              patch.mutate({ id: checkinId, text: value }, { onSuccess: () => setEditing(false) })
+            if (!value.trim()) return
+            if (value.trim() === text.trim()) return setEditing(false)
+            patch.mutate(
+              { id: checkinId, text: value },
+              {
+                onSuccess: () => {
+                  setEditing(false)
+                  onChanged()
+                },
+              },
+            )
           }}
         >
           <label htmlFor={boxId} className="mb-1 block text-right text-sm font-semibold">
@@ -923,7 +950,7 @@ function CheckinMessage({ checkinId, text }: { checkinId: string; text: string }
               Cancel
             </button>
             <button type="submit" disabled={patch.isPending || !value.trim()} className={primary}>
-              Save check-in
+              {rewrites ? 'Save and write new drafts' : 'Save check-in'}
             </button>
           </div>
         </form>
