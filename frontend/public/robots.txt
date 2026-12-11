@@ -1,0 +1,5 @@
+# Voxlace: the public pages are indexed; app screens say noindex themselves.
+User-agent: *
+Allow: /
+
+Sitemap: https://voxlace.fetehadin.com/sitemap.xml
