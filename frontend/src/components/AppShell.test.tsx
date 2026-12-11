@@ -203,11 +203,13 @@ test('the bell counts unread only and stays while something needs you', async ()
   ).toBeInTheDocument()
 })
 
-test("the phone's ☰ holds drafts, calendar, chats, New chat and Profile; no tab bar", async () => {
+test("the phone's ☰ holds New chat first, drafts, calendar, chats and Profile; no tab bar", async () => {
   renderShell()
   await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
   const menu = within(await screen.findByRole('dialog', { name: 'Menu' }))
   expect(menu.getByRole('link', { name: 'New chat' })).toHaveAttribute('href', '/')
+  // New chat sits on top, above the drafts (owner, 11 Dec 2026).
+  expect(menu.getAllByRole('link')[0]).toHaveAccessibleName('New chat')
   for (const [name, href] of [
     ['X drafts', '/drafts/x'],
     ['LinkedIn drafts', '/drafts/linkedin'],
@@ -215,10 +217,7 @@ test("the phone's ☰ holds drafts, calendar, chats, New chat and Profile; no ta
     ['Calendar', '/calendar'],
   ])
     expect(menu.getByRole('link', { name })).toHaveAttribute('href', href)
-  expect(menu.getByRole('link', { name: /^Profile & settings/ })).toHaveAttribute(
-    'href',
-    '/profile',
-  )
+  expect(menu.getByRole('link', { name: /Profile & settings/ })).toHaveAttribute('href', '/profile')
   // The old bottom tab bar (Chat · Drafts · Calendar · Profile) is gone.
   expect(screen.queryByRole('link', { name: 'Chat' })).not.toBeInTheDocument()
   expect(menu.queryByRole('link', { name: 'Past check-ins' })).not.toBeInTheDocument()
