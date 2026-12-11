@@ -199,3 +199,13 @@ test('Approved lists missed posts first, under "Missed", then the ones coming up
   expect(within(missedList).queryByText(/An approved X post/)).toBeNull()
   expect(screen.getByRole('heading', { name: 'Coming up' })).toBeInTheDocument()
 })
+
+test('on a phone, chips switch apps and keep the status you were on', async () => {
+  renderPage('/drafts/x?status=approved')
+  const apps = within(await screen.findByRole('navigation', { name: 'Apps' }))
+  expect(apps.getByRole('link', { name: 'X drafts' })).toHaveAttribute('aria-current', 'page')
+  expect(apps.getByRole('link', { name: 'LinkedIn drafts' })).toHaveAttribute(
+    'href',
+    '/drafts/linkedin?status=approved',
+  )
+})

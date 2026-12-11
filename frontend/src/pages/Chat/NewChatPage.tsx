@@ -230,12 +230,13 @@ export function NewChatPage() {
     </>
   )
 
-  // Phones (owner, 6 Dec 2026): the heading in the middle, the box at the bottom where the
+  // Phones (owner, 6 Dec 2026; 11 Dec: no tab bar, so the box sits on the keyboard): the
+  // heading in the middle, the box at the bottom where the
   // thumb is, one row of idea buttons you swipe sideways just above it. No recent drafts and
   // no Options; your chats are in the ☰ menu.
   if (!wide)
     return (
-      <div className="flex min-h-[calc(100dvh-7.5rem)] flex-col px-3 pb-3">
+      <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col px-3 pb-2">
         <div className="flex flex-1 flex-col justify-center px-4 py-8">{empty && heading}</div>
         {empty && (
           <div ref={fade} className="scroll-row -mx-3 mb-2 flex gap-2 px-3 pb-1">

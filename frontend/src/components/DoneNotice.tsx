@@ -17,7 +17,7 @@ export function DoneNotice() {
 
   return (
     // Always in the page, so screen readers hear it when the text arrives (WCAG 4.1.3).
-    <div role="status" className="fixed right-4 bottom-20 z-40 md:bottom-6">
+    <div role="status" className="fixed right-4 top-16 z-40 md:top-auto md:bottom-6">
       {notice && (
         <div className="flex items-center gap-3 rounded-panel border border-line bg-composer py-2 pr-2 pl-4 text-sm shadow-float">
           <Icon name="check" className="size-4 text-success" />
