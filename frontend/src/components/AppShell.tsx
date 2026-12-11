@@ -4,7 +4,6 @@ import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-ro
 import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
-import { useThreads } from '../api/threads'
 import type { Notifications } from '../api/types'
 import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
@@ -452,27 +451,14 @@ function Resizer({
 
 /**
  * Your chats as their own section under the workspace (owner, 10 Dec 2026, after ScholarXIV):
- * a "Chats" heading with a refresh button, then the recent chats. It scrolls with the
- * workspace above it, as one list. All chats and Archived are at its end.
+ * a "Chats" heading, then the recent chats. It scrolls with the workspace above it, as one
+ * list. No refresh button (owner, 11 Dec 2026): the list updates itself.
  */
 function ChatsSection() {
-  const list = useThreads()
   return (
     <div className="mt-5">
-      <div className="flex items-center justify-between pr-3 pl-5">
-        <h2 className="text-xs font-semibold text-muted">Chats</h2>
-        <Tooltip content="Refresh chats">
-          <button
-            type="button"
-            aria-label="Refresh chats"
-            onClick={() => void list.refetch()}
-            className={cn(iconButtonSm, 'size-7', list.isFetching && 'animate-spin')}
-          >
-            <Icon name="refresh" className="size-4" />
-          </button>
-        </Tooltip>
-      </div>
-      <div className="px-2.5 pt-1">
+      <h2 className="px-5 pb-1 text-xs font-semibold text-muted">Chats</h2>
+      <div className="px-2.5">
         <ChatList id="chats-recent" bare />
       </div>
     </div>
