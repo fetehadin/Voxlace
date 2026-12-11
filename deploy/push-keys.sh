@@ -10,7 +10,7 @@ SERVER="${SERVER:-${HOST:+deploy@$HOST}}"
 : "${SERVER:?set HOST in deploy/local.env (see deploy/local.env.example)}"
 REMOTE_FILE="${REMOTE_FILE:-/srv/voxlace/deploy/.env}"
 LOCAL_FILE="${LOCAL_FILE:-.env}"
-KEYS=(GEMINI_API_KEY GROQ_API_KEY SUPABASE_PUBLISHABLE_KEY)
+KEYS=(GEMINI_API_KEY GROQ_API_KEY SUPABASE_PUBLISHABLE_KEY RESEND_API_KEY)
 
 [ -f "$LOCAL_FILE" ] || { echo "No $LOCAL_FILE here. Run this from the repo root." >&2; exit 1; }
 
