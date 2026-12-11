@@ -49,7 +49,7 @@ const renderGuest = () =>
 
 test('a guest writes drafts, sees a failed platform, and the drafts stay in this browser', async () => {
   renderGuest()
-  expect(screen.getByText(/Nothing you write is saved on our server/)).toBeInTheDocument()
+  expect(screen.getByText(/nothing saved on our server/)).toBeInTheDocument()
   await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
   await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
   const card = await screen.findByRole('article', { name: 'X draft' })
@@ -104,7 +104,7 @@ test('the platform picker needs at least one platform', async () => {
 
 test('/try is just the box: a heading, Log in and Create an account, no homepage (FR-47)', () => {
   renderGuest()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Try Voxlace')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('What did you do today?')
   expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/login')
   expect(screen.getByRole('link', { name: 'Voxlace home' })).toHaveAttribute('href', '/')
   expect(screen.queryByRole('heading', { name: 'Questions' })).not.toBeInTheDocument()
@@ -113,26 +113,15 @@ test('/try is just the box: a heading, Log in and Create an account, no homepage
   expect(screen.queryByRole('link', { name: 'Terms' })).not.toBeInTheDocument()
 })
 
-test('a role changes the starters and the example; a starter fills the box (FR-50)', async () => {
+test('one row of ideas, no roles and no example card; a starter fills the box (11 Dec 2026)', async () => {
   renderGuest()
-  const example = screen.getByRole('article', { name: 'Example draft' })
-  await userEvent.click(screen.getByRole('button', { name: 'Teacher' }))
-  expect(screen.getByRole('button', { name: 'Teacher' })).toHaveAttribute('aria-pressed', 'true')
-  expect(example).toHaveTextContent(/students explained the lesson/)
-  expect(screen.queryByRole('button', { name: 'Today I shipped' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'A lesson that worked today' }))
-  expect(screen.getByLabelText('What did you do today?')).toHaveValue(
-    'A lesson that worked today: ',
-  )
-  expect(screen.getByLabelText('What did you do today?')).toHaveFocus()
-})
-
-test('the example leaves once there are real drafts', async () => {
-  renderGuest()
-  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
-  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
-  await screen.findByRole('article', { name: 'X draft' })
   expect(screen.queryByRole('article', { name: 'Example draft' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'I am a' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Quote: write an idea post' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Something I finished today' }))
+  const box = screen.getByLabelText('What did you do today?')
+  expect(box).toHaveValue('Something I finished today: ')
+  expect(box).toHaveFocus()
 })
 
 test('Stop keeps the text and drops a late answer (DESIGN §7)', async () => {
