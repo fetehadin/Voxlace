@@ -12,11 +12,13 @@ import { HomePage } from '../pages/Home/HomePage'
 import { AppError, Splash } from './Splash'
 import { InviteStep } from '../pages/Welcome/InviteStep'
 import { PrivacyStep } from '../pages/Welcome/PrivacyStep'
+import { SuspendedStep } from '../pages/Welcome/SuspendedStep'
+import { isSuspended } from '../pages/Admin/format'
 
 /**
- * The way in, in order: logged in (FR-27) → admitted (FR-28; open unless invite-only) →
- * privacy notice accepted (FR-37) → the guest's drafts saved, if any (FR-47) → How Voxlace
- * works, once, for a new account (FR-50) → the app.
+ * The way in, in order: logged in (FR-27) → admitted (FR-28; open unless invite-only) → not
+ * suspended (FR-57) → privacy notice accepted (FR-37) → the guest's drafts saved, if any (FR-47)
+ * → How Voxlace works, once, for a new account (FR-50) → the app.
  * Logged out, the home page is guest mode; every other page asks to log in. Without
  * Supabase settings (local dev) there's no login step.
  */
@@ -58,6 +60,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (!me.data) return <Splash />
   if (!me.data.admitted) return <InviteStep email={me.data.email} />
+  if (isSuspended(me.data.suspended_until))
+    return (
+      <SuspendedStep
+        email={me.data.email}
+        until={me.data.suspended_until}
+        zone={me.data.timezone}
+      />
+    )
   if (!me.data.privacy_accepted) return <PrivacyStep />
   // The intro decides first, from the account as it was before any guest drafts move in: a
   // guest who signs up is new too, and their drafts open right after it (critique F1, 7 Dec).

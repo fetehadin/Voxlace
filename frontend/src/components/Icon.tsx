@@ -54,6 +54,8 @@ const PATHS = {
   /** The AI's one honest mark: a pen nib, not the sparkle cliché. */
   nib: 'M12 3l6 8-6 10-6-10zM12 11v4M12 11a1 1 0 1 0 0 .01',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  megaphone: 'M4 10v4h3l7 4V6l-7 4zM18 9a3 3 0 0 1 0 6',
+  shield: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z',
   // Lucide's git-branch (ISC licence): your GitHub work on the new chat (6 Dec 2026).
   branch:
     'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9',

@@ -7,7 +7,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from app.api.shapes import row_out
-from app.core.auth import Identity, admit_if_allowed, create_user, current_user, identity
+from app.core.auth import (
+    Identity,
+    admit_if_allowed,
+    create_user,
+    current_user,
+    identity,
+    suspended_until,
+)
 from app.core.db import user_session
 from app.core.errors import AppError
 from app.models import Invite, User
@@ -25,7 +32,7 @@ from app.schemas import (
     WeekPlanOut,
     WeekPlanPlatformOut,
 )
-from app.services import account, notifications, strength, usage, week_plan
+from app.services import account, admin, notifications, strength, usage, week_plan
 from app.services.clock import valid_zone
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -33,8 +40,10 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 def _me(who: Identity) -> MeOut:
     admitted = admit_if_allowed(who)
-    accepted, timezone = False, "UTC"
+    accepted, timezone, role, suspended = False, "UTC", None, None
     if admitted:
+        role = admin.role_of(who.user_id)
+        suspended = suspended_until(who.user_id)
         with user_session(who.user_id) as s:
             user = s.get(User, who.user_id)
             accepted, timezone = user.privacy_accepted_at is not None, user.timezone
@@ -44,12 +53,21 @@ def _me(who: Identity) -> MeOut:
         admitted=admitted,
         privacy_accepted=accepted,
         timezone=timezone,
+        admin_role=role,
+        suspended_until=suspended,
     )
 
 
 @router.get("", response_model=MeOut)
 def get_me(who: Identity = Depends(identity)) -> MeOut:
     return _me(who)
+
+
+@router.post("/visit", status_code=204)
+def post_visit(user_id=Depends(current_user)) -> Response:
+    """FR-57: the app calls this once per browser tab, so admins can count active people."""
+    admin.record_visit(user_id)
+    return Response(status_code=204)
 
 
 @router.patch("", response_model=MeOut)

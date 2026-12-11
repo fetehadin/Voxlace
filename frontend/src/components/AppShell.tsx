@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-ro
 import { backgroundPages, PROFILE } from '../appRoutes'
 import { BehindProfile } from '../lib/profileWindow'
 import { useMe, useNotifications, useSetTimezone } from '../api/me'
+import { recordVisitOnce } from '../api/admin'
 import type { Notifications } from '../api/types'
 import { remember, remembered, rememberedNumber, rememberNumber } from '../lib/storage'
 import { useMedia } from '../lib/useMedia'
@@ -21,6 +22,7 @@ import { LogoMark, Wordmark } from './Logo'
 import { Kbd, Tooltip } from './ui/tooltip'
 import { CommandBar, MOD, useCommandShortcuts } from './CommandBar'
 import { DoneNotice } from './DoneNotice'
+import { FeedbackDialog } from './FeedbackDialog'
 import { TopBar, TopBarProvider, useChatId } from './TopBar'
 
 // The icon shows where a click takes you: a moon in light mode, a sun in dark mode.
@@ -50,6 +52,11 @@ export function AppShell() {
   useSendTimezoneOnce(me.data?.id, me.data?.timezone)
   // Old attachment files in this browser go: 30 days, or a day if never sent (FR-58).
   useEffect(() => void sweep().catch(() => {}), [])
+  // One visit per tab, so admins can count active people (FR-57).
+  const admitted = me.data?.admitted
+  useEffect(() => {
+    if (admitted) recordVisitOnce()
+  }, [admitted])
   const behind = usePageBehindProfile()
   const chatId = useChatId(behind?.pathname)
   const [goOpen, setGoOpen] = useState(false)
@@ -189,12 +196,18 @@ export function AppShell() {
                 <li>
                   <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
                 </li>
+                {me.data?.admin_role && (
+                  <li>
+                    <NavItem to="/admin" icon="shield" label="Admin" collapsed={collapsed} />
+                  </li>
+                )}
               </ul>
             </div>
             {!collapsed && <ChatsSection />}
           </nav>
 
-          <div className={cn('flex-none p-2', collapsed && 'flex justify-center')}>
+          <div className={cn('flex flex-none flex-col gap-1 p-2', collapsed && 'items-center')}>
+            <FeedbackDialog collapsed={collapsed} />
             <Tip content="Profile" show={collapsed}>
               <NavLink
                 to="/profile"
@@ -506,6 +519,7 @@ function PhoneMenu({
   name: string
 }) {
   const [open, setOpen] = useState(false)
+  const admin = Boolean(useMe().data?.admin_role)
   const where = useLocation()
   const page = where.pathname + where.search
   const last = useRef(page)
@@ -552,6 +566,17 @@ function PhoneMenu({
                 <Icon name="calendar" className="size-5 flex-none" />
                 Calendar
               </NavLink>
+            </li>
+            {admin && (
+              <li>
+                <NavLink to="/admin" className={row}>
+                  <Icon name="shield" className="size-5 flex-none" />
+                  Admin
+                </NavLink>
+              </li>
+            )}
+            <li>
+              <FeedbackDialog />
             </li>
           </ul>
           <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>

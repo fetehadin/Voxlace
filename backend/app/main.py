@@ -13,11 +13,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.local_embed import local_embedder
 from app.api import (
+    admin,
     ai_keys,
     attachments,
     checkins,
     contact,
     drafts,
+    feedback,
     github,
     guest,
     health,
@@ -107,6 +109,8 @@ def create_app() -> FastAPI:
         github,
         telegram,
         transcribe,
+        admin,
+        feedback,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     app.include_router(github.webhooks, prefix=API_PREFIX)

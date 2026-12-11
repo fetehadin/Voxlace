@@ -160,6 +160,26 @@ test('a failed save keeps the guest drafts for next time, unless they can never 
   expect(localStorage.getItem('voxlace-guest')).toBeNull()
 })
 
+test('a suspended account sees why, and nothing of the app (FR-57)', async () => {
+  vi.mocked(api).mockResolvedValue(me({ suspended_until: '9999-12-31T00:00:00Z' }))
+  renderGate()
+  expect(await screen.findByRole('heading', { name: 'Your account is suspended' })).toBeVisible()
+  expect(screen.getByText(/Suspended until lifted/)).toBeVisible()
+  expect(screen.queryByText('The app')).not.toBeInTheDocument()
+})
+
+test('a suspension that has ended lets them back in', async () => {
+  localStorage.clear()
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/me') return me({ suspended_until: '2020-01-01T00:00:00Z' })
+    if (path === '/profile') return { role: '' } as never
+    if (path === '/threads') return { items: [{ id: 't1' }] } as never
+    throw new Error(`unexpected ${path}`)
+  })
+  renderGate()
+  expect(await screen.findByText('The app')).toBeInTheDocument()
+})
+
 test('a new account sees How Voxlace works once, then the app (§4.5, 7 Dec 2026)', async () => {
   localStorage.clear()
   vi.mocked(api).mockImplementation(async (path) => {

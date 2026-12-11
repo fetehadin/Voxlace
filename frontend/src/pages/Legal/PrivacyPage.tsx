@@ -41,7 +41,13 @@ export function PrivacyPage() {
           keys, which are stored encrypted and only ever shown masked.
         </li>
         <li>
-          <b>Usage counts:</b> how many drafts you made today, so we can apply the daily limit.
+          <b>Usage counts:</b> how many drafts you made today, so we can apply the daily limit, and
+          on which days you opened Voxlace and how often, so we know how many people use it. The
+          Voxlace team sees these as totals and counts only, never what you wrote.
+        </li>
+        <li>
+          <b>Feedback you send:</b> your message, the page you sent it from and our reply, so we can
+          fix what you tell us about. Only the Voxlace team reads it.
         </li>
       </ul>
       <p>

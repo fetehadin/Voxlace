@@ -117,6 +117,8 @@ class MeOut(BaseModel):
     admitted: bool  # invite redeemed or email allowed (FR-28)
     privacy_accepted: bool  # uploads are blocked until true (FR-37)
     timezone: str = Field("UTC", description='IANA name, e.g. "Africa/Addis_Ababa" (NFR-16)')
+    admin_role: Literal["admin", "super"] | None = None  # FR-57: shows the Admin page
+    suspended_until: datetime | None = None  # FR-57: set while suspended; year 9999 = until lifted
 
 
 class StrengthItemOut(BaseModel):
@@ -839,3 +841,219 @@ class TranscriptOut(BaseModel):
     note: str | None = Field(
         None, description='e.g. "Transcribed with a backup. Check the Amharic."'
     )
+
+
+# --- Admin (FR-57): numbers only, never post text ---
+
+
+class AdminDayOut(BaseModel):
+    day: date  # a UTC day
+    people: int
+    visits: int
+    signups: int
+
+
+class AdminOverviewOut(BaseModel):
+    accounts: int
+    new_7d: int
+    active_today: int
+    active_7d: int
+    active_30d: int
+    visits_30d: int
+    returning_30d: int
+    retention_cohort: int  # joined 8–37 days ago
+    retention_d7: int  # …and came back 7–13 days after joining
+    chats: int
+    checkins: int
+    drafts: int
+    drafts_by_platform: dict[str, int]
+    posted: int
+    drafts_7d: int
+    posted_7d: int
+    ai_calls_today: int
+    ai_failed_today: int
+    bot_failed_7d: int
+    admins: int
+    daily: list[AdminDayOut]
+
+
+class AuditEntryOut(BaseModel):
+    id: int
+    admin_email: str
+    action: str
+    target_user: uuid.UUID | None
+    target_email: str | None
+    target_exists: bool
+    details: dict
+    created_at: datetime
+
+
+class AuditLogOut(BaseModel):
+    entries: list[AuditEntryOut]
+    next_before: int | None  # pass as ?before= for the next page
+
+
+class SystemCheckOut(BaseModel):
+    label: str
+    ok: bool | None  # None: neither good nor bad, just how it's set up
+    value: str
+    hint: str | None = None
+
+
+class SystemGroupOut(BaseModel):
+    title: str
+    checks: list[SystemCheckOut]
+
+
+class SystemOut(BaseModel):
+    groups: list[SystemGroupOut]
+
+
+class AdminUserRowOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    created_at: datetime
+    last_active: date | None  # a UTC day
+    drafts: int
+    posted: int
+    role: Literal["admin", "super"] | None
+    suspended_until: datetime | None
+
+
+class AdminUsersOut(BaseModel):
+    users: list[AdminUserRowOut]
+    total: int
+
+
+class AdminUserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    created_at: datetime
+    timezone: str
+    last_active: date | None
+    active_days_30d: int
+    role: Literal["admin", "super"] | None
+    suspended_until: datetime | None
+    chats: int
+    checkins: int
+    posts: int  # their own posts (imported or learned)
+    drafts: int
+    posted: int
+    drafts_7d: int
+    posted_7d: int
+    ai_calls_30d: int
+    telegram: bool
+    github: bool
+
+
+class AdminRoleIn(BaseModel):
+    role: Literal["admin", "super"] | None  # null takes admin access away
+
+
+class AdminSuspendIn(BaseModel):
+    duration: Literal["1d", "7d", "30d", "forever"]
+
+
+# --- Feedback (FR-64) ---
+
+FeedbackKind = Literal["bug", "idea", "praise", "other"]
+FeedbackStatus = Literal["new", "in_progress", "resolved", "archived"]
+
+
+class FeedbackIn(BaseModel):
+    kind: FeedbackKind
+    message: str = Field(min_length=3, max_length=4000)
+    page: str | None = Field(None, max_length=200, pattern=r"^/")
+
+    @field_validator("message")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if len(v.strip()) < 3:
+            raise ValueError("Write at least a few words.")
+        return v
+
+
+class FeedbackOut(BaseModel):
+    id: uuid.UUID
+    kind: FeedbackKind
+    message: str
+    page: str | None
+    status: FeedbackStatus
+    reply: str | None
+    replied_at: datetime | None
+    reply_seen_at: datetime | None
+    created_at: datetime
+
+
+class FeedbackListOut(BaseModel):
+    items: list[FeedbackOut]
+    unseen_replies: int
+
+
+class AdminFeedbackOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    email: str
+    kind: FeedbackKind
+    message: str
+    page: str | None
+    status: FeedbackStatus
+    reply: str | None
+    replied_at: datetime | None
+    created_at: datetime
+
+
+class AdminFeedbackListOut(BaseModel):
+    items: list[AdminFeedbackOut]
+    total: int
+
+
+class FeedbackCountsOut(BaseModel):
+    new: int
+    open: int  # new or in progress
+
+
+class AdminFeedbackPatchIn(BaseModel):
+    status: FeedbackStatus
+    reply: str | None = Field(None, max_length=4000)  # null leaves it; "" removes it
+
+
+class AdminAIDayOut(BaseModel):
+    day: date
+    calls: int
+    failed: int
+
+
+class AdminAIModelOut(BaseModel):
+    provider: str
+    model: str
+    calls: int
+    failed: int
+    median_ms: int | None
+    p95_ms: int | None
+    tokens_in: int
+    tokens_out: int
+
+
+class AdminAIPurposeOut(BaseModel):
+    purpose: str
+    calls: int
+    failed: int
+
+
+class AdminAIErrorOut(BaseModel):
+    error: str
+    calls: int
+
+
+class AdminAIOut(BaseModel):
+    days: int
+    calls: int
+    failed: int
+    people: int
+    guest_calls: int
+    own_key_calls: int
+    daily: list[AdminAIDayOut]
+    models: list[AdminAIModelOut]
+    purposes: list[AdminAIPurposeOut]
+    errors: list[AdminAIErrorOut]
