@@ -72,8 +72,7 @@ GITHUB_WEBHOOK_SECRET=
 
 # Contact form (POST /contact, 11 Dec 2026): messages are emailed through Resend (resend.com).
 # Empty RESEND_API_KEY turns the form off (Contact then offers to copy the address).
-# Until a domain is verified in Resend, onboarding@resend.dev only sends to the Resend
-# account's own email address, so CONTACT_TO must be that address.
+# CONTACT_FROM must be on the domain verified in Resend (voxlace.fetehadin.com).
 RESEND_API_KEY=
-CONTACT_FROM=Voxlace <onboarding@resend.dev>
+CONTACT_FROM=Voxlace <contact@voxlace.fetehadin.com>
 CONTACT_TO=voxlacesupport@gmail.com
