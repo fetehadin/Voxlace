@@ -38,7 +38,7 @@ const TZ_SENT_KEY = 'voxlace-timezone-sent'
  * flat, full-height sidebar with New chat, the chat history, Drafts → X · LinkedIn · Telegram,
  * Calendar, and at the bottom the collapse button and the avatar → Profile. Notifications and
  * missed posts open from a bell, at every width, so the page keeps its room. Mobile: a top bar
- * and a bottom tab bar.
+ * whose ☰ holds everything (owner, 11 Dec 2026: no bottom tab bar, so the box sits on the keyboard).
  */
 export function AppShell() {
   const [theme, setTheme] = useState<Theme | null>(savedTheme)
@@ -227,7 +227,7 @@ export function AppShell() {
       {/* Mobile (owner, 6 Dec 2026): ☰ (your chats), the wordmark (in a chat, its title and
           menu), the bell when something needs you, and search. The theme toggle is in ☰. */}
       <header className="sticky top-0 z-10 flex items-center gap-1 bg-paper py-2 pr-4 pl-2 md:hidden">
-        <PhoneMenu theme={current} onSwitchTheme={switchTheme} />
+        <PhoneMenu theme={current} onSwitchTheme={switchTheme} name={name} />
         {chatId ? (
           <ChatTitleMenu chatId={chatId} className="min-w-0" />
         ) : (
@@ -244,7 +244,7 @@ export function AppShell() {
         tabIndex={-1}
         // clip: nothing on a page can make it wider than the screen (owner, 6 Dec 2026); unlike
         // hidden, it keeps the sticky top bar working.
-        className="relative min-w-0 overflow-x-clip bg-paper pb-16 outline-none md:pb-0"
+        className="relative min-w-0 overflow-x-clip bg-paper outline-none"
       >
         <TopBarProvider>
           <TopBar path={behind?.pathname} lead={collapseButton} />
@@ -257,7 +257,6 @@ export function AppShell() {
       </main>
 
       <DoneNotice />
-      <MobileTabs />
       <CommandBar open={goOpen} onOpenChange={setGoOpen} onSwitchTheme={switchTheme} />
     </div>
   )
@@ -492,11 +491,20 @@ function SearchItem({ collapsed, onOpen }: { collapsed: boolean; onOpen: () => v
 }
 
 /**
- * The phone's ☰ (DESIGN.md §2, owner, 6 Dec 2026): phones have no sidebar, so this slides in
- * from the left with New chat, your five latest chats and All chats; the theme sits beside ✕.
- * It closes when you go somewhere.
+ * The phone's ☰ (DESIGN.md §2; like ChatGPT's, owner, 11 Dec 2026): phones have no sidebar and
+ * no tab bar, so everything is here. Drafts for each app and Calendar on top, your chats under
+ * them (the list scrolls), and at the foot New chat beside your avatar → Profile. The theme
+ * sits beside ✕. It closes when you go somewhere.
  */
-function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () => void }) {
+function PhoneMenu({
+  theme,
+  onSwitchTheme,
+  name,
+}: {
+  theme: Theme
+  onSwitchTheme: () => void
+  name: string
+}) {
   const [open, setOpen] = useState(false)
   const where = useLocation()
   const page = where.pathname + where.search
@@ -505,6 +513,8 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
     if (last.current !== page) setOpen(false)
     last.current = page
   }, [page])
+  const row = ({ isActive }: { isActive: boolean }) =>
+    cn(navItem, 'min-h-11 text-md', isActive && navItemOn)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger aria-label="Menu" className={cn(iconButtonSm, 'size-10 text-ink')}>
@@ -512,7 +522,7 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="w-[80%] max-w-xs gap-0 bg-sidebar p-3 pt-4"
+        className="w-[85%] max-w-sm gap-0 bg-sidebar p-0"
         // Focus the panel, not its first link, so nothing lights up the moment it opens.
         onOpenAutoFocus={(e) => {
           e.preventDefault()
@@ -521,19 +531,56 @@ function PhoneMenu({ theme, onSwitchTheme }: { theme: Theme; onSwitchTheme: () =
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <SheetDescription className="sr-only">
-          New chat, your chats and past check-ins.
+          Your drafts, the calendar, your chats, New chat and Profile.
         </SheetDescription>
-        <Wordmark className="mb-4 ml-2 h-5 w-auto self-start text-ink" />
-        <NavLink
-          to="/"
-          end
-          className="flex min-h-11 items-center gap-2 rounded-control bg-primary px-3 text-sm font-semibold text-on-primary"
+        <Wordmark className="mt-5 mb-3 ml-5 h-5 w-auto flex-none self-start text-ink" />
+        <nav
+          aria-label="Main"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4"
         >
-          <Icon name="plus" className="size-[18px]" />
-          New chat
-        </NavLink>
-        <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
-        <ChatList bare />
+          <ul className="flex flex-col gap-0.5">
+            {PLATFORMS.map((p) => (
+              <li key={p}>
+                <NavLink to={`/drafts/${p}`} className={row}>
+                  <PlatformMark platform={p} className="size-5 flex-none" />
+                  {LABEL[p]} drafts
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <NavLink to="/calendar" className={row}>
+                <Icon name="calendar" className="size-5 flex-none" />
+                Calendar
+              </NavLink>
+            </li>
+          </ul>
+          <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
+          <ChatList bare />
+        </nav>
+        <div className="flex flex-none items-center gap-2 border-t border-line px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <NavLink
+            to="/"
+            end
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-on-primary"
+          >
+            <Icon name="plus" className="size-[18px]" />
+            New chat
+          </NavLink>
+          <NavLink
+            to="/profile"
+            aria-label={`Profile & settings (${name})`}
+            className="ml-auto grid size-11 place-items-center rounded-full"
+          >
+            <StrengthRing>
+              <span
+                aria-hidden="true"
+                className="grid size-9 place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
+              >
+                {name.charAt(0).toUpperCase()}
+              </span>
+            </StrengthRing>
+          </NavLink>
+        </div>
         {/* Beside ✕ at the top, where the desktop sidebar has it (owner, 10 Dec 2026). */}
         <button
           type="button"
@@ -595,44 +642,6 @@ function Bell({ notifications, className }: { notifications?: Notifications; cla
         <NotificationsPanel />
       </SheetContent>
     </Sheet>
-  )
-}
-
-function MobileTabs() {
-  const tabs: Array<{ to: string; label: string; icon: IconName; end?: boolean }> = [
-    { to: '/', label: 'Chat', icon: 'chat', end: true },
-    { to: '/drafts/x', label: 'Drafts', icon: 'drafts' },
-    { to: '/calendar', label: 'Calendar', icon: 'calendar' },
-    { to: '/profile', label: 'Profile', icon: 'user' },
-  ]
-  const path = useLocation().pathname
-  // Drafts covers every platform's page; Chat covers New chat and every thread.
-  const active = (label: string) =>
-    label === 'Drafts'
-      ? path.startsWith('/drafts')
-      : label === 'Chat' && (path.startsWith('/chat/') || path === '/chats')
-  return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-sidebar md:hidden"
-    >
-      {tabs.map((t) => (
-        <NavLink
-          key={t.to}
-          to={t.to}
-          end={t.end}
-          className={({ isActive }) =>
-            cn(
-              'flex min-h-14 flex-col items-center justify-center gap-1 text-xs',
-              isActive || active(t.label) ? 'font-semibold text-ink' : 'text-muted',
-            )
-          }
-        >
-          <Icon name={t.icon} />
-          {t.label}
-        </NavLink>
-      ))}
-    </nav>
   )
 }
 

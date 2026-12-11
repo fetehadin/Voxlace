@@ -201,11 +201,24 @@ test('the bell counts unread only and stays while something needs you', async ()
   ).toBeInTheDocument()
 })
 
-test("the phone's ☰ opens New chat, your chats and the theme, and closes when you go", async () => {
+test("the phone's ☰ holds drafts, calendar, chats, New chat and Profile; no tab bar", async () => {
   renderShell()
   await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
   const menu = within(await screen.findByRole('dialog', { name: 'Menu' }))
   expect(menu.getByRole('link', { name: 'New chat' })).toHaveAttribute('href', '/')
+  for (const [name, href] of [
+    ['X drafts', '/drafts/x'],
+    ['LinkedIn drafts', '/drafts/linkedin'],
+    ['Telegram drafts', '/drafts/telegram'],
+    ['Calendar', '/calendar'],
+  ])
+    expect(menu.getByRole('link', { name })).toHaveAttribute('href', href)
+  expect(menu.getByRole('link', { name: /^Profile & settings/ })).toHaveAttribute(
+    'href',
+    '/profile',
+  )
+  // The old bottom tab bar (Chat · Drafts · Calendar · Profile) is gone.
+  expect(screen.queryByRole('link', { name: 'Chat' })).not.toBeInTheDocument()
   expect(menu.queryByRole('link', { name: 'Past check-ins' })).not.toBeInTheDocument()
   expect(menu.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
   await userEvent.click(await menu.findByRole('link', { name: 'Finished the importer' }))

@@ -108,6 +108,23 @@ export function Composer({
   const inline = !platforms && !options && !attach && !voice
   const [voiceNote, setVoiceNote] = useState<string | null>(null)
   const wide = useMedia('(min-width: 640px)')
+  // Phones, like ChatGPT (owner, 11 Dec 2026): the box starts one line tall with its buttons
+  // beside the text, and once the text needs a second line the buttons move under it. It
+  // stays that way until the box is empty again, so it never jumps back and forth.
+  const [tall, setTall] = useState(false)
+  const files = attach?.items.length ?? 0
+  useLayoutEffect(() => {
+    if (wide || inline) return
+    if (!value) return setTall(false)
+    if (value.includes('\n') || files > 0) return setTall(true)
+    const el = box.current
+    if (!el) return
+    const cs = getComputedStyle(el)
+    const line = parseFloat(cs.lineHeight)
+    const text = el.scrollHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+    if (line > 0 && text > line * 1.5) setTall(true)
+  }, [value, wide, inline, files])
+  const oneLine = !wide && !inline && !tall
 
   function run(c: Command) {
     onChange('')
@@ -177,192 +194,209 @@ export function Composer({
             <PlatformChips {...platforms} />
           </div>
         )}
-        <textarea
-          ref={box}
-          id={boxId}
-          // Ctrl/⌘+J finds the page's message box by this (CommandBar, FR-51).
-          data-composer
-          aria-label={label}
-          value={value}
-          rows={rows}
-          maxLength={maxLength}
-          role={commands.length ? 'combobox' : undefined}
-          aria-expanded={commands.length ? showCommands : undefined}
-          aria-controls={showCommands ? listId : undefined}
-          aria-autocomplete={commands.length ? 'list' : undefined}
-          aria-activedescendant={showCommands && current ? `${listId}-${current.name}` : undefined}
-          onChange={(e) => {
-            onChange(e.target.value)
-            setHideCommands(false)
-            setActive(0)
-          }}
-          onPaste={(e) => {
-            if (!attach || !e.clipboardData.files.length) return
-            e.preventDefault() // a pasted screenshot is a file, not text
-            attach.onFiles([...e.clipboardData.files])
-          }}
-          onKeyDown={(e) => {
-            if (showCommands) {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault()
-                const step = e.key === 'ArrowDown' ? 1 : -1
-                setActive((a) => (a + step + matches.length) % matches.length)
-                return
-              }
-              if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
-                e.preventDefault()
-                if (current) run(current)
-                return
-              }
-              if (e.key === 'Escape') {
-                e.preventDefault()
-                setHideCommands(true)
-                return
-              }
+        {/* One wrapper either way, so the box is never remounted (and the keyboard stays up)
+            when the buttons move. */}
+        <div className={cn(oneLine && 'flex flex-wrap items-end gap-1')}>
+          <textarea
+            ref={box}
+            id={boxId}
+            // Ctrl/⌘+J finds the page's message box by this (CommandBar, FR-51).
+            data-composer
+            aria-label={label}
+            value={value}
+            rows={wide ? rows : 1}
+            maxLength={maxLength}
+            role={commands.length ? 'combobox' : undefined}
+            aria-expanded={commands.length ? showCommands : undefined}
+            aria-controls={showCommands ? listId : undefined}
+            aria-autocomplete={commands.length ? 'list' : undefined}
+            aria-activedescendant={
+              showCommands && current ? `${listId}-${current.name}` : undefined
             }
-            // Enter sends; Shift+Enter is a new line; never mid-way through IME input.
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              if (canSubmit && !busy) onSubmit()
-            }
-          }}
-          placeholder={placeholder}
-          className="block max-h-[40vh] w-full resize-none bg-transparent px-2 py-1.5 text-md leading-writing outline-none [field-sizing:content] placeholder:text-muted"
-        />
-        {attach && attach.items.length > 0 && (
-          <ul aria-label="Files" className="flex flex-wrap gap-2 px-2 pt-2">
-            {attach.items.map((f) => (
-              <FileChip key={f.meta.id} file={f} onRemove={() => attach.onRemove(f.meta.id)} />
-            ))}
-          </ul>
-        )}
-        {attach?.note && (
-          <p role="status" className="px-2 pt-1.5 text-xs text-muted">
-            {attach.note}
-          </p>
-        )}
-        {voiceNote && (
-          <p role="status" className="px-2 pt-1.5 text-xs text-signal">
-            {voiceNote}
-          </p>
-        )}
-        <div className={cn('flex items-center gap-1.5', inline ? 'flex-none' : 'mt-1')}>
-          {platforms && wide && <PlatformChips {...platforms} />}
-          <div className="ml-auto flex items-center gap-1">
-            {voice && (
-              <MicButton
-                // What was said joins what's already typed, for you to check and edit.
-                onText={(said) => onChange(value.trim() ? `${value.trimEnd()} ${said}` : said)}
-                onNote={setVoiceNote}
-              />
+            onChange={(e) => {
+              onChange(e.target.value)
+              setHideCommands(false)
+              setActive(0)
+            }}
+            onPaste={(e) => {
+              if (!attach || !e.clipboardData.files.length) return
+              e.preventDefault() // a pasted screenshot is a file, not text
+              attach.onFiles([...e.clipboardData.files])
+            }}
+            onKeyDown={(e) => {
+              if (showCommands) {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  const step = e.key === 'ArrowDown' ? 1 : -1
+                  setActive((a) => (a + step + matches.length) % matches.length)
+                  return
+                }
+                if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+                  e.preventDefault()
+                  if (current) run(current)
+                  return
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setHideCommands(true)
+                  return
+                }
+              }
+              // Enter sends; Shift+Enter is a new line; never mid-way through IME input.
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                if (canSubmit && !busy) onSubmit()
+              }
+            }}
+            placeholder={placeholder}
+            className={cn(
+              'block max-h-[40vh] w-full resize-none bg-transparent px-2 py-1.5 text-md leading-writing outline-none [field-sizing:content] placeholder:text-muted',
+              oneLine && 'my-0.5 w-auto min-w-0 flex-1',
             )}
-            {attach && (
-              <>
-                <input
-                  ref={picker}
-                  type="file"
-                  multiple
-                  accept={ACCEPT}
-                  hidden
-                  data-testid="file-picker"
-                  onChange={(e) => {
-                    if (e.target.files?.length) attach.onFiles([...e.target.files])
-                    e.target.value = '' // the same file can be picked again after ✕
-                  }}
+          />
+          {attach && attach.items.length > 0 && (
+            <ul aria-label="Files" className="flex flex-wrap gap-2 px-2 pt-2">
+              {attach.items.map((f) => (
+                <FileChip key={f.meta.id} file={f} onRemove={() => attach.onRemove(f.meta.id)} />
+              ))}
+            </ul>
+          )}
+          {attach?.note && (
+            <p
+              role="status"
+              className={cn('px-2 pt-1.5 text-xs text-muted', oneLine && 'order-last basis-full')}
+            >
+              {attach.note}
+            </p>
+          )}
+          {voiceNote && (
+            <p
+              role="status"
+              className={cn('px-2 pt-1.5 text-xs text-signal', oneLine && 'order-last basis-full')}
+            >
+              {voiceNote}
+            </p>
+          )}
+          <div
+            className={cn('flex items-center gap-1.5', inline || oneLine ? 'flex-none' : 'mt-1')}
+          >
+            {platforms && wide && <PlatformChips {...platforms} />}
+            <div className="ml-auto flex items-center gap-1">
+              {voice && (
+                <MicButton
+                  // What was said joins what's already typed, for you to check and edit.
+                  onText={(said) => onChange(value.trim() ? `${value.trimEnd()} ${said}` : said)}
+                  onNote={setVoiceNote}
                 />
-                <Tooltip content={attach.label ?? 'Add files'}>
+              )}
+              {attach && (
+                <>
+                  <input
+                    ref={picker}
+                    type="file"
+                    multiple
+                    accept={ACCEPT}
+                    hidden
+                    data-testid="file-picker"
+                    onChange={(e) => {
+                      if (e.target.files?.length) attach.onFiles([...e.target.files])
+                      e.target.value = '' // the same file can be picked again after ✕
+                    }}
+                  />
+                  <Tooltip content={attach.label ?? 'Add files'}>
+                    <button
+                      type="button"
+                      aria-label={attach.label ?? 'Add files'}
+                      onClick={() => picker.current?.click()}
+                      className={iconButton}
+                    >
+                      <Icon name="paperclip" />
+                    </button>
+                  </Tooltip>
+                </>
+              )}
+              {options && (
+                <DropdownMenu>
+                  <Tooltip content="Options">
+                    <DropdownMenuTrigger aria-label="Options" className={iconButton}>
+                      <Icon name="sliders" />
+                    </DropdownMenuTrigger>
+                  </Tooltip>
+                  <DropdownMenuContent align="end" className="min-w-56">
+                    {options}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              {busy && onStop ? (
+                <Tooltip content="Stop waiting">
                   <button
                     type="button"
-                    aria-label={attach.label ?? 'Add files'}
-                    onClick={() => picker.current?.click()}
-                    className={iconButton}
+                    onClick={onStop}
+                    aria-label="Stop"
+                    className="grid size-10 flex-none place-items-center rounded-full bg-primary text-on-primary"
                   >
-                    <Icon name="paperclip" />
+                    <Icon name="stop" className="size-4 fill-current" />
                   </button>
                 </Tooltip>
-              </>
-            )}
-            {options && (
-              <DropdownMenu>
-                <Tooltip content="Options">
-                  <DropdownMenuTrigger aria-label="Options" className={iconButton}>
-                    <Icon name="sliders" />
-                  </DropdownMenuTrigger>
-                </Tooltip>
-                <DropdownMenuContent align="end" className="min-w-56">
-                  {options}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-            {busy && onStop ? (
-              <Tooltip content="Stop waiting">
-                <button
-                  type="button"
-                  onClick={onStop}
-                  aria-label="Stop"
-                  className="grid size-10 flex-none place-items-center rounded-full bg-primary text-on-primary"
-                >
-                  <Icon name="stop" className="size-4 fill-current" />
-                </button>
-              </Tooltip>
-            ) : showSendLabel ? (
-              // The new chat's main action says what it writes; aria-disabled (not disabled)
-              // keeps it focusable, so its tooltip still explains Enter.
-              <Tooltip
-                content={
-                  <>
-                    {sendLabel}
-                    <Kbd>Enter</Kbd>
-                  </>
-                }
-              >
-                <button
-                  type="submit"
-                  aria-label={shortSendLabel ? sendLabel : undefined}
-                  aria-disabled={!canSubmit || busy}
-                  aria-busy={busy}
-                  className={cn(
-                    'inline-flex min-h-10 flex-none items-center gap-2 rounded-full bg-primary pr-3 pl-4 text-sm font-semibold text-on-primary transition-opacity duration-(--duration) ease-(--ease) hover:opacity-90',
-                    (!canSubmit || busy) && 'cursor-not-allowed opacity-40 hover:opacity-40',
-                  )}
-                >
-                  {shortSendLabel ? (
+              ) : showSendLabel && !oneLine ? (
+                // The new chat's main action says what it writes; aria-disabled (not disabled)
+                // keeps it focusable, so its tooltip still explains Enter.
+                <Tooltip
+                  content={
                     <>
-                      <span aria-hidden="true" className="sm:hidden">
-                        {shortSendLabel}
-                      </span>
-                      <span aria-hidden="true" className="hidden sm:inline">
-                        {sendLabel}
-                      </span>
+                      {sendLabel}
+                      <Kbd>Enter</Kbd>
                     </>
-                  ) : (
-                    sendLabel
-                  )}
-                  {busy ? <Spinner /> : <Icon name="arrow-up" className="size-4" />}
-                </button>
-              </Tooltip>
-            ) : (
-              <Tooltip
-                content={
-                  <>
-                    {sendLabel}
-                    <Kbd>Enter</Kbd>
-                  </>
-                }
-              >
-                <button
-                  type="submit"
-                  aria-label={sendLabel}
-                  aria-disabled={!canSubmit || busy}
-                  className={cn(
-                    'grid size-10 flex-none place-items-center rounded-full bg-primary text-on-primary transition-opacity duration-(--duration)',
-                    (!canSubmit || busy) && 'cursor-not-allowed opacity-30',
-                  )}
+                  }
                 >
-                  <Icon name="arrow-up" />
-                </button>
-              </Tooltip>
-            )}
+                  <button
+                    type="submit"
+                    aria-label={shortSendLabel ? sendLabel : undefined}
+                    aria-disabled={!canSubmit || busy}
+                    aria-busy={busy}
+                    className={cn(
+                      'inline-flex min-h-10 flex-none items-center gap-2 rounded-full bg-primary pr-3 pl-4 text-sm font-semibold text-on-primary transition-opacity duration-(--duration) ease-(--ease) hover:opacity-90',
+                      (!canSubmit || busy) && 'cursor-not-allowed opacity-40 hover:opacity-40',
+                    )}
+                  >
+                    {shortSendLabel ? (
+                      <>
+                        <span aria-hidden="true" className="sm:hidden">
+                          {shortSendLabel}
+                        </span>
+                        <span aria-hidden="true" className="hidden sm:inline">
+                          {sendLabel}
+                        </span>
+                      </>
+                    ) : (
+                      sendLabel
+                    )}
+                    {busy ? <Spinner /> : <Icon name="arrow-up" className="size-4" />}
+                  </button>
+                </Tooltip>
+              ) : (
+                <Tooltip
+                  content={
+                    <>
+                      {sendLabel}
+                      <Kbd>Enter</Kbd>
+                    </>
+                  }
+                >
+                  <button
+                    type="submit"
+                    aria-label={sendLabel}
+                    aria-disabled={!canSubmit || busy}
+                    className={cn(
+                      'grid size-10 flex-none place-items-center rounded-full bg-primary text-on-primary transition-opacity duration-(--duration)',
+                      (!canSubmit || busy) && 'cursor-not-allowed opacity-30',
+                    )}
+                  >
+                    <Icon name="arrow-up" />
+                  </button>
+                </Tooltip>
+              )}
+            </div>
           </div>
         </div>
         {footer && <div className="px-2 pt-1 pb-0.5 text-xs text-muted">{footer}</div>}

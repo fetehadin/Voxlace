@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { StatusPill } from '../../components/StatusPill'
-import { primary, secondary, send } from '../../lib/ui'
+import { chip, chipOn, primary, secondary, send } from '../../lib/ui'
 import { PageBar } from '../../components/TopBar'
-import { Link, useSearchParams } from 'react-router'
+import { Link, NavLink, useSearchParams } from 'react-router'
 import { useDraftStats } from '../../api/account'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
 import { useZone } from '../../api/me'
@@ -17,7 +17,7 @@ import { PlatformMark } from '../../components/PlatformMark'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs'
 import { isMissed } from '../../lib/calendar'
-import { LABEL, RULES, STATUS_LABEL } from '../../lib/platforms'
+import { LABEL, PLATFORMS, RULES, STATUS_LABEL } from '../../lib/platforms'
 import { dateIn, formatShort, formatWhen } from '../../lib/time'
 import { useHandOff } from '../../lib/useHandOff'
 import { cn } from '../../lib/utils'
@@ -77,6 +77,21 @@ export function DraftsPage({ platform }: { platform: Platform }) {
           {LABEL[platform]} drafts
         </h1>
       </PageBar>
+      {/* Phones have no sidebar: switch apps here (owner, 11 Dec 2026). The status you're on
+          comes along. */}
+      <nav aria-label="Apps" className="mt-2 mb-3 flex gap-2 md:hidden">
+        {PLATFORMS.map((p) => (
+          <NavLink
+            key={p}
+            to={{ pathname: `/drafts/${p}`, search: params.toString() }}
+            aria-label={`${LABEL[p]} drafts`}
+            className={({ isActive }) => cn(chip, 'flex-1 justify-center', isActive && chipOn)}
+          >
+            <PlatformMark platform={p} className="size-4 flex-none" />
+            {LABEL[p]}
+          </NavLink>
+        ))}
+      </nav>
       <WeekStats />
       <Tabs
         value={status}

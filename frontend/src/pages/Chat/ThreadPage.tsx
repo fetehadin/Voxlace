@@ -436,7 +436,7 @@ function ThreadView({ thread }: { thread: Thread }) {
 
       <div
         ref={composer}
-        className="sticky bottom-16 z-[1] mt-auto bg-paper pt-6 pb-4 md:bottom-0 xl:col-start-1 xl:row-start-3"
+        className="sticky bottom-0 z-[1] mt-auto bg-paper pt-6 pb-2 md:pb-4 xl:col-start-1 xl:row-start-3"
       >
         {pill && (
           <button
