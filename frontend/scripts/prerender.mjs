@@ -23,8 +23,8 @@ for (const name of Object.keys(pages)) {
     .replace('<div id="root"></div>', `<div id="root">${render(name)}</div>`)
     .replace(/<title>.*<\/title>/, `<title>${pages[name].title}</title>`)
     .replace(
-      '<link rel="canonical" href="https://voxlace.fetehadin.com/" />',
-      `<link rel="canonical" href="https://voxlace.fetehadin.com${pages[name].path}" />`,
+      '<link rel="canonical" href="https://voxlace.com/" />',
+      `<link rel="canonical" href="https://voxlace.com${pages[name].path}" />`,
     )
   await writeFile(file, html)
   console.log(`prerendered ${file}`)

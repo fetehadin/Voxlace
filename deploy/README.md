@@ -129,22 +129,24 @@ docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 Until Voxlace is running, the domain returns 502; the other sites aren't affected. If the other app ever
 rebuilds its network, run `./deploy/deploy.sh "$(git rev-parse HEAD)"` again so our Caddy rejoins it.
 
-## voxlace.fetehadin.com (the Cloudflare edge Worker)
+## voxlace.com (the Cloudflare edge Worker)
 
-`fetehadin.com` lives on Cloudflare. Our Cloudflare login can publish Workers but not edit DNS, so the
+`voxlace.com` and `fetehadin.com` live on Cloudflare. Our Cloudflare login can publish Workers but not edit DNS, so the
 public name is a small Worker (`deploy/edge/`) on a Worker custom domain. It forwards every request,
 unchanged, to the origin name the shared Caddy already serves (`voxlace.duckdns.org`, the block above):
 
 ```mermaid
 flowchart LR
-    Browser -->|voxlace.fetehadin.com| Worker[Cloudflare Worker<br/>voxlace-edge]
+    Browser -->|voxlace.com| Worker[Cloudflare Worker<br/>voxlace-edge]
     Worker -->|voxlace.duckdns.org| Shared[Shared Caddy]
     Shared --> Web[voxlace-web]
     Worker -->|/auth/v1/*| SB[Supabase login]
 ```
 
+**The address moved to voxlace.com on 14 Dec 2026.** The Worker answers on `voxlace.com`, `www.voxlace.com` and the old `voxlace.fetehadin.com` (`routes` in `wrangler.toml`). Anything but `CANONICAL_HOST` gets a 301 to the same path on voxlace.com, except `/api/` and `/auth/v1/` on the old name, which still pass through: the Telegram and GitHub webhooks and links in emails already sent point there and don't follow redirects. Moving the address also needed: Supabase Site URL and redirect URLs, the Google OAuth client's JavaScript origins, the GitHub OAuth app's callback URL, a Resend domain and key for voxlace.com, and the server's `DOMAIN` and `AUTH_PUBLIC_URL` plus the GitHub variable `DOMAIN`.
+
 **Login goes through the Worker too.** Requests to `/auth/v1/*` go to Supabase (`SUPABASE_HOST` in
-`wrangler.toml`), and the server setting `AUTH_PUBLIC_URL=https://voxlace.fetehadin.com` builds the app to
+`wrangler.toml`), and the server setting `AUTH_PUBLIC_URL=https://voxlace.com` builds the app to
 use that path. Why: some networks can't resolve `*.supabase.co`, and sign-up showed only "Failed to
 fetch". The Supabase emails link to `{{ .SiteURL }}/auth/v1/verify?...` for the same reason (set in the
 Supabase dashboard → Authentication → Emails). Trade-off: Supabase sees Cloudflare's address instead of
@@ -164,11 +166,11 @@ cd deploy/edge && npx wrangler secret put EDGE_SECRET < /tmp/edge && rm /tmp/edg
 cd deploy/edge && npx wrangler deploy   # creates the DNS record and certificate itself
 ```
 
-The server settings say `DOMAIN=voxlace.fetehadin.com` (the API's allowed origin) and the GitHub variable
+The server settings say `DOMAIN=voxlace.com` (the API's allowed origin) and the GitHub variable
 `DOMAIN` is the same, so the deploy health check goes through the Worker.
 
 **To drop the Worker later:** in Cloudflare DNS add `voxlace` → A → the server's address, DNS only (grey
-cloud); rename the shared Caddy block to `voxlace.fetehadin.com`, reload it; then `npx wrangler delete`
+cloud); rename the shared Caddy block to `voxlace.com`, reload it; then `npx wrangler delete`
 in `deploy/edge`.
 
 ## Server checklist (once)

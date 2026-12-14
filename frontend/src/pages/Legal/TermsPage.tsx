@@ -6,8 +6,8 @@ export function TermsPage() {
   return (
     <LegalLayout title="Terms of use">
       <p>
-        These terms apply when you use Voxlace at voxlace.fetehadin.com. By creating an account or
-        drafting without one, you agree to them.
+        These terms apply when you use Voxlace at voxlace.com. By creating an account or drafting
+        without one, you agree to them.
       </p>
 
       <h2>Voxlace is in beta</h2>

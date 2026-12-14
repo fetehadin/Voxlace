@@ -2,7 +2,7 @@
 
 A running log so either of us can catch up: what was done, where, the result, and what's next. Newest first. Updated at the end of every task.
 
-**Where we are:** Phase 7, private beta prep. Phases 3–6 demos passed on 4 Nov 2026. Live at https://voxlace.fetehadin.com, deployed on every merge to `main`. Since 10 Nov anyone with the link can try it as a guest or sign up without an invite. Since 19 Nov Nezira is a full partner (GitHub `Jennah198`, write access, server SSH), so each PR is reviewed by the other person, as BUILD_PLAN §2 says. Last logged: #128 (3 Dec): timing per platform, attachments kept in the browser, the weekly plan.
+**Where we are:** Phase 7, private beta prep. Phases 3–6 demos passed on 4 Nov 2026. Live at https://voxlace.com (voxlace.fetehadin.com redirects there since 14 Dec 2026), deployed on every merge to `main`. Since 10 Nov anyone with the link can try it as a guest or sign up without an invite. Since 19 Nov Nezira is a full partner (GitHub `Jennah198`, write access, server SSH), so each PR is reviewed by the other person, as BUILD_PLAN §2 says. Last logged: #128 (3 Dec): timing per platform, attachments kept in the browser, the weekly plan.
 
 ---
 
@@ -191,7 +191,7 @@ Without the key the feature stays off and says so. Also add the three new lines 
 
 **Result: the V1 UI is merged and live; every skipped demo has run.**
 - Merged #59 (calendar), #60 (Profile tabs), #61 (first-run welcome) and #62 (edge Worker). Every merge to `main` now deploys by itself (`DEPLOY_ENABLED=true`), and each of the four deploys passed its health check.
-- **Live URL:** https://voxlace.fetehadin.com. A Cloudflare Worker forwards the subdomain to the shared Caddy (deploy/README.md), because our Cloudflare login can publish Workers but not edit DNS.
+- **Live URL:** https://voxlace.com (since 14 Dec 2026; the old voxlace.fetehadin.com redirects). A Cloudflare Worker forwards the subdomain to the shared Caddy (deploy/README.md), because our Cloudflare login can publish Workers but not edit DNS.
 - **Demo data:** one inspiration author per platform, never mixed and never Fetehadin's own posts: X `simonw` (30 posts), LinkedIn `guillermo_rauch` (46), Telegram `Pavel Durov` (390 of 483 kept). All on a throwaway database with the dev user.
 - **Phase 3, pass on platform shape:** the same check-in gave a 163-character X post, a 987-character LinkedIn post with a strong first line and a list, and an emoji-led Telegram post. *Open:* the LinkedIn and Telegram drafts added things the check-in didn't say ("I'm already sketching a script", a "What I do" list), plus a placeholder `— @mychannel` signature. That breaks rule 10. The fix is a prompt change, which is ask-first and needs the ten-topic before/after.
 - **Phase 4, pass:** check-in → three drafts in 52 s → "Shorter" (26 s) → "End with a question" (21 s) → approve → X intent link pre-filled.
@@ -205,7 +205,7 @@ Without the key the feature stays off and says so. Also add the three new lines 
   - `backup.sh` is now executable.
 - **Still open:**
   - `BACKUP_REMOTE` is empty, so backups stay on the server only. It needs an off-server target: an rsync host, or a Drive remote like TajStore's.
-  - Supabase **Site URL** and redirect URL must be `https://voxlace.fetehadin.com` (Supabase dashboard → Authentication → URL configuration). Only sign-up confirmation emails depend on it, because login is email + password.
+  - Supabase **Site URL** and redirect URL must be `https://voxlace.com` (the old address stays in the redirect list) (Supabase dashboard → Authentication → URL configuration). Only sign-up confirmation emails depend on it, because login is email + password.
   - Phase 7: feedback form, export guide, invites.
 
 ## 2026-11-02: Task 4, UI/UX to DESIGN.md v3 (PRs #54–#57)

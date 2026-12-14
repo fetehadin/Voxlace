@@ -13,7 +13,7 @@
       name="description"
       content="Voxlace turns one line about your day into posts for X, LinkedIn and Telegram that sound like you. You approve every post. Try it free, no account needed."
     />
-    <link rel="canonical" href="https://voxlace.fetehadin.com/" />
+    <link rel="canonical" href="https://voxlace.com/" />
     <meta property="og:site_name" content="Voxlace" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Voxlace: posts in your own voice" />
@@ -21,8 +21,8 @@
       property="og:description"
       content="One line about your day becomes posts for X, LinkedIn and Telegram that sound like you. You approve every post."
     />
-    <meta property="og:image" content="https://voxlace.fetehadin.com/og-image.png?v=2" />
-    <meta property="og:url" content="https://voxlace.fetehadin.com/" />
+    <meta property="og:image" content="https://voxlace.com/og-image.png?v=2" />
+    <meta property="og:url" content="https://voxlace.com/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Voxlace: posts in your own voice" />
     <meta
@@ -37,12 +37,12 @@
             "@type": "WebSite",
             "name": "Voxlace",
             "alternateName": "Voxlace app",
-            "url": "https://voxlace.fetehadin.com/"
+            "url": "https://voxlace.com/"
           },
           {
             "@type": "WebApplication",
             "name": "Voxlace",
-            "url": "https://voxlace.fetehadin.com/",
+            "url": "https://voxlace.com/",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "description": "Turns one line about your day into posts for X, LinkedIn and Telegram that sound like you. You approve every post."
@@ -75,8 +75,7 @@
           head.appendChild(robots)
         } else {
           var canonical = head.querySelector('link[rel="canonical"]')
-          if (canonical)
-            canonical.href = 'https://voxlace.fetehadin.com' + (path === '/' ? '/' : path)
+          if (canonical) canonical.href = 'https://voxlace.com' + (path === '/' ? '/' : path)
           if (path === '/try')
             document.title = 'Try Voxlace free: a draft for X, LinkedIn and Telegram'
         }

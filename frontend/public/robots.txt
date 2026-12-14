@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://voxlace.fetehadin.com/sitemap.xml
+Sitemap: https://voxlace.com/sitemap.xml

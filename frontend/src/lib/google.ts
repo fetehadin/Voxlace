@@ -2,7 +2,7 @@
  * "Continue with Google" (FR-27) with Google Identity Services (GIS). Google's own button runs on
  * our page and hands back a signed ID token; Supabase checks it (signature, audience = this
  * client, nonce) with signInWithIdToken. No client secret is needed in the browser or on our
- * server, and Google's screen names voxlace.fetehadin.com, not the Supabase project.
+ * server, and Google's screen names voxlace.com, not the Supabase project.
  *
  * The client ID is public (it ships in every page). VITE_GOOGLE_CLIENT_ID overrides it, e.g. for
  * a test client; an empty value turns the button off.
