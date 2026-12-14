@@ -29,7 +29,7 @@ export function AuthShell({
         >
           <Wordmark className="h-7 w-auto text-ink" />
         </Link>
-        <h1 className="mt-8 text-center font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance">
+        <h1 className="mt-8 text-center font-display text-display leading-tight font-medium tracking-[-0.01em] text-balance">
           {title}
         </h1>
         {lead && <p className="mt-2 text-center text-sm text-muted">{lead}</p>}
