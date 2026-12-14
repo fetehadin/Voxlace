@@ -3,7 +3,7 @@ import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
 import { useReminders, useSaveReminders } from '../../api/me'
 import type { Reminders } from '../../api/types'
-import { Chip } from './Chip'
+import { Chip } from '../../components/ui/chip'
 import { PanelSkeleton } from '../../components/Skeleton'
 import { input, primaryButton } from './fields'
 
@@ -60,6 +60,7 @@ function RemindersForm({ initial }: { initial: Reminders }) {
             const on = r.days.includes(i)
             return (
               <Chip
+                size="md"
                 key={d}
                 on={on}
                 className="min-w-12 px-3"

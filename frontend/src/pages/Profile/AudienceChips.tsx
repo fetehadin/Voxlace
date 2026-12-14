@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { cn } from '../../lib/utils'
-import { Chip } from './Chip'
+import { Chip } from '../../components/ui/chip'
 import { input } from './fields'
+import { Button } from '../../components/ui/button'
 
 /** The chips everyone sees; anything else is typed under "Other". Ids match docs/API.md. */
 export const AUDIENCE_CHIPS: Array<[string, string]> = [
@@ -45,12 +46,12 @@ export function AudienceChips({
     <div id={id} className="scroll-mt-6">
       <div role="group" aria-label="Who reads you" className="mt-2 flex flex-wrap gap-2">
         {AUDIENCE_CHIPS.map(([a, label]) => (
-          <Chip key={a} on={value.includes(a)} onClick={() => toggle(a)}>
+          <Chip size="md" key={a} on={value.includes(a)} onClick={() => toggle(a)}>
             {label}
           </Chip>
         ))}
         {own.map((a) => (
-          <Chip key={a} on onClick={() => toggle(a)} aria-label={`Remove ${a}`}>
+          <Chip size="md" key={a} on onClick={() => toggle(a)} aria-label={`Remove ${a}`}>
             {a} <span aria-hidden="true">×</span>
           </Chip>
         ))}
@@ -74,14 +75,9 @@ export function AudienceChips({
               }
             }}
           />
-          <button
-            type="button"
-            className="min-h-10 flex-none rounded-full border border-edge px-4 text-sm disabled:opacity-50"
-            disabled={!other.trim()}
-            onClick={add}
-          >
+          <Button disabled={!other.trim()} onClick={add} className="flex-none">
             Add
-          </button>
+          </Button>
         </div>
       )}
     </div>

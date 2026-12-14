@@ -14,7 +14,7 @@ import type { Platform, RegionGroup, Timing } from '../../api/types'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { dateIn } from '../../lib/time'
 import { cn } from '../../lib/utils'
-import { Chip } from './Chip'
+import { Chip } from '../../components/ui/chip'
 import { input, primaryButton } from './fields'
 
 /** The five region chips, by clock (docs/API.md); labels are what people call the places. */
@@ -140,6 +140,7 @@ function TimingControls({ info }: { info: PlatformInfo }) {
           >
             {REGIONS.map(([r, l]) => (
               <Chip
+                size="md"
                 key={r}
                 on={info.regions.includes(r)}
                 disabled={save.isPending}

@@ -15,6 +15,7 @@ import {
   useWriteSummary,
   cardIsStale,
 } from '../../api/profile'
+import { Button } from '../../components/ui/button'
 
 type TextField = Exclude<
   keyof Profile,
@@ -338,13 +339,12 @@ function AboutForm({
             ))}
           </ul>
           {form.projects.length < 20 && (
-            <button
-              type="button"
+            <Button
               onClick={() => setForm({ ...form, projects: [...form.projects, NEW_PROJECT] })}
-              className="mt-2 inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm"
+              className="mt-2"
             >
               Add a project
-            </button>
+            </Button>
           )}
         </fieldset>
       </Section>
@@ -385,18 +385,13 @@ function AboutForm({
           <h3 id="card" className="font-semibold">
             Summary card
           </h3>
-          <button
-            type="button"
-            onClick={writeCard}
-            disabled={busy}
-            className="inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm disabled:text-muted"
-          >
+          <Button onClick={writeCard} disabled={busy}>
             {summary.isPending
               ? 'Writing…'
               : form.summary_card
                 ? 'Rewrite from my answers'
                 : 'Write it from my answers'}
-          </button>
+          </Button>
         </div>
         <p className="mt-1 text-sm text-muted">
           Drafts may only state facts from this card and what you tell Voxlace that day. Edit it
@@ -427,13 +422,9 @@ function AboutForm({
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={busy || !changed}
-          className="inline-flex min-h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted"
-        >
+        <Button variant="primary" type="submit" disabled={busy || !changed}>
           {save.isPending ? 'Saving…' : 'Save profile'}
-        </button>
+        </Button>
         <span role="status" className="text-sm text-muted">
           {changed ? (
             'You have unsaved changes'
