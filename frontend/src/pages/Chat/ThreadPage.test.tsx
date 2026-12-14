@@ -637,14 +637,19 @@ describe('two drafts for one platform (audit P2-3)', () => {
     restore = wideScreen()
     renderThread()
     const history = await screen.findByRole('region', { name: 'History' })
-    const x = within(history)
-      .getAllByRole('listitem')
-      .map((li) => li.textContent)
-      .filter((t) => t?.startsWith('X'))
-    expect(x).toEqual([
-      'X draft 1 · Thu 12:00 · v1Importer done at last',
-      'X draft 2 · Thu 14:30 · v1Importer and its tests are done',
-    ])
+    // In the account's zone (Addis Ababa), once the account has loaded: until then the
+    // labels use the machine's own zone, so read them after it arrives (CI runs in UTC).
+    await vi.waitFor(() =>
+      expect(
+        within(history)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent)
+          .filter((t) => t?.startsWith('X')),
+      ).toEqual([
+        'X draft 1 · Thu 12:00 · v1Importer done at last',
+        'X draft 2 · Thu 14:30 · v1Importer and its tests are done',
+      ]),
+    )
     // Telegram has one draft, so its line stays short.
     expect(within(history).getByText('Telegram draft · v1')).toBeInTheDocument()
   })
