@@ -55,15 +55,18 @@ export function FoldedCard({
   card,
   draft,
   onRestored,
+  from = '',
 }: {
   card: ThreadCard
   draft: DraftRow
   /** Restored: the new version is added at the bottom of the chat. */
   onRestored?: () => void
+  /** " 2 · Tue 14:05" when the chat has two drafts for this platform (audit P2-3). */
+  from?: string
 }) {
   const [open, setOpen] = useState(false)
   const restore = useRestoreVersion(draft.id)
-  const name = `${LABEL[draft.platform]} draft · v${card.number}`
+  const name = `${LABEL[draft.platform]} draft${from} · v${card.number}`
   const firstLine = card.text.split('\n').find((l) => l.trim()) ?? ''
   return (
     <div className="rounded-panel bg-sunken text-sm text-muted">

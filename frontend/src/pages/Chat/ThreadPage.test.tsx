@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, vi } from 'vitest'
+import { afterEach, beforeEach, describe, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import type { DraftRow, Thread } from '../../api/types'
 import { detail, row } from '../../test/drafts'
@@ -553,4 +553,115 @@ test('a hand edit with fixed mistakes says how many, shows them, and can be undo
   expect(screen.getByText('shiped', { selector: 'del' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Undo fixes' }))
   await vi.waitFor(() => expect(calls()).toContain('POST /drafts/d1/versions/v2/undo-fixes'))
+})
+
+describe('two drafts for one platform (audit P2-3)', () => {
+  // The check-in was edited after the first drafts, so X has an older and a newer draft.
+  function twoXDrafts(): Thread {
+    const msg = (id: string, draft: string, n: number, text: string) => ({
+      id,
+      role: 'assistant' as const,
+      text: '',
+      draft_id: draft,
+      card: card(n, text),
+      created_at: '',
+    })
+    return {
+      ...makeThread([]),
+      drafts: [
+        row({ id: 'd1', platform: 'x', text: 'Importer done', created_at: '2026-10-22T09:00:00Z' }),
+        row({ id: 'd2', platform: 'telegram', created_at: '2026-10-22T09:00:00Z' }),
+        row({ id: 'd3', platform: 'x', text: 'Tests too', created_at: '2026-10-22T11:30:00Z' }),
+      ],
+      messages: [
+        makeThread([]).messages[0],
+        msg('m2', 'd1', 1, 'Importer done at last'),
+        msg('m3', 'd2', 1, 'Small win today'),
+        msg('m4', 'd3', 1, 'Importer and its tests are done'),
+      ],
+    }
+  }
+
+  let restore = () => {}
+  beforeEach(() => {
+    thread = twoXDrafts()
+  })
+  afterEach(() => restore())
+
+  test('one tab per platform; a switcher inside picks the draft', async () => {
+    restore = wideScreen()
+    renderThread()
+    const panel = await screen.findByRole('region', { name: 'Drafts' })
+    const tabs = within(panel).getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual([
+      expect.stringContaining('X, 2 drafts'),
+      expect.stringContaining('Telegram'),
+    ])
+    await userEvent.click(tabs[0])
+    // Each tab controls a rendered panel (Radix tabs).
+    expect(document.getElementById(tabs[0].getAttribute('aria-controls')!)).toBeInTheDocument()
+    const group = within(panel).getByRole('group', { name: 'X drafts in this chat' })
+    const [first, second] = within(group).getAllByRole('button')
+    expect(first).toHaveTextContent(/Draft 1 · Thu 12:00/)
+    expect(second).toHaveTextContent(/Draft 2 · Thu 14:30/)
+    // The first X draft opens (the first draft of the chat), and the switcher says so.
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(within(panel).getByRole('article')).toHaveTextContent('Importer done at last')
+
+    await userEvent.click(second)
+    expect(second).toHaveAttribute('aria-pressed', 'true')
+    expect(within(panel).getByRole('article')).toHaveTextContent('Importer and its tests')
+
+    // Away to Telegram and back: the X draft you had open is still the one shown.
+    await userEvent.click(within(panel).getByRole('tab', { name: 'Telegram' }))
+    expect(within(panel).queryByRole('group', { name: /drafts in this chat/ })).toBeNull()
+    await userEvent.click(within(panel).getByRole('tab', { name: /^X/ }))
+    expect(within(panel).getByRole('article')).toHaveTextContent('Importer and its tests')
+  })
+
+  test('the switcher works from the keyboard and Approve acts on the picked draft', async () => {
+    restore = wideScreen()
+    renderThread()
+    const panel = await screen.findByRole('region', { name: 'Drafts' })
+    const group = within(panel).getByRole('group', { name: 'X drafts in this chat' })
+    within(group).getAllByRole('button')[1].focus()
+    await userEvent.keyboard('{Enter}')
+    const open = within(panel).getByRole('article')
+    await userEvent.click(within(open).getByRole('button', { name: 'Approve' }))
+    await userEvent.click(within(open).getByRole('button', { name: 'Approve for this time' }))
+    await vi.waitFor(() => expect(sent('POST /drafts/d3/schedule')).toHaveLength(1))
+    expect(sent('POST /drafts/d1/schedule')).toEqual([])
+  })
+
+  test('History tells the two X drafts apart by time and first words', async () => {
+    restore = wideScreen()
+    renderThread()
+    const history = await screen.findByRole('region', { name: 'History' })
+    // In the account's zone (Addis Ababa), once the account has loaded: until then the
+    // labels use the machine's own zone, so read them after it arrives (CI runs in UTC).
+    await vi.waitFor(() =>
+      expect(
+        within(history)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent)
+          .filter((t) => t?.startsWith('X')),
+      ).toEqual([
+        'X draft 1 · Thu 12:00 · v1Importer done at last',
+        'X draft 2 · Thu 14:30 · v1Importer and its tests are done',
+      ]),
+    )
+    // Telegram has one draft, so its line stays short.
+    expect(within(history).getByText('Telegram draft · v1')).toBeInTheDocument()
+  })
+
+  test('phone: Replying to names each X draft by its time', async () => {
+    renderThread()
+    await userEvent.click(await screen.findByRole('button', { name: /^Replying to/ }))
+    const items = screen.getAllByRole('menuitem').map((i) => i.textContent)
+    expect(items).toEqual([
+      'The X draft 1 · Thu 12:00',
+      'The Telegram draft',
+      'The X draft 2 · Thu 14:30',
+    ])
+  })
 })
