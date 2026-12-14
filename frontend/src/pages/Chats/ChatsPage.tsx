@@ -5,7 +5,7 @@ import { useThreads } from '../../api/threads'
 import { ChatRow } from '../../components/ChatList'
 import { Icon } from '../../components/Icon'
 import { PageHeader } from '../../components/PageHeader'
-import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs'
+import type { ReactNode } from 'react'
 import { Button } from '../../components/ui/button'
 import { field } from '../../lib/ui'
 import { cn } from '../../lib/utils'
@@ -63,25 +63,17 @@ export function ChatsPage() {
         />
       </div>
 
-      <Tabs
-        value={view}
-        onValueChange={(v) => setParams(v === 'archived' ? { view: 'archived' } : {})}
-        className="mt-4"
-      >
-        <TabsList
-          variant="line"
-          aria-label="Which chats"
-          className="w-full justify-start border-b border-line"
-        >
-          <TabsTrigger value="all" className="flex-none px-3">
-            All
-          </TabsTrigger>
-          <TabsTrigger value="archived" className="flex-none gap-2 px-3">
-            Archived
-            {archivedCount > 0 && <span className="tabular-nums">{archivedCount}</span>}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      {/* Two filters on one list, so toggle buttons rather than tabs: tabs promise panels
+          that this page doesn't have (audit P1-3). */}
+      <div role="group" aria-label="Which chats" className="mt-4 flex gap-1 border-b border-line">
+        <ViewButton pressed={view === 'all'} onClick={() => setParams({})}>
+          All
+        </ViewButton>
+        <ViewButton pressed={view === 'archived'} onClick={() => setParams({ view: 'archived' })}>
+          Archived
+          {archivedCount > 0 && <span className="tabular-nums">{archivedCount}</span>}
+        </ViewButton>
+      </div>
 
       {list.isError && <ErrorNote className="mt-4">{list.error.message}</ErrorNote>}
 
@@ -113,6 +105,31 @@ export function ChatsPage() {
         </p>
       )}
     </div>
+  )
+}
+
+/** All or Archived: looks like a line tab, the ink bar under the one that's on. */
+function ViewButton({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={cn(
+        'relative -mb-px inline-flex min-h-9 items-center gap-2 border-b-2 px-3 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-muted',
+        pressed ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink',
+      )}
+    >
+      {children}
+    </button>
   )
 }
 

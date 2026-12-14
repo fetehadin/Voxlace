@@ -350,8 +350,9 @@ Inter has no Ethiopic letters, so the browser takes each Amharic character from 
 | `--text-lg` | 18px | Sidebar wordmark |
 | `--text-xl` | 22px | Chat titles, panel titles |
 | `--text-2xl` | 30px | Page questions ("What did you do today?") |
+| `--text-display` | 32px | Newsreader h1/h2 on the public pages (home sections, log-in, the intro steps), weight 500 |
 
-Headings 22px and up use `--tracking-tight` (−0.02em). Interface line-height is 1.5; writing line-height is 1.65 (`leading-writing`). **Weights: 400 and 600 only.**
+Headings 22px and up use `--tracking-tight` (−0.02em). Interface line-height is 1.5; writing line-height is 1.65 (`leading-writing`). **Weights: 400 and 600 only; the Newsreader display headings are 500.**
 
 ### Logo
 
@@ -370,7 +371,7 @@ Rules: never set "voxlace" in a font; use the component. Keep space around it eq
 ### Space and shape
 
 - 4px grid: `--space-1` to `--space-12` = 4, 8, 12, 16, 24, 32, 48.
-- Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `rounded-3xl` for the user's bubble, **pills for every button**, chips and badges.
+- Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `--radius-bubble` 24px for the user's bubble (and the drawn bubbles on the public pages), **pills for every button**, chips and badges.
 - **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs, tooltips and toasts use `--shadow-float`. Both are layered (owner, 6 Dec 2026, "Calm & crafted"): a hairline, a close contact shadow and a wide faint one, never one dark blur. The explicit dark theme carries every colour the system dark theme does (its greens and reds were missing until 6 Dec 2026). Focused buttons get a 2px neutral `--ink-2` ring; focused fields turn their border `--ink`.
 - **Bars never hide focus** (WCAG 2.4.11): pages with a sticky composer or action bar set `scroll-padding-bottom` to the bars' height.
 - Layout: a flush sidebar on `--sidebar`, 260px by default and 208–420px by dragging its edge → a 64px icon rail when collapsed → below 768px the ☰ panel, no tab bar. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat heading and its composer sit centered, a little under a fifth of the way down (18vh).
