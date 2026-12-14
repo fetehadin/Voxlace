@@ -1,6 +1,6 @@
 import { useHealth } from '../../api/health'
 import { ErrorNote } from '../../components/ErrorNote'
-import { Wordmark } from '../../components/Logo'
+import { PageHeader } from '../../components/PageHeader'
 
 function Part({ name, value }: { name: string; value: string | undefined }) {
   const ok = value === 'ok'
@@ -19,13 +19,10 @@ export function StatusPage() {
   const health = useHealth()
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
-      <h1>
-        <Wordmark className="h-6 w-auto text-ink" />
-      </h1>
-      <p className="mt-1 text-muted">System status</p>
+    <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
+      <PageHeader title="System status" subtitle="Whether the API and its database answer." />
 
-      <section aria-live="polite" className="mt-8 rounded-panel border border-line bg-surface px-4">
+      <section aria-live="polite" className="mt-6 rounded-panel border border-line bg-surface px-4">
         {health.isPending && <p className="py-3">Checking…</p>}
         {health.isError && <ErrorNote className="py-3">{health.error.message}</ErrorNote>}
         {health.isSuccess && (
@@ -35,6 +32,6 @@ export function StatusPage() {
           </ul>
         )}
       </section>
-    </main>
+    </div>
   )
 }

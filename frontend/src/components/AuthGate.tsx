@@ -7,13 +7,16 @@ import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
 import { clearGuest, loadGuest } from '../lib/guest'
 import { useNeedsWelcome } from '../lib/welcome'
-import { GuestPage } from '../pages/Guest/GuestPage'
 import { HomePage } from '../pages/Home/HomePage'
 import { AppError, Splash } from './Splash'
 import { InviteStep } from '../pages/Welcome/InviteStep'
 import { PrivacyStep } from '../pages/Welcome/PrivacyStep'
 import { SuspendedStep } from '../pages/Welcome/SuspendedStep'
 import { isSuspended } from '../pages/Admin/format'
+import { lazyPage } from '../lib/lazyPage'
+
+// Trying it as a guest pulls in the draft cards; the homepage alone doesn't (audit P1-1).
+const GuestPage = lazyPage(() => import('../pages/Guest/GuestPage'), 'GuestPage')
 
 /**
  * The way in, in order: logged in (FR-27) → admitted (FR-28; open unless invite-only) → not

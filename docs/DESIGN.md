@@ -53,7 +53,7 @@ Grounded in Microsoft's 18 Guidelines for Human-AI Interaction (G1–G18) and re
 
 **The fold button sits outside the card**, first in the top bar (a panel icon, "Collapse sidebar" / "Expand sidebar"). Collapsed, the card is a 64px **icon rail** (72px with its inset): the logo mark and the bell on top, then New chat, Search, Chats, Drafts and Calendar as icons with tooltips, the avatar at the foot; no theme toggle (it's in Go to anything). The phone's ☰ menu has the theme beside its ✕ at the top, the same place as the desktop card. **Its width is yours:** drag the sidebar's right edge (or focus it and use ←/→, Shift for bigger steps, Home/End) between 208 and 420px; a double-click resets 260px; dragging far past the minimum collapses it to the rail. Remembered per browser.
 
-**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar never draws a line under itself (owner, 30 Nov 2026); sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header.
+**Top bar** (29 Nov 2026, after claude.ai): from 768px up, the content column starts with a fixed 64px bar on `--paper`. Each page puts its **own bold heading and its controls** in it (`<PageBar>`): Calendar with its week arrows and Today/Week, the platform's drafts, Past check-ins (Profile floats instead, §4.4). The heading is said once and lines up with the page's column, and the page starts right under it with no empty band. A chat shows its title there. The bar never draws a line under itself (owner, 30 Nov 2026); sticky parts of a page sit below it, and the page never bounces past its top or bottom. On a phone the heading sits at the top of the page, under the phone's header. **Every app page builds its header with `<PageHeader>`** (`components/PageHeader.tsx`, 14 Dec 2026, audit P2-1): the title as the page's one h1 (`--text-xl`, 600), controls beside it, one optional action on the right (a `Button`), and an optional muted subtitle (`--text-sm`) in the page under the bar. Chats, Past check-ins, Drafts, Calendar, Import, System status and Admin use it; New chat keeps its centred question and a chat its title, and Profile floats with its own title row.
 
 **Notifications** (a post is due now, today's check-in reminder) and **Missed** (approved posts whose time passed without "Posted", each with Post now and Reschedule) open from a **bell** in the sidebar header, or the phone's top bar, at every width. *(Changed 21 Nov 2026: the right sidebar is gone, so the chat canvas keeps its room; the bell shows only when something needs you.)* The bell and its count are neutral (ink, and a `--primary` badge), never amber (30 Nov 2026).
 
@@ -351,8 +351,9 @@ Inter has no Ethiopic letters, so the browser takes each Amharic character from 
 | `--text-lg` | 18px | Sidebar wordmark |
 | `--text-xl` | 22px | Chat titles, panel titles |
 | `--text-2xl` | 30px | Page questions ("What did you do today?") |
+| `--text-display` | 32px | Newsreader h1/h2 on the public pages (home sections, log-in, the intro steps), weight 500 |
 
-Headings 22px and up use `--tracking-tight` (−0.02em). Interface line-height is 1.5; writing line-height is 1.65 (`leading-writing`). **Weights: 400 and 600 only.**
+Headings 22px and up use `--tracking-tight` (−0.02em). Interface line-height is 1.5; writing line-height is 1.65 (`leading-writing`). **Weights: 400 and 600 only; the Newsreader display headings are 500.**
 
 ### Logo
 
@@ -360,7 +361,7 @@ Headings 22px and up use `--tracking-tight` (−0.02em). Interface line-height i
 
 | Where | What |
 |---|---|
-| Sidebar, phone header, login, guest and status pages | `<Wordmark />` (20–28px high); the collapsed sidebar shows `<LogoMark />` |
+| Sidebar, phone header, login and guest pages | `<Wordmark />` (20–28px high); the collapsed sidebar shows `<LogoMark />` |
 | Browser tab | `public/favicon.svg`: white bubble-o on an ink rounded square |
 | iPhone home screen | `public/apple-touch-icon.png`, 180px, full square |
 | Link previews (X, LinkedIn, Telegram) | `public/og-image.png`, 1200×630: paper wordmark on ink |
@@ -371,7 +372,7 @@ Rules: never set "voxlace" in a font; use the component. Keep space around it eq
 ### Space and shape
 
 - 4px grid: `--space-1` to `--space-12` = 4, 8, 12, 16, 24, 32, 48.
-- Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `rounded-3xl` for the user's bubble, **pills for every button**, chips and badges.
+- Radius: `--radius-control` 10px (inputs, nav items), `--radius-panel` 16px (cards, panels), `--radius-composer` 28px (the message box), `--radius-bubble` 24px for the user's bubble (and the drawn bubbles on the public pages), **pills for every button**, chips and badges.
 - **Borders separate, shadows float.** Cards and panels get a 1px `--line` border. The composer gets the faint `--shadow-composer`; menus, dialogs, tooltips and toasts use `--shadow-float`. Both are layered (owner, 6 Dec 2026, "Calm & crafted"): a hairline, a close contact shadow and a wide faint one, never one dark blur. The explicit dark theme carries every colour the system dark theme does (its greens and reds were missing until 6 Dec 2026). Focused buttons get a 2px neutral `--ink-2` ring; focused fields turn their border `--ink`.
 - **Bars never hide focus** (WCAG 2.4.11): pages with a sticky composer or action bar set `scroll-padding-bottom` to the bars' height.
 - Layout: a flush sidebar on `--sidebar`, 260px by default and 208–420px by dragging its edge → a 64px icon rail when collapsed → below 768px the ☰ panel, no tab bar. A **right panel** of 300px for notifications and missed posts from 1280px up; below that it's a bell. One centered column, `--column` 720px. The new-chat heading and its composer sit centered, a little under a fifth of the way down (18vh).

@@ -1,23 +1,29 @@
 import { Navigate, type RouteObject } from 'react-router'
-import { AdminLayout } from './pages/Admin/AdminLayout'
-import { AuditTab } from './pages/Admin/AuditTab'
-import { FeedbackTab } from './pages/Admin/FeedbackTab'
-import { AITab } from './pages/Admin/AITab'
-import { OverviewTab } from './pages/Admin/OverviewTab'
-import { SystemTab } from './pages/Admin/SystemTab'
-import { UserPage } from './pages/Admin/UserPage'
-import { UsersTab } from './pages/Admin/UsersTab'
-import { CalendarPage } from './pages/Calendar/CalendarPage'
-import { ChatsPage } from './pages/Chats/ChatsPage'
-import { CheckinsPage } from './pages/Checkins/CheckinsPage'
-import { DraftRedirect } from './pages/Chat/DraftRedirect'
-import { NewChatPage } from './pages/Chat/NewChatPage'
-import { ThreadPage } from './pages/Chat/ThreadPage'
-import { DraftsPage } from './pages/Drafts/DraftsPage'
-import { GitHubCallbackPage } from './pages/GitHub/GitHubCallbackPage'
-import { ProfilePage } from './pages/Profile/ProfilePage'
-import { StatusPage } from './pages/Status/StatusPage'
-import { UploadPage } from './pages/Upload/UploadPage'
+import { lazyPage } from './lib/lazyPage'
+
+// Each page is its own file, downloaded the first time it opens (audit P1-1).
+const AdminLayout = lazyPage(() => import('./pages/Admin/AdminLayout'), 'AdminLayout')
+const AuditTab = lazyPage(() => import('./pages/Admin/AuditTab'), 'AuditTab')
+const FeedbackTab = lazyPage(() => import('./pages/Admin/FeedbackTab'), 'FeedbackTab')
+const AITab = lazyPage(() => import('./pages/Admin/AITab'), 'AITab')
+const OverviewTab = lazyPage(() => import('./pages/Admin/OverviewTab'), 'OverviewTab')
+const SystemTab = lazyPage(() => import('./pages/Admin/SystemTab'), 'SystemTab')
+const UserPage = lazyPage(() => import('./pages/Admin/UserPage'), 'UserPage')
+const UsersTab = lazyPage(() => import('./pages/Admin/UsersTab'), 'UsersTab')
+const CalendarPage = lazyPage(() => import('./pages/Calendar/CalendarPage'), 'CalendarPage')
+const ChatsPage = lazyPage(() => import('./pages/Chats/ChatsPage'), 'ChatsPage')
+const CheckinsPage = lazyPage(() => import('./pages/Checkins/CheckinsPage'), 'CheckinsPage')
+const DraftRedirect = lazyPage(() => import('./pages/Chat/DraftRedirect'), 'DraftRedirect')
+const NewChatPage = lazyPage(() => import('./pages/Chat/NewChatPage'), 'NewChatPage')
+const ThreadPage = lazyPage(() => import('./pages/Chat/ThreadPage'), 'ThreadPage')
+const DraftsPage = lazyPage(() => import('./pages/Drafts/DraftsPage'), 'DraftsPage')
+const GitHubCallbackPage = lazyPage(
+  () => import('./pages/GitHub/GitHubCallbackPage'),
+  'GitHubCallbackPage',
+)
+const ProfilePage = lazyPage(() => import('./pages/Profile/ProfilePage'), 'ProfilePage')
+const StatusPage = lazyPage(() => import('./pages/Status/StatusPage'), 'StatusPage')
+const UploadPage = lazyPage(() => import('./pages/Upload/UploadPage'), 'UploadPage')
 
 /** Where Profile floats: it opens over the page you were on, never as a page of its own. */
 export const PROFILE = '/profile'

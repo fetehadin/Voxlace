@@ -11,7 +11,7 @@ export function PrivacyStep() {
   return (
     <div data-world="paper" className="min-h-dvh bg-paper text-ink">
       <main className="mx-auto max-w-[640px] px-4 py-16">
-        <h1 className="font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance">
+        <h1 className="font-display text-display leading-tight font-medium tracking-[-0.01em] text-balance">
           Voxlace writes posts that sound like you
         </h1>
         <p className="mt-2 text-pretty text-muted">

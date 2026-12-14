@@ -76,6 +76,21 @@ test('the Archived tab shows archived chats and can unarchive one', async () => 
   expect(sent('PATCH /threads/t3')).toContainEqual({ archived: false })
 })
 
+test('All and Archived are toggle buttons that switch the list, not tabs without panels', async () => {
+  renderPage()
+  await screen.findByRole('link', { name: /Importer week/ })
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  const filters = screen.getByRole('group', { name: 'Which chats' })
+  const all = within(filters).getByRole('button', { name: 'All' })
+  const archived = within(filters).getByRole('button', { name: /^Archived/ })
+  expect(all).toHaveAttribute('aria-pressed', 'true')
+  expect(archived).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(archived)
+  expect(await screen.findByRole('link', { name: /Old bot idea/ })).toBeInTheDocument()
+  expect(archived).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByRole('link', { name: /Importer week/ })).not.toBeInTheDocument()
+})
+
 test('with no chats at all, it offers to start one', async () => {
   items = []
   renderPage()
