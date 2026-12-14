@@ -26,7 +26,7 @@ flowchart LR
 |---|---|
 | `docker-compose.prod.yml` | `caddy`, `api` and `db`, all `restart: unless-stopped`. Only Caddy publishes ports. No separate worker in V1: the API runs a small background loop (SRS 1.3). |
 | `Caddy.Dockerfile` | Builds the React app (with the public Supabase URL and key), then serves it with Caddy |
-| `Caddyfile` | `{$DOMAIN}`: automatic HTTPS, security headers, `/api/*` → `api:8000`, everything else → the app |
+| `Caddyfile` | `{$DOMAIN}`: automatic HTTPS, security headers, `/api/*` → `api:8000`, everything else → the app (hashed `/assets/*` cached for a year, pages `no-cache`) |
 | `../backend/Dockerfile` | The API image (non-root user) |
 | `server-env.template` | Every setting the server needs. Copy it to the server's `deploy/.env` and fill it in |
 | `backup.sh` | `pg_dump` → gzip → off-server copy to `$BACKUP_REMOTE`; keeps 14 days |
