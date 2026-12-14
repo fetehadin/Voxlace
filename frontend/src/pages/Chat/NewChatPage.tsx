@@ -21,7 +21,6 @@ import { chip } from '../../lib/ui'
 import { useMedia } from '../../lib/useMedia'
 import { useScrollFade } from '../../lib/useScrollFade'
 import { cn } from '../../lib/utils'
-import { RecentActivity } from './RecentActivity'
 
 const BOX = 'new-chat-box'
 
@@ -293,7 +292,6 @@ export function NewChatPage() {
           )}
         </div>
       )}
-      <RecentActivity />
     </div>
   )
 }
