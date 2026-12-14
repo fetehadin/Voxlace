@@ -40,7 +40,9 @@ import { usePickedFiles } from '../../lib/usePickedFiles'
 import { LABEL, PLATFORMS } from '../../lib/platforms'
 import { formatDay, formatShort } from '../../lib/time'
 import { useMedia } from '../../lib/useMedia'
-import { chip, ghost, iconButton, primary, secondary } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
+import { Chip } from '../../components/ui/chip'
+import { ghost, iconButton } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ManualFallback, WritingCard } from './AiStatus'
 import { AGAIN, DraftCard, FoldedCard, QUICK, noteText } from './DraftCard'
@@ -401,13 +403,9 @@ function ThreadView({ thread }: { thread: Thread }) {
           {revise.errorFor && (
             <p role="alert" className="mt-4 flex flex-wrap items-center gap-2 text-sm text-danger">
               {revise.error}
-              <button
-                type="button"
-                onClick={revise.retry}
-                className={cn(secondary, 'min-h-9 text-ink')}
-              >
+              <Button size="sm" onClick={revise.retry} className="text-ink">
                 Try again
-              </button>
+              </Button>
             </p>
           )}
           {revise.stoppedFor && (
@@ -532,9 +530,9 @@ function DraftPanel({
               )}
             </p>
           ))}
-          <button type="button" onClick={writer.dismissNotices} className={cn(ghost, 'self-start')}>
+          <Button variant="ghost" onClick={writer.dismissNotices} className="self-start">
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
 
@@ -547,9 +545,11 @@ function DraftPanel({
 
       {flow && missing.length > 0 && live.length > 0 && (
         <DropdownMenu>
-          <DropdownMenuTrigger disabled={writing.length > 0} className={cn(chip, 'self-start')}>
-            <Icon name="plus" className="size-4" />
-            Write for another platform
+          <DropdownMenuTrigger asChild disabled={writing.length > 0}>
+            <Chip className="self-start">
+              <Icon name="plus" className="size-4" />
+              Write for another platform
+            </Chip>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             {missing.map((p) => (
@@ -635,13 +635,9 @@ function DraftPanel({
                     className="mt-2 flex flex-wrap items-center gap-2 text-sm text-danger"
                   >
                     {revise.error}
-                    <button
-                      type="button"
-                      onClick={revise.retry}
-                      className={cn(secondary, 'min-h-9 text-ink')}
-                    >
+                    <Button size="sm" onClick={revise.retry} className="text-ink">
                       Try again
-                    </button>
+                    </Button>
                   </p>
                 )}
                 {revise.stoppedFor === d.id && (
@@ -663,26 +659,18 @@ function DraftPanel({
       {writer.stopped && (
         <div className="rounded-panel border border-line p-4 text-sm">
           <p>Stopped. Your check-in is saved; if the drafts finish anyway, they show up here.</p>
-          <button
-            type="button"
-            onClick={() => writer.write(savedPlatforms())}
-            className={cn(secondary, 'mt-3')}
-          >
+          <Button onClick={() => writer.write(savedPlatforms())} className="mt-3">
             Write drafts again
-          </button>
+          </Button>
         </div>
       )}
 
       {writer.error && (
         <div role="alert" className="rounded-panel border border-line p-4 text-sm">
           <p className="text-danger">{writer.error.message} Your check-in is saved.</p>
-          <button
-            type="button"
-            onClick={() => writer.write(savedPlatforms())}
-            className={cn(secondary, 'mt-3')}
-          >
+          <Button onClick={() => writer.write(savedPlatforms())} className="mt-3">
             Try again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -712,13 +700,9 @@ function DraftPanel({
           )}
           {/* At the limit, trying again only fails again: the offer above is the way on. */}
           {nudge !== 'limit' && (
-            <button
-              type="button"
-              onClick={() => writer.write(failed)}
-              className={cn(secondary, 'self-start')}
-            >
+            <Button onClick={() => writer.write(failed)} className="self-start">
               {failed.length === 1 ? `Try ${LABEL[failed[0]]} again` : 'Try again'}
-            </button>
+            </Button>
           )}
           {nudge === 'busy' && <ManualFallback checkin={thread.checkin_text} />}
         </div>
@@ -775,20 +759,15 @@ function AskPanel({
         {days.map((d) => {
           const label = formatDay(d.day)
           return (
-            <button
-              key={d.day}
-              type="button"
-              className={chip}
-              onClick={() => send({ answer: githubDayText(d, label) })}
-            >
+            <Chip key={d.day} onClick={() => send({ answer: githubDayText(d, label) })}>
               <Icon name="clock" className="size-4" />
               Use GitHub · {label}
-            </button>
+            </Chip>
           )
         })}
-        <button type="button" className={ghost} onClick={() => send({ anyway: true })}>
+        <Button variant="ghost" onClick={() => send({ anyway: true })}>
           Write from my profile anyway
-        </button>
+        </Button>
       </div>
     </section>
   )
@@ -807,17 +786,17 @@ function EmptyPanel({ onWrite }: { onWrite: (p: Platform[]) => void }) {
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <PlatformChips value={platforms} onChange={setPlatforms} />
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={!platforms.length}
           onClick={() => {
             savePlatforms(platforms)
             onWrite(platforms)
           }}
-          className={cn(primary, 'ml-auto')}
+          className="ml-auto"
         >
           Write drafts
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -946,12 +925,12 @@ function CheckinMessage({
             className="block w-full rounded-panel border border-edge bg-surface px-4 py-3 text-md leading-writing [field-sizing:content]"
           />
           <div className="mt-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setEditing(false)} className={ghost}>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
               Cancel
-            </button>
-            <button type="submit" disabled={patch.isPending || !value.trim()} className={primary}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={patch.isPending || !value.trim()}>
               {rewrites ? 'Save and write new drafts' : 'Save check-in'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
@@ -962,16 +941,16 @@ function CheckinMessage({
           </p>
           {/* Quiet until hovered or focused, like a chat app's message actions. */}
           <p className="mt-1 flex justify-end gap-1 text-sm transition-opacity duration-(--duration) md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => {
                 setValue(text)
                 setEditing(true)
               }}
-              className={cn(ghost, 'min-h-8')}
+              className="min-h-8"
             >
               Edit check-in
-            </button>
+            </Button>
             <ConfirmDialog
               trigger="Delete check-in"
               triggerClassName={cn(ghost, 'min-h-8 hover:text-danger')}
@@ -1120,17 +1099,16 @@ function ReplyBox({
             it moves it back to drafts, so you’ll approve it again.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
+            <Button
+              variant="primary"
               disabled={patch.isPending}
               onClick={() => void unapproveAndSend(held)}
-              className={primary}
             >
               Move to drafts and change it
-            </button>
-            <button type="button" onClick={() => setHeld(null)} className={ghost}>
+            </Button>
+            <Button variant="ghost" onClick={() => setHeld(null)}>
               Keep it approved
-            </button>
+            </Button>
           </div>
           {patch.error && <ErrorNote className="mt-1">{patch.error.message}</ErrorNote>}
         </div>
