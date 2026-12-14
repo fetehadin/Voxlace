@@ -198,7 +198,7 @@ HTML = f"""<!doctype html><html><head><meta charset="utf-8">
 <div class="nav cur">Today</div><div class="nav">Drafts</div><div class="nav">Calendar</div><div class="nav">Profile</div>
 <div class="newbtn">New chat</div></div>
 <div class="og"><div class="img"><svg class="glyph" viewBox="0 0 {MW} {MH}"><use href="#vx-mark" fill="{TEAL_D}"/></svg>{wm_use("w", PAPER, TEAL_D)}<p>Posts for X, LinkedIn and Telegram, written in your own voice.</p></div>
-<div class="meta"><b>Voxlace</b>voxlace.fetehadin.com</div></div>
+<div class="meta"><b>Voxlace</b>voxlace.com</div></div>
 </div></section>
 
 <section class="sec"><span class="lab">Spec</span>

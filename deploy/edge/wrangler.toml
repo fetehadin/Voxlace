@@ -3,8 +3,15 @@ name = "voxlace-edge"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
-routes = [{ pattern = "voxlace.fetehadin.com", custom_domain = true }]
+# voxlace.com is the address (14 Dec 2026). www and the old voxlace.fetehadin.com redirect to it;
+# the old one still passes /api/ and /auth/v1/ through (webhooks and sent email links).
+routes = [
+  { pattern = "voxlace.com", custom_domain = true },
+  { pattern = "www.voxlace.com", custom_domain = true },
+  { pattern = "voxlace.fetehadin.com", custom_domain = true },
+]
 
 [vars]
 ORIGIN = "voxlace.duckdns.org"
 SUPABASE_HOST = "njkauwpkovsqmcqcghom.supabase.co"
+CANONICAL_HOST = "voxlace.com"
