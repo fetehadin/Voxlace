@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useFeedbackCounts } from '../../api/admin'
 import { useMe } from '../../api/me'
@@ -78,7 +79,9 @@ export function AdminLayout() {
           ))}
         </ul>
       </nav>
-      <Outlet />
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </div>
   )
 }
