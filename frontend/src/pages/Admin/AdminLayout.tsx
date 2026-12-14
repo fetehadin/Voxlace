@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router'
 import { useFeedbackCounts } from '../../api/admin'
 import { useMe } from '../../api/me'
 import { PanelSkeleton } from '../../components/Skeleton'
-import { PageBar } from '../../components/TopBar'
+import { PageHeader } from '../../components/PageHeader'
 import { cn } from '../../lib/utils'
 
 const TABS = [
@@ -34,19 +34,22 @@ export function AdminLayout() {
     )
   if (!role)
     return (
-      <div className="mx-auto max-w-column px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold">That page doesn't exist</h1>
+      <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
+        <PageHeader title="That page doesn't exist" />
       </div>
     )
 
   return (
     <div className="mx-auto max-w-wide px-4 pt-2 pb-12 md:px-6 md:pb-16">
-      <PageBar className="max-w-wide px-0 md:px-6">
-        <h1 className="text-xl font-semibold tracking-tight">Admin</h1>
-        <span className="ml-auto rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
-          {ROLE_NAME[role]}
-        </span>
-      </PageBar>
+      <PageHeader
+        title="Admin"
+        className="max-w-wide"
+        action={
+          <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
+            {ROLE_NAME[role]}
+          </span>
+        }
+      />
       <nav aria-label="Admin" className="mt-4 max-w-full overflow-x-auto">
         <ul className="flex w-max gap-0.5 rounded-control border border-line p-1">
           {TABS.map((t) => (

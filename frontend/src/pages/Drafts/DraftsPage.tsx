@@ -4,7 +4,7 @@ import { StatusPill } from '../../components/StatusPill'
 import { Button } from '../../components/ui/button'
 import { chipVariants } from '../../components/ui/chip'
 import { secondary } from '../../lib/ui'
-import { PageBar } from '../../components/TopBar'
+import { PageHeader } from '../../components/PageHeader'
 import { Link, NavLink, useSearchParams } from 'react-router'
 import { useDraftStats } from '../../api/account'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
@@ -73,12 +73,14 @@ export function DraftsPage({ platform }: { platform: Platform }) {
 
   return (
     <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
-      <PageBar className="max-w-column px-0 md:px-6">
-        <h1 className="flex items-center gap-3 text-xl font-semibold tracking-tight">
-          <PlatformMark platform={platform} />
-          {LABEL[platform]} drafts
-        </h1>
-      </PageBar>
+      <PageHeader
+        title={
+          <>
+            <PlatformMark platform={platform} />
+            {LABEL[platform]} drafts
+          </>
+        }
+      />
       {/* Phones have no sidebar: switch apps here (owner, 11 Dec 2026). The status you're on
           comes along. */}
       <nav aria-label="Apps" className="mt-2 mb-3 flex gap-2 md:hidden">

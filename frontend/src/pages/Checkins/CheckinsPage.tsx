@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
-import { PageBar } from '../../components/TopBar'
+import { PageHeader } from '../../components/PageHeader'
 import { useCheckins, useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import type { Checkin } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -21,12 +21,10 @@ export function CheckinsPage() {
   const checkins = useCheckins()
   return (
     <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
-      <PageBar className="max-w-column px-0 md:px-6">
-        <h1 className="text-xl font-semibold tracking-tight">Past check-ins</h1>
-      </PageBar>
-      <p className="mt-2 text-sm text-muted">
-        What you told Voxlace each day. Drafts made from a check-in stay if you change or delete it.
-      </p>
+      <PageHeader
+        title="Past check-ins"
+        subtitle="What you told Voxlace each day. Drafts made from a check-in stay if you change or delete it."
+      />
       {checkins.isError && <ErrorNote className="mt-6">{checkins.error.message}</ErrorNote>}
       {checkins.data &&
         (checkins.data.items.length ? (

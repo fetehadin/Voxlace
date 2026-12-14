@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { useThreads } from '../../api/threads'
 import { ChatRow } from '../../components/ChatList'
 import { Icon } from '../../components/Icon'
-import { PageBar } from '../../components/TopBar'
+import { PageHeader } from '../../components/PageHeader'
 import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs'
 import { Button } from '../../components/ui/button'
 import { field } from '../../lib/ui'
@@ -33,15 +33,17 @@ export function ChatsPage() {
 
   return (
     <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
-      <PageBar className="max-w-column px-0 md:px-6">
-        <h1 className="text-xl font-semibold tracking-tight">Chats</h1>
-        <Button asChild variant="primary" className="ml-auto">
-          <Link to="/">
-            <Icon name="plus" className="size-4" />
-            New chat
-          </Link>
-        </Button>
-      </PageBar>
+      <PageHeader
+        title="Chats"
+        action={
+          <Button asChild variant="primary">
+            <Link to="/">
+              <Icon name="plus" className="size-4" />
+              New chat
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="relative mt-4">
         <label htmlFor={searchId} className="sr-only">

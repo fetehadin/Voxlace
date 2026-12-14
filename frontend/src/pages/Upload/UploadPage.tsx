@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
+import { PageHeader } from '../../components/PageHeader'
 import { Link } from 'react-router'
 import { useCreateImport, useImport } from '../../api/imports'
 import type { ImportJob, Platform, SkipReason } from '../../api/types'
@@ -69,12 +70,11 @@ export function UploadPage() {
   if (current) return <Result job={current} premiumHint={create.data?.premium_hint ?? null} />
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 py-12 md:px-6 md:py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">Import your posts</h1>
-      <p className="mt-2 text-muted">
-        Voxlace learns your voice from posts you've already written. Your file is read once and
-        never stored.
-      </p>
+    <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
+      <PageHeader
+        title="Import your posts"
+        subtitle="Voxlace learns your voice from posts you've already written. Your file is read once and never stored."
+      />
 
       <div role="radiogroup" aria-label="Platform" className="mt-8 flex gap-2">
         {(Object.keys(SOURCES) as Source[]).map((p) => (
@@ -165,10 +165,8 @@ function Result({ job, premiumHint }: { job: ImportJob; premiumHint: boolean | n
   const done = job.status === 'done'
 
   return (
-    <div className="mx-auto max-w-[720px] px-4 py-12 md:px-6 md:py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {job.parsed.toLocaleString('en')} posts found
-      </h1>
+    <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
+      <PageHeader title={`${job.parsed.toLocaleString('en')} posts found`} />
       {already > 0 && (
         <p className="mt-2 text-sm text-muted">
           {already === job.parsed ? 'All of them were' : `${already.toLocaleString('en')} were`}{' '}
