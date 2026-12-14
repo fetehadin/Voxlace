@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
 import { Button } from '../../components/ui/button'
-import { PageBar } from '../../components/TopBar'
+import { PageHeader } from '../../components/PageHeader'
 import { Link, useSearchParams } from 'react-router'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
 import { useNotifications, useZone } from '../../api/me'
@@ -113,8 +113,34 @@ export function CalendarPage() {
 
   return (
     <div className="mx-auto max-w-wide px-4 pt-2 pb-10 md:px-10 md:pb-6">
-      <PageBar className="max-w-wide gap-x-4 gap-y-3 px-0 md:px-10">
-        <h1 className="text-xl font-semibold tracking-tight">Calendar</h1>
+      <PageHeader
+        title="Calendar"
+        className="max-w-wide gap-x-4 gap-y-3 md:px-10"
+        action={
+          <div
+            role="group"
+            aria-label="View"
+            className="flex rounded-full border border-line bg-surface p-0.5"
+          >
+            {VIEWS.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => go(v, v === 'week' ? monday : today)}
+                className={cn(
+                  'min-h-8 rounded-full px-4 text-sm capitalize transition-colors duration-(--duration) ease-(--ease)',
+                  view === v
+                    ? 'bg-primary font-semibold text-on-primary'
+                    : 'text-muted hover:text-ink',
+                )}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        }
+      >
         {view === 'week' && (
           <div className="flex items-center gap-1">
             <button
@@ -141,29 +167,7 @@ export function CalendarPage() {
         <p className="font-semibold max-md:order-last max-md:basis-full" aria-live="polite">
           {title}
         </p>
-        <div
-          role="group"
-          aria-label="View"
-          className="ml-auto flex rounded-full border border-line bg-surface p-0.5"
-        >
-          {VIEWS.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => go(v, v === 'week' ? monday : today)}
-              className={cn(
-                'min-h-8 rounded-full px-4 text-sm capitalize transition-colors duration-(--duration) ease-(--ease)',
-                view === v
-                  ? 'bg-primary font-semibold text-on-primary'
-                  : 'text-muted hover:text-ink',
-              )}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-      </PageBar>
+      </PageHeader>
 
       {/* FR-54: the plan is about this week, so later weeks don't show it. */}
       {(view === 'today' || isThisWeek) && <WeekPlanRow />}
