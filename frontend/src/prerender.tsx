@@ -13,7 +13,7 @@ import { TermsPage } from './pages/Legal/TermsPage'
  */
 export const pages = {
   home: {
-    title: 'Voxlace: posts for X, LinkedIn and Telegram in your own voice',
+    title: 'Voxlace',
     path: '/',
     element: <HomePage still />,
   },
