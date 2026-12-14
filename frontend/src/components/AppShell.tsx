@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { sweep } from '../lib/attachments'
 import { NavLink, Outlet, useLocation, useRoutes, type Location } from 'react-router'
 import { backgroundPages, PROFILE } from '../appRoutes'
@@ -264,7 +264,11 @@ export function AppShell() {
           {/* Profile floats over the page you were on (DESIGN §4.7), like Claude's Settings. */}
           {behind && <PageBehind location={behind} />}
           <BehindProfile.Provider value={behind ? behind.pathname + behind.search : '/'}>
-            <Outlet />
+            {/* While the next page downloads, the one you're on stays in view (the router
+                navigates in a transition), so this blank only shows on the very first page. */}
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
           </BehindProfile.Provider>
         </TopBarProvider>
       </main>
@@ -710,5 +714,5 @@ function usePageBehindProfile(): Location | null {
 }
 
 function PageBehind({ location }: { location: Location }) {
-  return useRoutes(backgroundPages, location)
+  return <Suspense fallback={null}>{useRoutes(backgroundPages, location)}</Suspense>
 }
