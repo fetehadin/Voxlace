@@ -226,12 +226,13 @@ test("the phone's ☰ holds New chat first, drafts, calendar, chats and Profile;
   expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
 })
 
-test('Admin shows in the sidebar only for admins, and each tab counts one visit (FR-57)', async () => {
+test('one slot: Send feedback for users, Admin instead for admins; each tab counts one visit (FR-57)', async () => {
   sessionStorage.clear()
   vi.mocked(api).mockClear()
   const { unmount } = renderShell()
   await within(sidebar()).findByRole('link', { name: 'Finished the importer' })
   expect(within(sidebar()).queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+  expect(within(sidebar()).getByRole('button', { name: /^Send feedback/ })).toBeInTheDocument()
   unmount()
 
   routeApi({
@@ -254,6 +255,9 @@ test('Admin shows in the sidebar only for admins, and each tab counts one visit 
     'href',
     '/admin',
   )
+  expect(
+    within(sidebar()).queryByRole('button', { name: /^Send feedback/ }),
+  ).not.toBeInTheDocument()
   const visits = vi.mocked(api).mock.calls.filter((c) => String(c[0]) === '/me/visit')
   expect(visits).toHaveLength(1) // once per tab: the second render didn't count again
 })
