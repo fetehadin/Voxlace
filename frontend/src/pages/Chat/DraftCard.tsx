@@ -61,7 +61,7 @@ export function FoldedCard({
   draft: DraftRow
   /** Restored: the new version is added at the bottom of the chat. */
   onRestored?: () => void
-  /** " from Tue 14:05" when the chat has two drafts for this platform (audit P2-3). */
+  /** " 2 · Tue 14:05" when the chat has two drafts for this platform (audit P2-3). */
   from?: string
 }) {
   const [open, setOpen] = useState(false)

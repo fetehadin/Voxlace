@@ -59,13 +59,16 @@ function samePlatform(drafts: DraftRow[], platform: Platform): DraftRow[] {
 }
 
 /**
- * " from Tue 14:05" when the chat has more than one draft for this platform, so History, the
- * switcher and "Replying to" name the same draft the same way; "" when there's only one.
+ * " 2 · Tue 14:05" when the chat has more than one draft for this platform, so History, the
+ * switcher and "Replying to" name a draft the same way; "" when there's only one. Numbered
+ * over all the chat's drafts (discarded too), so a number never moves to another draft; the
+ * number tells apart two drafts written in the same minute.
  */
-function fromWhen(draft: DraftRow, drafts: DraftRow[], zone?: string): string {
-  return samePlatform(drafts, draft.platform).length > 1
-    ? ` from ${formatShort(draft.created_at, zone)}`
-    : ''
+function draftTag(draft: DraftRow, all: DraftRow[], zone?: string): string {
+  const same = samePlatform(all, draft.platform)
+  if (same.length < 2) return ''
+  const n = same.findIndex((d) => d.id === draft.id) + 1
+  return ` ${n} · ${formatShort(draft.created_at, zone)}`
 }
 
 const TAB_BAR = 64 // the mobile tab bar under the composer, in px
@@ -344,13 +347,13 @@ function ThreadView({ thread }: { thread: Thread }) {
                         <VersionNote
                           message={m}
                           draft={draft}
-                          from={fromWhen(draft, thread.drafts, zone)}
+                          from={draftTag(draft, thread.drafts, zone)}
                         />
                       ) : m.card && draft ? (
                         <FoldedCard
                           card={m.card}
                           draft={draft}
-                          from={fromWhen(draft, thread.drafts, zone)}
+                          from={draftTag(draft, thread.drafts, zone)}
                         />
                       ) : (
                         <Plain message={m} />
@@ -482,6 +485,7 @@ function ThreadView({ thread }: { thread: Thread }) {
           <ReplyBox
             draft={current}
             drafts={live}
+            all={thread.drafts}
             selection={selection}
             revise={revise}
             picker={!wide}
@@ -667,7 +671,9 @@ function DraftPanel({
             const newest = v[v.length - 1]
             return (
               <TabsContent key={p} value={p} className="mt-3">
-                {d && <DraftSwitcher draft={d} drafts={live} onPick={onActive} />}
+                {d && (
+                  <DraftSwitcher draft={d} drafts={live} all={thread.drafts} onPick={onActive} />
+                )}
                 {d && newest && (
                   <>
                     {revise.busyFor === d.id ? (
@@ -786,10 +792,14 @@ function DraftPanel({
 function DraftSwitcher({
   draft,
   drafts,
+  all,
   onPick,
 }: {
   draft: DraftRow
+  /** The live drafts: the chips. */
   drafts: DraftRow[]
+  /** Every draft of the chat, for the numbers History uses too. */
+  all: DraftRow[]
   onPick: (id: string) => void
 }) {
   const zone = useZone()
@@ -801,9 +811,9 @@ function DraftSwitcher({
       aria-label={`${LABEL[draft.platform]} drafts in this chat`}
       className="mb-3 flex flex-wrap items-center gap-2"
     >
-      {same.map((d, i) => (
+      {same.map((d) => (
         <Chip key={d.id} on={d.id === draft.id} onClick={() => onPick(d.id)}>
-          Draft {i + 1}{' '}
+          Draft {samePlatform(all, d.platform).indexOf(d) + 1}{' '}
           <span className="text-xs opacity-80 tabular-nums">
             · {formatShort(d.created_at, zone)}
           </span>
@@ -1073,7 +1083,7 @@ function VersionNote({
 }: {
   message: ThreadMessage
   draft: DraftRow
-  /** " from Tue 14:05" when the chat has two drafts for this platform. */
+  /** " 2 · Tue 14:05" when the chat has two drafts for this platform. */
   from?: string
 }) {
   if (!message.card) return null
@@ -1110,6 +1120,7 @@ function Plain({ message }: { message: ThreadMessage }) {
 function ReplyBox({
   draft,
   drafts,
+  all,
   selection,
   revise,
   picker = false,
@@ -1118,6 +1129,8 @@ function ReplyBox({
 }: {
   draft: DraftRow
   drafts: DraftRow[]
+  /** Every draft of the chat, so two X drafts are named as History names them. */
+  all: DraftRow[]
   selection: string
   revise: Reviser
   /** Phones: say which draft the box changes, and switch it, above the box. */
@@ -1230,7 +1243,7 @@ function ReplyBox({
           Replying to
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`Replying to the ${name} draft${fromWhen(draft, drafts, zone)}. Change`}
+              aria-label={`Replying to the ${name} draft${draftTag(draft, all, zone)}. Change`}
               className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 hover:bg-sunken"
             >
               <PlatformMark platform={draft.platform} />
@@ -1240,7 +1253,7 @@ function ReplyBox({
               {drafts.map((d) => (
                 <DropdownMenuItem key={d.id} onSelect={() => onTarget(d.id)}>
                   <PlatformMark platform={d.platform} />
-                  The {LABEL[d.platform]} draft{fromWhen(d, drafts, zone)}
+                  The {LABEL[d.platform]} draft{draftTag(d, all, zone)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

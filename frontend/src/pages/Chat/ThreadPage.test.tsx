@@ -642,8 +642,8 @@ describe('two drafts for one platform (audit P2-3)', () => {
       .map((li) => li.textContent)
       .filter((t) => t?.startsWith('X'))
     expect(x).toEqual([
-      'X draft from Thu 12:00 · v1Importer done at last',
-      'X draft from Thu 14:30 · v1Importer and its tests are done',
+      'X draft 1 · Thu 12:00 · v1Importer done at last',
+      'X draft 2 · Thu 14:30 · v1Importer and its tests are done',
     ])
     // Telegram has one draft, so its line stays short.
     expect(within(history).getByText('Telegram draft · v1')).toBeInTheDocument()
@@ -654,9 +654,9 @@ describe('two drafts for one platform (audit P2-3)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Replying to/ }))
     const items = screen.getAllByRole('menuitem').map((i) => i.textContent)
     expect(items).toEqual([
-      'The X draft from Thu 12:00',
+      'The X draft 1 · Thu 12:00',
       'The Telegram draft',
-      'The X draft from Thu 14:30',
+      'The X draft 2 · Thu 14:30',
     ])
   })
 })
