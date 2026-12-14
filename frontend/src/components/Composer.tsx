@@ -411,9 +411,9 @@ export function FileChip({ file, onRemove }: { file: Picked; onRemove?: () => vo
   return (
     <li className="flex h-12 max-w-56 items-center gap-2 rounded-control border border-line bg-surface py-1 pr-1 pl-1 text-xs">
       {url ? (
-        <img src={url} alt="" className="size-10 flex-none rounded-[6px] object-cover" />
+        <img src={url} alt="" className="size-10 flex-none rounded-control object-cover" />
       ) : (
-        <span className="grid size-10 flex-none place-items-center rounded-[6px] bg-sunken text-muted">
+        <span className="grid size-10 flex-none place-items-center rounded-control bg-sunken text-muted">
           <Icon name={meta.kind === 'video' ? 'video' : 'file'} className="size-4" />
         </span>
       )}

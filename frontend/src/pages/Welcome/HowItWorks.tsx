@@ -108,7 +108,7 @@ export function HowItWorks() {
           <h1
             ref={heading}
             tabIndex={-1}
-            className="mt-3 font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] text-balance outline-none"
+            className="mt-3 font-display text-display leading-tight font-medium tracking-[-0.01em] text-balance outline-none"
           >
             {card.title}
           </h1>
@@ -167,7 +167,7 @@ const OPENING = {
 function OneLine() {
   return (
     <div className="text-sm">
-      <p className="home-type ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md bg-bubble px-4 py-2.5">
+      <p className="home-type ml-auto w-fit max-w-[85%] rounded-bubble rounded-br-md bg-bubble px-4 py-2.5">
         {REPLAY.checkin}
       </p>
       <div className="mt-4 space-y-2">
