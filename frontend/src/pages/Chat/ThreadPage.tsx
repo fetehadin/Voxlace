@@ -61,12 +61,16 @@ export function ThreadPage() {
   return thread.isPending ? (
     <ThreadSkeleton />
   ) : thread.isError ? (
-    <ErrorNote className="mx-auto max-w-column px-4 py-16 md:px-6">
-      {thread.error.message}{' '}
-      <Link to="/" className="text-thread underline underline-offset-4">
-        Start a new chat
-      </Link>
-    </ErrorNote>
+    <div className="mx-auto max-w-column px-4 py-16 md:px-6">
+      {/* Every state has the page's one heading, not only the loaded chat (audit P3-2). */}
+      <h1 className="sr-only">Chat</h1>
+      <ErrorNote>
+        {thread.error.message}{' '}
+        <Link to="/" className="text-thread underline underline-offset-4">
+          Start a new chat
+        </Link>
+      </ErrorNote>
+    </div>
   ) : (
     <ThreadView key={thread.data.id} thread={thread.data} />
   )
@@ -79,7 +83,7 @@ const layout =
 function ThreadSkeleton() {
   return (
     <div aria-busy="true" className={layout}>
-      <p className="sr-only">Loading the chat…</p>
+      <h1 className="sr-only">Loading the chat…</h1>
       <div className="flex justify-end pt-10 xl:col-start-1">
         <span className="h-12 w-2/3 rounded-3xl bg-sunken" />
       </div>
