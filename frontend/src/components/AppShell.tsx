@@ -196,18 +196,21 @@ export function AppShell() {
                 <li>
                   <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
                 </li>
-                {me.data?.admin_role && (
-                  <li>
+                {/* One slot (owner, 14 Dec 2026): admins get Admin (feedback reaches them there),
+                    everyone else Send feedback. */}
+                <li>
+                  {me.data?.admin_role ? (
                     <NavItem to="/admin" icon="shield" label="Admin" collapsed={collapsed} />
-                  </li>
-                )}
+                  ) : (
+                    <FeedbackDialog collapsed={collapsed} />
+                  )}
+                </li>
               </ul>
             </div>
             {!collapsed && <ChatsSection />}
           </nav>
 
-          <div className={cn('flex flex-none flex-col gap-1 p-2', collapsed && 'items-center')}>
-            <FeedbackDialog collapsed={collapsed} />
+          <div className={cn('flex-none p-2', collapsed && 'flex justify-center')}>
             <Tip content="Profile" show={collapsed}>
               <NavLink
                 to="/profile"
@@ -575,16 +578,15 @@ function PhoneMenu({
                 Calendar
               </NavLink>
             </li>
-            {admin && (
-              <li>
+            <li>
+              {admin ? (
                 <NavLink to="/admin" className={row}>
                   <Icon name="shield" className="size-5 flex-none" />
                   Admin
                 </NavLink>
-              </li>
-            )}
-            <li>
-              <FeedbackDialog />
+              ) : (
+                <FeedbackDialog />
+              )}
             </li>
           </ul>
           <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>

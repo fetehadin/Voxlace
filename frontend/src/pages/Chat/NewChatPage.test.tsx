@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterAll, beforeEach, vi } from 'vitest'
@@ -214,43 +214,12 @@ test('Options links to each platform’s voice in Profile', async () => {
   expect(await screen.findByText(/at \/profile/)).toBeInTheDocument()
 })
 
-test('recent drafts: newest edit first, discarded left out, status in words', async () => {
-  drafts = [
-    row({ id: 'd1', text: 'Older post', status: 'approved', updated_at: '2026-11-20T10:00:00Z' }),
-    row({ id: 'd2', text: 'Newest post\nsecond line', updated_at: '2026-11-29T10:00:00Z' }),
-    row({ id: 'd3', text: 'Thrown away', status: 'discarded', updated_at: '2026-11-30T10:00:00Z' }),
-  ]
-  renderPage()
-  const heading = await screen.findByRole('heading', { name: /Recent drafts/ })
-  // Closed at first (3 Dec 2026): one row that says what's inside.
-  const fold = within(heading).getByRole('button')
-  expect(fold).toHaveAttribute('aria-expanded', 'false')
-  expect(fold).toHaveTextContent('1 draft · 1 approved')
-  await userEvent.click(fold)
-  expect(fold).toHaveAttribute('aria-expanded', 'true')
-  const list = within(heading.closest('section')!)
-  const links = list
-    .getAllByRole('link')
-    .filter((l) => l.getAttribute('href')?.startsWith('/drafts/d'))
-  expect(links.map((l) => l.getAttribute('href'))).toEqual(['/drafts/d2', '/drafts/d1'])
-  expect(links[0]).toHaveTextContent('Newest post')
-  expect(links[0]).not.toHaveTextContent('second line')
-  expect(links[1]).toHaveTextContent('Approved')
-  expect(list.queryByText('Thrown away')).not.toBeInTheDocument()
-})
-
-test('recent drafts remember being opened', async () => {
+test('the home page lists no recent drafts or chats (owner, 14 Dec 2026)', async () => {
   drafts = [row({ id: 'd2', text: 'Newest post', updated_at: '2026-11-29T10:00:00Z' })]
-  const { unmount } = renderPage()
-  await userEvent.click(
-    within(await screen.findByRole('heading', { name: /Recent drafts/ })).getByRole('button'),
-  )
-  unmount()
   renderPage()
-  expect(
-    within(await screen.findByRole('heading', { name: /Recent drafts/ })).getByRole('button'),
-  ).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByRole('link', { name: /Newest post/ })).toHaveAttribute('href', '/drafts/d2')
+  expect(await screen.findByPlaceholderText(/Tell Voxlace/)).toBeInTheDocument()
+  expect(screen.queryByText(/Recent drafts/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /Newest post/ })).not.toBeInTheDocument()
 })
 
 test('one quiet row: the profession starter, and the GitHub line only with recent work (FR-59)', async () => {
