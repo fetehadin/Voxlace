@@ -194,7 +194,9 @@ export function CalendarPage() {
         {dropNote}
       </p>
 
-      {pending && <p className="mt-6 text-sm text-muted">Loading your calendar…</p>}
+      <p role="status" className={cn('text-sm text-muted', pending ? 'mt-6' : 'sr-only')}>
+        {pending ? 'Loading your calendar…' : ''}
+      </p>
       {loaded && !items.length && (
         <div className="mt-6 rounded-panel border border-dashed border-edge px-6 py-10 text-center">
           <p className="text-muted">
@@ -206,12 +208,9 @@ export function CalendarPage() {
         </div>
       )}
 
-      <div
-        className={cn(
-          'mt-6 transition-opacity duration-(--duration) ease-(--ease)',
-          pending && 'opacity-50',
-        )}
-      >
+      {/* While it loads the list stays at full strength: fading it took its text under the
+          4.5:1 contrast minimum (audit P3-3). The line above says it's loading. */}
+      <div aria-busy={pending} className="mt-6">
         {view === 'today' && <TodayList day={today} {...shared} />}
         {view === 'week' &&
           (wide ? <WeekGrid days={days} {...shared} /> : <WeekList days={days} {...shared} />)}

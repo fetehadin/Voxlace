@@ -34,7 +34,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <div className="mx-auto max-w-wide px-5 py-20 md:px-8 md:py-24">
         <h2
           id={`${id}-title`}
-          className="font-display text-[2rem] leading-tight font-medium tracking-[-0.01em] md:text-[2.75rem]"
+          className="font-display text-display leading-tight font-medium tracking-[-0.01em] md:text-[2.75rem]"
         >
           {title}
         </h2>

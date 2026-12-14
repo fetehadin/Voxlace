@@ -69,7 +69,7 @@ export function ThreadHero() {
         />
         <span className="absolute top-4 left-[7px] size-2 rounded-full bg-thread lg:top-[40px] lg:right-[calc(16%-4px)] lg:left-auto" />
 
-        <p className="home-type ml-auto w-fit max-w-[19rem] rounded-[20px] rounded-br-md bg-bubble px-4 py-3 text-sm lg:absolute lg:top-0 lg:right-0 lg:max-w-none lg:whitespace-nowrap">
+        <p className="home-type ml-auto w-fit max-w-[19rem] rounded-bubble rounded-br-md bg-bubble px-4 py-3 text-sm lg:absolute lg:top-0 lg:right-0 lg:max-w-none lg:whitespace-nowrap">
           {REPLAY.checkin}
         </p>
         <Card platform="x" start={1.4} />
@@ -99,7 +99,7 @@ function Card({
   return (
     <div
       className={cn(
-        'home-in relative mt-4 rounded-[14px] border border-line bg-surface p-4 text-sm leading-relaxed shadow-card lg:absolute lg:mt-0 lg:w-[58%]',
+        'home-in relative mt-4 rounded-panel border border-line bg-surface p-4 text-sm leading-relaxed shadow-card lg:absolute lg:mt-0 lg:w-[58%]',
         PLACE[platform],
       )}
       style={at(start)}

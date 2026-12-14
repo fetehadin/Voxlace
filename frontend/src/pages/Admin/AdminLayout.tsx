@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useFeedbackCounts } from '../../api/admin'
 import { useMe } from '../../api/me'
@@ -56,7 +57,7 @@ export function AdminLayout() {
                 end={t.end}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-8 items-center rounded-[7px] px-3 text-sm whitespace-nowrap text-muted transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken hover:text-ink',
+                    'flex min-h-8 items-center rounded-control px-3 text-sm whitespace-nowrap text-muted transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken hover:text-ink',
                     isActive && 'bg-sunken font-semibold text-ink',
                   )
                 }
@@ -78,7 +79,9 @@ export function AdminLayout() {
           ))}
         </ul>
       </nav>
-      <Outlet />
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
     </div>
   )
 }

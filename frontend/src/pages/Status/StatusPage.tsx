@@ -19,7 +19,8 @@ export function StatusPage() {
   const health = useHealth()
 
   return (
-    <main className="mx-auto max-w-md px-4 py-16">
+    // A div, not main: the app frame already has the page's main region (audit P3-1).
+    <div className="mx-auto max-w-md px-4 py-16">
       <h1>
         <Wordmark className="h-6 w-auto text-ink" />
       </h1>
@@ -35,6 +36,6 @@ export function StatusPage() {
           </ul>
         )}
       </section>
-    </main>
+    </div>
   )
 }

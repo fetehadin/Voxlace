@@ -206,8 +206,8 @@ export function Composer({
             value={value}
             rows={wide ? rows : 1}
             maxLength={maxLength}
-            role={commands.length ? 'combobox' : undefined}
-            aria-expanded={commands.length ? showCommands : undefined}
+            // A textarea can't take the combobox role (audit P3-4). It stays a text box that
+            // points at the / command list and announces the highlighted command.
             aria-controls={showCommands ? listId : undefined}
             aria-autocomplete={commands.length ? 'list' : undefined}
             aria-activedescendant={
@@ -411,9 +411,9 @@ export function FileChip({ file, onRemove }: { file: Picked; onRemove?: () => vo
   return (
     <li className="flex h-12 max-w-56 items-center gap-2 rounded-control border border-line bg-surface py-1 pr-1 pl-1 text-xs">
       {url ? (
-        <img src={url} alt="" className="size-10 flex-none rounded-[6px] object-cover" />
+        <img src={url} alt="" className="size-10 flex-none rounded-control object-cover" />
       ) : (
-        <span className="grid size-10 flex-none place-items-center rounded-[6px] bg-sunken text-muted">
+        <span className="grid size-10 flex-none place-items-center rounded-control bg-sunken text-muted">
           <Icon name={meta.kind === 'video' ? 'video' : 'file'} className="size-4" />
         </span>
       )}

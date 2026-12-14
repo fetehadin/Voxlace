@@ -63,12 +63,16 @@ export function ThreadPage() {
   return thread.isPending ? (
     <ThreadSkeleton />
   ) : thread.isError ? (
-    <ErrorNote className="mx-auto max-w-column px-4 py-16 md:px-6">
-      {thread.error.message}{' '}
-      <Link to="/" className="text-thread underline underline-offset-4">
-        Start a new chat
-      </Link>
-    </ErrorNote>
+    <div className="mx-auto max-w-column px-4 py-16 md:px-6">
+      {/* Every state has the page's one heading, not only the loaded chat (audit P3-2). */}
+      <h1 className="sr-only">Chat</h1>
+      <ErrorNote>
+        {thread.error.message}{' '}
+        <Link to="/" className="text-thread underline underline-offset-4">
+          Start a new chat
+        </Link>
+      </ErrorNote>
+    </div>
   ) : (
     <ThreadView key={thread.data.id} thread={thread.data} />
   )
@@ -81,9 +85,9 @@ const layout =
 function ThreadSkeleton() {
   return (
     <div aria-busy="true" className={layout}>
-      <p className="sr-only">Loading the chat…</p>
+      <h1 className="sr-only">Loading the chat…</h1>
       <div className="flex justify-end pt-10 xl:col-start-1">
-        <span className="h-12 w-2/3 rounded-3xl bg-sunken" />
+        <span className="h-12 w-2/3 rounded-bubble bg-sunken" />
       </div>
       <div className="pt-6 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:pt-10">
         <div className="rounded-panel border border-line p-5">
@@ -389,7 +393,7 @@ function ThreadView({ thread }: { thread: Thread }) {
 
           {revise.busyFor && revise.instruction && (
             <div ref={writingRef} className="flex scroll-mt-20 flex-col gap-4 pt-4">
-              <p className="ml-auto max-w-[85%] rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+              <p className="ml-auto max-w-[85%] rounded-bubble bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
                 <span className="sr-only">You: </span>
                 {noteText(revise.instruction)}
               </p>
@@ -935,7 +939,7 @@ function CheckinMessage({
         </form>
       ) : (
         <>
-          <p className="rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+          <p className="rounded-bubble bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
             <span className="sr-only">Your check-in: </span>
             {text}
           </p>
@@ -986,7 +990,7 @@ function VersionNote({ message, draft }: { message: ThreadMessage; draft: DraftR
 function Plain({ message }: { message: ThreadMessage }) {
   if (!message.text) return null
   return message.role === 'user' ? (
-    <p className="ml-auto max-w-[85%] rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+    <p className="ml-auto max-w-[85%] rounded-bubble bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
       <span className="sr-only">You: </span>
       {noteText(message.text)}
     </p>
