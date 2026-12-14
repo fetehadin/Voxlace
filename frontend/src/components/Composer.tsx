@@ -206,8 +206,8 @@ export function Composer({
             value={value}
             rows={wide ? rows : 1}
             maxLength={maxLength}
-            role={commands.length ? 'combobox' : undefined}
-            aria-expanded={commands.length ? showCommands : undefined}
+            // A textarea can't take the combobox role (audit P3-4). It stays a text box that
+            // points at the / command list and announces the highlighted command.
             aria-controls={showCommands ? listId : undefined}
             aria-autocomplete={commands.length ? 'list' : undefined}
             aria-activedescendant={
