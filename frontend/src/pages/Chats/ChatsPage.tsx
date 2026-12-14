@@ -6,7 +6,8 @@ import { ChatRow } from '../../components/ChatList'
 import { Icon } from '../../components/Icon'
 import { PageBar } from '../../components/TopBar'
 import type { ReactNode } from 'react'
-import { field, primary } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
+import { field } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 
 /** GET /threads returns the 50 most recently touched chats (docs/API.md "Threads"). */
@@ -34,10 +35,12 @@ export function ChatsPage() {
     <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
       <PageBar className="max-w-column px-0 md:px-6">
         <h1 className="text-xl font-semibold tracking-tight">Chats</h1>
-        <Link to="/" className={cn(primary, 'ml-auto')} data-button>
-          <Icon name="plus" className="size-4" />
-          New chat
-        </Link>
+        <Button asChild variant="primary" className="ml-auto">
+          <Link to="/">
+            <Icon name="plus" className="size-4" />
+            New chat
+          </Link>
+        </Button>
       </PageBar>
 
       <div className="relative mt-4">
@@ -141,9 +144,9 @@ function Empty({ view, query, hasAny }: { view: string; query: string; hasAny: b
     <div className="mt-6 rounded-panel border border-dashed border-line px-6 py-8 text-center">
       <p className="text-muted">{text}</p>
       {!hasAny && (
-        <Link to="/" className={cn(primary, 'mt-4')} data-button>
-          Start a chat
-        </Link>
+        <Button asChild variant="primary" className="mt-4">
+          <Link to="/">Start a chat</Link>
+        </Button>
       )}
     </div>
   )

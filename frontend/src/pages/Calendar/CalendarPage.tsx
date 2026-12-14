@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
-import { send } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
 import { PageBar } from '../../components/TopBar'
 import { Link, useSearchParams } from 'react-router'
 import { useDrafts, usePatchAnyDraft } from '../../api/drafts'
@@ -202,12 +202,9 @@ export function CalendarPage() {
           <p className="text-muted">
             {view === 'today' ? 'Nothing planned today.' : 'Nothing planned this week.'}
           </p>
-          <Link
-            to="/"
-            className="mt-4 inline-flex min-h-10 items-center rounded-full bg-primary px-5 font-semibold text-on-primary"
-          >
-            Write a post
-          </Link>
+          <Button asChild variant="primary" className="mt-4 px-5">
+            <Link to="/">Write a post</Link>
+          </Button>
         </div>
       )}
 
@@ -247,23 +244,17 @@ function NeedsYouRow({
         <StatusTag state={state} bot={bot} />
       </span>
       <span className="flex gap-2">
-        <button
-          type="button"
+        <Button
+          variant="success"
           disabled={hand.posting}
           onClick={() => void hand.post()}
           title={hand.detail}
-          className={cn(send, 'min-h-9 px-3')}
         >
           {hand.posting ? 'Posting…' : hand.label}
-        </button>
+        </Button>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="min-h-9 rounded-full border border-edge px-3 hover:bg-sunken"
-            >
-              Change time
-            </button>
+            <Button>Change time</Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-80">
             <ItemDetails

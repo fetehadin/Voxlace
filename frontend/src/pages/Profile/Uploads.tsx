@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
-import { primary, secondary } from '../../lib/ui'
+import { secondary } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import {
   type Upload,
@@ -10,6 +10,7 @@ import {
   useUploadResume,
   useUploads,
 } from '../../api/uploads'
+import { Button } from '../../components/ui/button'
 
 const input =
   'mt-1 block min-h-10 w-full rounded-control border border-edge bg-surface px-3 text-sm'
@@ -86,13 +87,14 @@ export function Uploads() {
               placeholder="yoursite.com"
               className={`${input} mt-0`}
             />
-            <button
+            <Button
+              variant="primary"
               type="submit"
               disabled={portfolio.isPending || !url.trim()}
-              className={cn(primary, 'flex-none whitespace-nowrap')}
+              className="flex-none whitespace-nowrap"
             >
               {portfolio.isPending ? 'Reading…' : 'Read page'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

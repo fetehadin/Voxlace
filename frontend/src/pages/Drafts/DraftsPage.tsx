@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { StatusPill } from '../../components/StatusPill'
-import { chip, chipOn, primary, secondary, send } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
+import { chipVariants } from '../../components/ui/chip'
+import { secondary } from '../../lib/ui'
 import { PageBar } from '../../components/TopBar'
 import { Link, NavLink, useSearchParams } from 'react-router'
 import { useDraftStats } from '../../api/account'
@@ -85,7 +87,7 @@ export function DraftsPage({ platform }: { platform: Platform }) {
             key={p}
             to={{ pathname: `/drafts/${p}`, search: params.toString() }}
             aria-label={`${LABEL[p]} drafts`}
-            className={({ isActive }) => cn(chip, 'flex-1 justify-center', isActive && chipOn)}
+            className={({ isActive }) => cn(chipVariants({ on: isActive }), 'flex-1')}
           >
             <PlatformMark platform={p} className="size-4 flex-none" />
             {LABEL[p]}
@@ -155,9 +157,9 @@ export function DraftsPage({ platform }: { platform: Platform }) {
                     <div className="rounded-panel border border-dashed border-edge p-6 text-center">
                       <p className="text-muted">{t.empty}</p>
                       {status === 'draft' && (
-                        <Link to="/" className={cn(primary, 'mt-3')}>
-                          Start a chat
-                        </Link>
+                        <Button asChild variant="primary" className="mt-3">
+                          <Link to="/">Start a chat</Link>
+                        </Button>
                       )}
                     </div>
                   ))}
@@ -214,22 +216,12 @@ function UndoBar({ draft, onDone }: { draft: DraftRow; onDone: () => void }) {
     <div className="mb-3 rounded-panel bg-sunken px-4 py-2 text-sm">
       <p aria-live="polite" className="flex items-center gap-2">
         Moved to Discarded.
-        <button
-          ref={undoRef}
-          type="button"
-          disabled={patch.isPending || schedule.isPending}
-          onClick={undo}
-          className={secondary}
-        >
+        <Button ref={undoRef} disabled={patch.isPending || schedule.isPending} onClick={undo}>
           Undo
-        </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="ml-auto min-h-9 rounded-control px-2 text-muted hover:bg-line hover:text-ink"
-        >
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onDone} className="ml-auto">
           Dismiss
-        </button>
+        </Button>
       </p>
       {error && <ErrorNote className="mt-1">{error.message}</ErrorNote>}
     </div>
@@ -293,12 +285,14 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {live && (
             <Popover open={dayOpen} onOpenChange={setDayOpen}>
-              <PopoverTrigger
-                disabled={over}
-                aria-describedby={over ? lengthId : undefined}
-                className={draft.status === 'draft' ? primary : secondary}
-              >
-                {draft.status === 'draft' ? 'Approve' : 'Change time'}
+              <PopoverTrigger asChild>
+                <Button
+                  variant={draft.status === 'draft' ? 'primary' : 'secondary'}
+                  disabled={over}
+                  aria-describedby={over ? lengthId : undefined}
+                >
+                  {draft.status === 'draft' ? 'Approve' : 'Change time'}
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-80">
                 <WhenPicker
@@ -320,27 +314,24 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
             </Popover>
           )}
           {draft.status === 'approved' && (
-            <button
-              type="button"
+            <Button
+              variant="success"
               disabled={over || hand.posting}
               aria-describedby={over ? lengthId : undefined}
               onClick={() => void hand.post()}
               title={hand.detail}
-              className={send}
             >
               {hand.posting ? 'Posting…' : hand.label}
-            </button>
+            </Button>
           )}
           {draft.status === 'discarded' && (
             <>
-              <button
-                type="button"
+              <Button
                 disabled={patch.isPending}
                 onClick={() => patch.mutate({ id: draft.id, status: 'draft' })}
-                className={secondary}
               >
                 Restore
-              </button>
+              </Button>
               <ConfirmDialog
                 trigger="Delete forever"
                 triggerClassName={cn(secondary, 'text-danger')}
@@ -354,16 +345,14 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
             </>
           )}
           {live && (
-            <button
-              type="button"
+            <Button
               disabled={patch.isPending}
               onClick={() =>
                 patch.mutate({ id: draft.id, status: 'discarded' }, { onSuccess: onDiscarded })
               }
-              className={secondary}
             >
               Discard
-            </button>
+            </Button>
           )}
           <Link
             to={draft.thread_id ? `/chat/${draft.thread_id}` : `/drafts/${draft.id}`}

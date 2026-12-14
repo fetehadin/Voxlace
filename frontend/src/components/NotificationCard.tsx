@@ -10,7 +10,7 @@ import { dayPhrase, lateness, type NoticeKind } from '../lib/notifications'
 import { LABEL } from '../lib/platforms'
 import { markRead, markUnread, noticeKey } from '../lib/seenNotices'
 import { formatEdited, formatShort } from '../lib/time'
-import { secondary, send } from '../lib/ui'
+import { Button } from './ui/button'
 import { useHandOff } from '../lib/useHandOff'
 import { cn } from '../lib/utils'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -38,7 +38,8 @@ const STATUS: Record<NoticeKind, { label: string; icon: IconName; className: str
   completed: { label: 'Posted', icon: 'check', className: 'bg-success-soft text-success' },
 }
 
-// Compact (owner, 30 Nov 2026): small, never bold. Touch screens still get 44px (index.css).
+// Compact (owner, 30 Nov 2026): small, never bold. The same Button variants as everywhere
+// (Change time outlined, Send now green), only smaller. Touch screens still get 44px (index.css).
 const button = 'min-h-8 px-3 text-xs font-normal'
 
 /**
@@ -123,14 +124,11 @@ export function NotificationCard({
       ) : kind === 'upcoming' ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <SheetClose asChild>
-            <Link
-              to={draftLink(draft)}
-              onClick={touch}
-              className={cn(secondary, button)}
-              data-button
-            >
-              Edit
-            </Link>
+            <Button asChild className={button}>
+              <Link to={draftLink(draft)} onClick={touch}>
+                Edit
+              </Link>
+            </Button>
           </SheetClose>
           <ChangeTime draft={draft} label="Change time" onDone={onDone} onOpen={touch} />
         </div>
@@ -180,8 +178,8 @@ function PostActions({
     <>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <Tooltip content={hand.detail}>
-          <button
-            type="button"
+          <Button
+            variant="success"
             // aria-disabled, not disabled: focus stays on the button while it works.
             aria-disabled={hand.posting}
             aria-busy={hand.posting}
@@ -190,11 +188,11 @@ function PostActions({
               onAct()
               void hand.post()
             }}
-            className={cn(send, button, hand.posting && 'cursor-progress opacity-60')}
+            className={cn(button, hand.posting && 'cursor-progress opacity-60')}
           >
             {hand.posting && <Spinner className="size-3.5" />}
             {hand.posting ? 'Posting…' : kind === 'failed' && hand.viaBot ? 'Retry' : hand.label}
-          </button>
+          </Button>
         </Tooltip>
         <ChangeTime draft={draft} label="Reschedule" onDone={onDone} onOpen={onAct} />
         <span className="ml-auto">
@@ -301,7 +299,9 @@ function ChangeTime({
         setOpen(o)
       }}
     >
-      <PopoverTrigger className={cn(secondary, button)}>{label}</PopoverTrigger>
+      <PopoverTrigger asChild>
+        <Button className={button}>{label}</Button>
+      </PopoverTrigger>
       <PopoverContent align="start" className="w-80">
         <WhenPicker
           id={`notice-${draft.id}`}

@@ -8,9 +8,10 @@ import {
   useTelegramLink,
 } from '../../api/telegram'
 import { Icon } from '../../components/Icon'
-import { field, ghost, primary, secondary } from '../../lib/ui'
+import { field, ghost } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ChannelSetting } from './VoicePanel'
+import { Button } from '../../components/ui/button'
 
 /**
  * Profile → Connections → Telegram (FR-36). One button links the account in Telegram; the bot
@@ -74,14 +75,9 @@ export function TelegramConnection() {
                 : `${bot} can't post yet: turn on “Post messages” for it in the channel's admin settings.`}
             </span>
           </p>
-          <button
-            type="button"
-            onClick={() => disconnect.mutate()}
-            disabled={disconnect.isPending}
-            className={secondary}
-          >
+          <Button onClick={() => disconnect.mutate()} disabled={disconnect.isPending}>
             Disconnect
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -90,20 +86,20 @@ export function TelegramConnection() {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {t.linked && t.connect_url ? (
-              <a
-                href={t.connect_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setWaiting(true)}
-                className={primary}
-                data-button
-              >
-                Add {bot} to your channel ↗
-              </a>
+              <Button asChild variant="primary">
+                <a
+                  href={t.connect_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setWaiting(true)}
+                >
+                  Add {bot} to your channel ↗
+                </a>
+              </Button>
             ) : (
-              <button type="button" onClick={connect} disabled={link.isPending} className={primary}>
+              <Button variant="primary" onClick={connect} disabled={link.isPending}>
                 {link.isPending ? 'Opening Telegram…' : 'Connect Telegram ↗'}
-              </button>
+              </Button>
             )}
           </div>
           {/* Polite and named: the page says what to do in Telegram, then updates itself. */}
@@ -136,13 +132,13 @@ export function TelegramConnection() {
                   autoComplete="off"
                   className={cn(field, 'max-w-xs flex-1')}
                 />
-                <button
+                <Button
                   type="submit"
                   disabled={check.isPending || !name.trim()}
-                  className={cn(secondary, 'flex-none whitespace-nowrap')}
+                  className="flex-none whitespace-nowrap"
                 >
                   {check.isPending ? 'Checking…' : 'Check connection'}
-                </button>
+                </Button>
               </div>
               {check.isError && <ErrorNote>{check.error.message}</ErrorNote>}
             </form>

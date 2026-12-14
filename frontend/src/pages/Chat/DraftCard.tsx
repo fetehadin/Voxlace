@@ -28,7 +28,9 @@ import { LABEL, PLATFORMS, RULES } from '../../lib/platforms'
 import { dateIn, formatShort, formatWhen } from '../../lib/time'
 import { copyText } from '../../lib/handoff'
 import { useHandOff, type HandOff } from '../../lib/useHandOff'
-import { chip, ghost, iconButton, primary, secondary, send } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
+import { Chip } from '../../components/ui/chip'
+import { iconButton } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { Preview } from '../Editor/Preview'
 import { useReveal } from './AiStatus'
@@ -80,14 +82,14 @@ export function FoldedCard({
         <div className="px-4 pb-3">
           <p className="text-md leading-writing whitespace-pre-wrap text-ink">{card.text}</p>
           {draft.status !== 'published' && (
-            <button
-              type="button"
+            <Button
+              size="sm"
               disabled={restore.isPending}
               onClick={() => restore.mutate(card.version_id, { onSuccess: onRestored })}
-              className={cn(secondary, 'mt-2 min-h-9')}
+              className="mt-2"
             >
               Restore v{card.number}
-            </button>
+            </Button>
           )}
           {restore.error && <ErrorNote className="mt-1">{restore.error.message}</ErrorNote>}
         </div>
@@ -302,16 +304,16 @@ export function DraftCard({
           />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <LengthCounter text={edited} rule={RULES[draft.platform]} limit={card.length.limit} />
-            <button type="button" onClick={() => setMode('read')} className={cn(ghost, 'ml-auto')}>
+            <Button variant="ghost" onClick={() => setMode('read')} className="ml-auto">
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
+              variant="primary"
               disabled={patch.isPending || !edited.trim() || edited === card.text}
-              className={primary}
             >
               {patch.isPending ? (checks ? 'Checking for mistakes…' : 'Saving…') : 'Save edit'}
-            </button>
+            </Button>
           </div>
           {draft.status === 'approved' && (
             <p className="mt-2 text-sm text-muted">
@@ -354,20 +356,21 @@ export function DraftCard({
       {revisable && mode !== 'edit' && (
         <div role="group" aria-label="Quick changes" className="mt-4 flex flex-wrap gap-1.5">
           {QUICK.map((q) => (
-            <button
+            <Chip
               key={q}
-              type="button"
               disabled={busy}
               onClick={() => onRevise(q)}
-              className={cn(chip, 'text-muted hover:text-ink')}
+              className="text-muted hover:text-ink"
             >
               {q}
-            </button>
+            </Chip>
           ))}
           <DropdownMenu>
-            <DropdownMenuTrigger disabled={busy} className={cn(chip, 'text-muted hover:text-ink')}>
-              <Icon name="globe" className="size-4" />
-              Translate
+            <DropdownMenuTrigger asChild disabled={busy}>
+              <Chip className="text-muted hover:text-ink">
+                <Icon name="globe" className="size-4" />
+                Translate
+              </Chip>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               {LANGUAGES.map((lang) => (
@@ -377,26 +380,24 @@ export function DraftCard({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <button
-            type="button"
+          <Chip
             disabled={busy}
             onClick={() => onRevise(AGAIN)}
-            className={cn(chip, 'text-muted hover:text-ink')}
+            className="text-muted hover:text-ink"
           >
             <Icon name="refresh" className="size-4" />
             Another version
-          </button>
+          </Chip>
           {previous && (
             <Tooltip content={`Back to v${previous.number}`}>
-              <button
-                type="button"
+              <Chip
                 disabled={busy || restore.isPending}
                 onClick={() => restore.mutate(previous.version_id, { onSuccess: onChanged })}
-                className={cn(chip, 'text-muted hover:text-ink')}
+                className="text-muted hover:text-ink"
               >
                 <Icon name="undo" className="size-4" />
                 Undo
-              </button>
+              </Chip>
             </Tooltip>
           )}
         </div>
@@ -470,34 +471,30 @@ function Status({
         )}
         <div className="flex flex-wrap items-center gap-2">
           {kept && mode !== 'approve' && (
-            <button
-              type="button"
+            <Button
+              variant="primary"
               disabled={over || busy}
               onClick={() => onPick(dateIn(new Date(kept), zone), kept)}
-              className={primary}
             >
               Approve for {formatShort(kept, zone)}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant={kept ? 'secondary' : 'primary'}
             disabled={over}
             aria-expanded={mode === 'approve'}
             onClick={onApprove}
-            className={kept ? secondary : primary}
           >
             {kept ? 'Pick another time' : 'Approve'}
-          </button>
+          </Button>
           {mode !== 'approve' && (
             <Tooltip content={`Approve, then ${quick.detail.toLowerCase()}`}>
-              <button
-                type="button"
+              <Button
                 disabled={over || quick.posting}
                 onClick={() => void quick.post({ approve: true })}
-                className={secondary}
               >
                 {quick.posting ? 'Posting…' : 'Post now'}
-              </button>
+              </Button>
             </Tooltip>
           )}
           {over && <span className="text-sm text-danger">Cut it to fit before approving.</span>}
@@ -632,23 +629,17 @@ function Approved({
         <HandOffPrompt hand={hand} className="mt-3" />
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="success"
             disabled={over || hand.posting}
             onClick={() => void hand.post()}
             title={hand.detail}
-            className={send}
           >
             {hand.posting ? 'Posting…' : hand.label}
-          </button>
-          <button
-            type="button"
-            aria-expanded={mode === 'time'}
-            onClick={onChangeTime}
-            className={ghost}
-          >
+          </Button>
+          <Button aria-expanded={mode === 'time'} onClick={onChangeTime}>
             Change time
-          </button>
+          </Button>
         </div>
       )}
       {!hand.asked && hand.note && (

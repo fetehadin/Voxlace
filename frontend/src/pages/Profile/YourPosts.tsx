@@ -5,6 +5,7 @@ import { usePatchPost, usePosts, type PostFilter } from '../../api/posts'
 import type { Platform, Post } from '../../api/types'
 import { PanelSkeleton } from '../../components/Skeleton'
 import { VoicePanel } from './VoicePanel'
+import { Button } from '../../components/ui/button'
 
 const TABS: Array<{ id: Platform; label: string }> = [
   { id: 'telegram', label: 'Telegram' },
@@ -138,14 +139,13 @@ function PostList({ platform, label }: { platform: Platform; label: string }) {
       </ul>
 
       {posts.hasNextPage && (
-        <button
-          type="button"
+        <Button
           onClick={() => posts.fetchNextPage()}
           disabled={posts.isFetchingNextPage}
-          className="mt-4 min-h-10 rounded-full border border-edge px-4 text-sm"
+          className="mt-4"
         >
           {posts.isFetchingNextPage ? 'Loading…' : 'Load more'}
-        </button>
+        </Button>
       )}
     </div>
   )

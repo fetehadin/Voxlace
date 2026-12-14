@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ErrorNote } from './ErrorNote'
 import { secondary } from '../lib/ui'
+import { Button } from './ui/button'
 import {
   Dialog,
   DialogClose,
@@ -51,15 +52,12 @@ export function ConfirmDialog({
         <DialogDescription>{description}</DialogDescription>
         {error && <ErrorNote>{error}</ErrorNote>}
         <DialogFooter>
-          <DialogClose className={secondary}>{keep}</DialogClose>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onConfirm}
-            className="inline-flex min-h-9 items-center rounded-control bg-danger px-3 text-sm font-semibold text-on-primary disabled:opacity-50"
-          >
+          <DialogClose asChild>
+            <Button>{keep}</Button>
+          </DialogClose>
+          <Button variant="danger" disabled={busy} onClick={onConfirm}>
             {confirm}
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
