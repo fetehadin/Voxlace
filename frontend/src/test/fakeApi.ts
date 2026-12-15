@@ -1,8 +1,16 @@
 import { vi } from 'vitest'
 import { api } from '../api/client'
 
-/** `path` is the whole path with its query string, for routes that filter by it. */
-export type Handler = (body: unknown, init?: RequestInit, path?: string) => unknown
+/**
+ * `path` is the whole path with its query string, for routes that filter by it. `onEvent`
+ * is how a streamed route (POST /threads/{id}/generate) hands over its events before the last.
+ */
+export type Handler = (
+  body: unknown,
+  init?: RequestInit,
+  path?: string,
+  onEvent?: (event: unknown) => void,
+) => unknown
 
 /**
  * Route the mocked `api()` by "METHOD /path" (query string ignored), so a page that calls
@@ -10,14 +18,14 @@ export type Handler = (body: unknown, init?: RequestInit, path?: string) => unkn
  * Use with `vi.mock('../../api/client', …)` in the test file.
  */
 export function routeApi(routes: Record<string, Handler>) {
-  vi.mocked(api).mockImplementation(async (path, init) => {
+  vi.mocked(api).mockImplementation(async (path, init, onEvent) => {
     const key = `${init?.method ?? 'GET'} ${String(path).split('?')[0]}`
     const match = Object.entries(routes).find(([pattern]) =>
       new RegExp(`^${pattern.replace(/:\w+/g, '[^/]+')}$`).test(key),
     )
     if (!match) throw new Error(`No fake for ${key}`)
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
-    return (await match[1](body, init, String(path))) as never
+    return (await match[1](body, init, String(path), onEvent)) as never
   })
 }
 
