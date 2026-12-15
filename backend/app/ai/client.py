@@ -274,9 +274,11 @@ class AIClient:
         return out
 
     def _default_key(self, provider: str) -> str:
-        return {"google": self.settings.gemini_api_key, "groq": self.settings.groq_api_key}.get(
-            provider, ""
-        )
+        return {
+            "google": self.settings.gemini_api_key,
+            "groq": self.settings.groq_api_key,
+            "openrouter": self.settings.openrouter_api_key,
+        }.get(provider, "")
 
     def _routes(
         self,
@@ -727,6 +729,9 @@ class AIClient:
             # A reasoning model: think briefly and return only the answer, not the reasoning.
             body |= {"reasoning_effort": "low", "include_reasoning": False}
         headers = {"Authorization": f"Bearer {key}"}
+        if provider == "openrouter":
+            # OpenRouter's app attribution headers: optional, and they name only our site.
+            headers |= {"HTTP-Referer": self.settings.frontend_url, "X-Title": "Voxlace"}
         url = OPENAI_COMPATIBLE[provider] + "/chat/completions"
         for attempt in range(1, (attempts or self.max_attempts) + 1):
             tally.attempts += 1

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Response
 from app.ai.client import AIClient
 from app.api.deps import get_ai
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import UserAIKey
@@ -52,6 +53,7 @@ def list_keys(user_id=Depends(current_user)) -> AIKeysOut:
 
 
 @router.put("/{provider}", response_model=AIKeyOut)
+@ai_route()
 def save_key(
     provider: str, body: AIKeyIn, user_id=Depends(current_user), ai: AIClient = Depends(get_ai)
 ) -> AIKeyOut:

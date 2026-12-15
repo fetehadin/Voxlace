@@ -39,10 +39,13 @@ def github_on(monkeypatch):
 
 
 class FakeGitHub:
-    def __init__(self, installation_owner=GH_ID, events=(), repos=None, commits=None, prs=()):
+    def __init__(
+        self, installation_owner=GH_ID, events=(), repos=None, commits=None, prs=(), readmes=None
+    ):
         self.installation_owner = installation_owner
         self._events, self._repos = list(events), repos or {}
         self._commits, self._prs = commits or {}, list(prs)
+        self._readmes = readmes or {}
 
     def exchange_code(self, code):
         if code == "bad":
@@ -70,8 +73,11 @@ class FakeGitHub:
     def repo(self, name, token):
         return self._repos[name]
 
-    def commits(self, name, login, since, token):
-        return self._commits.get(name, [])
+    def commits(self, name, login, since, token, branch=None):
+        return self._commits.get(name if branch is None else f"{name}@{branch}", [])
+
+    def readme(self, name, token):
+        return self._readmes.get(name, "")
 
     def commit_stats(self, name, sha, token):
         return {"files_changed": 2, "additions": 10, "deletions": 1, "deps_only": False}
@@ -448,3 +454,132 @@ def test_recent_days_are_newest_first_without_noise_or_hidden_repos(make_user):
     days = github.recent_days(user, FRIDAY_EVENING)
     assert [d for d, _ in days] == [date(2026, 11, 19), date(2026, 11, 17)]
     assert days[0][1] == ['Opened a pull request in app on Thu 19 Nov: "Add the login flow"']
+
+
+# ---- reading commit messages and READMEs correctly
+
+
+class PromptAI(JudgeAI):
+    """JudgeAI that keeps every prompt it was sent."""
+
+    def __init__(self):
+        super().__init__()
+        self.prompts = []
+
+    def generate(self, prompt, purpose="draft", temperature=0.9):
+        self.prompts.append((purpose, prompt))
+        return super().generate(prompt, purpose, temperature)
+
+
+def test_a_commit_message_is_split_into_subject_and_body_without_trailers():
+    message = (
+        "feat(auth): add magic links\r\n\r\nUsers sign in from an email link; no passwords.\r\n"
+        "\r\nCo-authored-by: Someone <a@b.c>\r\nSigned-off-by: Octo <o@c.to>"
+    )
+    title, body = github._split(message)
+    assert title == "feat(auth): add magic links"
+    assert body == "Users sign in from an email link; no passwords."
+
+
+def test_the_ai_reads_what_the_author_wrote_under_the_title(make_user):
+    user = connected(make_user)
+    body = "<!-- template -->\nTeachers sign in with a code from their school.\n- [ ]"
+    add_item(user, "Add the new login flow", kind="pr", state="merged", body=body)
+    ai = PromptAI()
+    github.run_digest(user, FRIDAY_EVENING, ai)
+    judge_prompt = next(p for purpose, p in ai.prompts if purpose == "github_judge")
+    assert "Details: Teachers sign in with a code from their school." in judge_prompt
+    assert "template" not in judge_prompt and "[ ]" not in judge_prompt
+    # What the user sees as "based on" stays one short line per item.
+    based_on = github.status(user).digests[0][1]
+    assert based_on == ['Merged a pull request in app on Fri 20 Nov: "Add the new login flow"']
+
+
+def test_commits_on_a_pushed_feature_branch_are_read_once(make_user):
+    user = connected(make_user)
+    since = (FRIDAY_EVENING - timedelta(hours=2)).isoformat()
+
+    def commit(sha, message):
+        return {"sha": sha, "commit": {"message": message, "author": {"date": since}}}
+
+    api = FakeGitHub(
+        events=[{"type": "PushEvent", "repo": {"name": "octo/app"}, "created_at": since,
+                 "payload": {"ref": "refs/heads/feat/search"}}],
+        repos={"octo/app": {"id": 1, "full_name": "octo/app", "private": False,
+                            "default_branch": "main"}},
+        commits={"octo/app": [commit("c1", "Fix the footer")],
+                 "octo/app@feat/search": [commit("c1", "Fix the footer"),
+                                          commit("c2", "Add search")]},
+    )  # fmt: skip
+    assert github.sync_public(user, api, FRIDAY_EVENING) == 2
+    with user_session(user) as s:
+        assert sorted(i.title for i in s.scalars(select(GitHubItem))) == [
+            "Add search", "Fix the footer",
+        ]  # fmt: skip
+
+
+def test_a_pushed_commit_without_a_linked_account_counts_when_the_user_pushed_it(make_user):
+    user = connected(make_user)
+    github.finish_install(user, 77, github.make_state(user, "install"), FakeGitHub())
+    payload = {
+        "installation": {"id": 77},
+        "sender": {"login": LOGIN},
+        "repository": {"id": 7, "full_name": "octo/secret-app", "private": True},
+        "commits": [{"id": "a1", "message": "Add billing page", "timestamp":
+                     "2026-11-20T10:00:00Z", "author": {"name": "Octo", "email": "o@work"}}],
+    }  # fmt: skip
+    assert github.handle_webhook("push", payload) == 1
+    # Pushed by a teammate: still not theirs.
+    other = payload | {"sender": {"login": "teammate"}}
+    other["commits"] = [dict(payload["commits"][0], id="b2")]
+    assert github.handle_webhook("push", other) == 0
+
+
+def test_a_readme_is_cleaned_to_what_the_project_is():
+    raw = (
+        "# Voxlace\n[![CI](https://x/badge.svg)](https://x)\n\n"
+        "Voxlace drafts posts in [your own voice](https://voxlace.com).\n\n"
+        "## Install\n```bash\nnpm install\n```\n$ make dev\n| a | b |\n|---|---|\n"
+        "token=" + "z" * 20 + "\n"
+    )
+    clean = github.clean_readme(raw)
+    assert clean.startswith("Voxlace\nVoxlace drafts posts in your own voice.")
+    assert "badge" not in clean and "npm install" not in clean and "make dev" not in clean
+    assert "| a |" not in clean and "z" * 20 not in clean
+
+
+def test_the_readme_gives_drafts_background_and_is_read_about_weekly(make_user):
+    user = connected(make_user)
+    add_item(user, "Add the new login flow", kind="pr", state="merged", body="x" * 100)
+    api = FakeGitHub(readmes={"octo/app": "# App\nA homework tracker for teachers."})
+    reads = []
+    real = api.readme
+    api.readme = lambda name, token: reads.append(name) or real(name, token)
+    assert github.refresh_readmes(user, api, FRIDAY_EVENING) == 1
+    assert github.refresh_readmes(user, api, FRIDAY_EVENING + timedelta(days=1)) == 0
+    assert reads == ["octo/app"]
+    ai = PromptAI()
+    digest = github.run_digest(user, FRIDAY_EVENING, ai)
+    assert digest.status == "suggested"
+    for purpose, prompt in ai.prompts:
+        assert "app: App A homework tracker for teachers." in prompt, purpose
+
+
+def test_a_private_repo_readme_is_never_read_until_it_may_be_mentioned(make_user):
+    user = connected(make_user)
+    add_item(user, "Add billing", private=True)
+    api = FakeGitHub(readmes={"octo/app": "Secret plans."})
+    assert github.refresh_readmes(user, api, FRIDAY_EVENING) == 0
+
+
+def test_a_readme_that_cant_be_read_never_stops_the_digest(make_user):
+    user = connected(make_user)
+    add_item(user, "Add the new login flow", kind="pr", state="merged", body="x" * 100)
+    api = FakeGitHub()
+
+    def down(name, token):
+        raise GitHubError(502, "bad gateway")
+
+    api.readme = down
+    assert github.refresh_readmes(user, api, FRIDAY_EVENING) == 0
+    assert github.run_digest(user, FRIDAY_EVENING, JudgeAI()).status == "suggested"
