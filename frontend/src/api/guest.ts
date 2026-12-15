@@ -21,10 +21,11 @@ export type GuestDrafts = {
 
 export type GuestRevision = { draft: GuestDraft | null; question: string | null }
 
+export type GuestWriteInput = { topic?: string; platforms: Platform[]; starter?: 'quote' | 'fact' }
+
 export function useGuestWrite() {
   return useMutation({
-    mutationFn: (body: { topic?: string; platforms: Platform[]; starter?: 'quote' | 'fact' }) =>
-      api<GuestDrafts>('/guest/drafts', json('POST', body)),
+    mutationFn: (body: GuestWriteInput) => api<GuestDrafts>('/guest/drafts', json('POST', body)),
   })
 }
 

@@ -17,9 +17,14 @@ GEMINI_API_KEY=
 # Groq second: when Gemini is overloaded it is the one that answers in time. With the 40 s deadline a
 # third Gemini model often gets under 10 s and is skipped, so Groq can't wait behind it.
 # Check them all with: docker compose ... exec api python -m app.dev check-models
-GENERATION_MODELS=google:gemini-flash-latest,groq:openai/gpt-oss-120b,google:gemini-flash-lite-latest
+# OpenRouter last: free models behind one key, for when Gemini is down and Groq is at its limit.
+# Routes whose key is empty are skipped at once, so they cost no time.
+GENERATION_MODELS=google:gemini-flash-latest,groq:openai/gpt-oss-120b,google:gemini-flash-lite-latest,openrouter:google/gemma-4-31b-it:free,openrouter:z-ai/glm-5.3:free
 # Groq writes drafts when Gemini is busy (free key at console.groq.com).
 GROQ_API_KEY=
+# OpenRouter, the last backup (free key at openrouter.ai/settings/keys; about 50 requests a day
+# free, 1,000 with $10 of credit). Free models come and go: run check-models after changing them.
+OPENROUTER_API_KEY=
 # Optional cheaper chain for the voice card and summary card; empty = the chain above.
 GENERATION_MODELS_LIGHT=
 # Gemini thinking for writing calls: empty = the model's default; minimal, low, medium or high.

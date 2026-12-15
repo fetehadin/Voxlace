@@ -5,7 +5,8 @@
 - GitHub App (private repos): an app JWT (RS256, from the app's private key) to read an
   installation and get a short-lived installation token for its repos.
 Code diffs are never requested for content: a commit's file list is used only to count files
-and to tell whether only lockfiles changed.
+and to tell whether only lockfiles changed. A repo's README is read (what the project is, for
+background in its drafts), never its code.
 """
 
 import time
@@ -23,6 +24,7 @@ LOCKFILES = (
     "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
     "uv.lock", "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock",
 )  # fmt: skip
+README_FETCH_CHARS = 60_000  # a huge README is cut before it's cleaned; only the top is used
 DEPENDENCY_FILES = (*LOCKFILES, "requirements.txt", "package.json", "pyproject.toml", "go.mod")
 
 
@@ -80,12 +82,26 @@ class GitHubAPI:
         data = self._get(f"/repos/{full_name}/languages", token)
         return sorted(data, key=data.get, reverse=True)[:3]
 
-    def commits(self, full_name: str, login: str, since: datetime, token: str) -> list[dict]:
-        return self._get(
-            f"/repos/{full_name}/commits",
-            token,
-            {"author": login, "since": since.isoformat(), "per_page": 30},
-        )
+    def commits(
+        self, full_name: str, login: str, since: datetime, token: str, branch: str | None = None
+    ) -> list[dict]:
+        """The user's commits since `since`: on the default branch, or on `branch`. Without a
+        branch GitHub lists only the default branch, so work on a feature branch is missed."""
+        params = {"author": login, "since": since.isoformat(), "per_page": 30}
+        if branch:
+            params["sha"] = branch
+        return self._get(f"/repos/{full_name}/commits", token, params)
+
+    def readme(self, full_name: str, token: str) -> str:
+        """The repo's README as plain text ("" when it has none). Only the README: never code."""
+        auth = {"Authorization": f"Bearer {token}"} if token else {}
+        headers = HEADERS | auth | {"Accept": "application/vnd.github.raw+json"}
+        resp = self.http.get(f"{API}/repos/{full_name}/readme", headers=headers)
+        if resp.status_code == 404:
+            return ""
+        if resp.status_code >= 400:
+            raise GitHubError(resp.status_code, _message(resp))
+        return resp.text[:README_FETCH_CHARS]
 
     def commit_stats(self, full_name: str, sha: str, token: str) -> dict:
         """Counts only: files changed, additions, deletions, and whether only lockfiles or

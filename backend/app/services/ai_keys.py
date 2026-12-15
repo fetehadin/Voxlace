@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 
 from app.ai.client import KeyCheckUnavailable, KeyRejected
-from app.ai.providers import PROVIDERS, ProviderInfo, detect
+from app.ai.providers import PROVIDERS, ProviderInfo, clean_key, detect
 from app.core import secrets
 from app.core.db import user_session
 from app.models import UserAIKey
@@ -65,14 +65,16 @@ def save(user_id: uuid.UUID, provider: str, key: str, check, model: str | None =
         raise AIKeyError(
             "keys_disabled", "Adding your own AI key isn't switched on for this app yet.", 503
         )
-    key = key.strip()
+    key = clean_key(key)
     if not 20 <= len(key) <= 300 or any(c.isspace() for c in key):
         raise AIKeyError(
             "invalid_key", "That doesn't look like an API key. Copy the whole key again.", 400
         )
     info = PROVIDERS[provider]
     looks_like = detect(key)
-    if (looks_like and looks_like != provider) or (info.pattern and not info.matches(key)):
+    # Only a key that is clearly another provider's is refused here. A key in a shape we don't
+    # know yet goes to the provider's check, which is the real answer.
+    if looks_like and looks_like != provider:
         raise AIKeyError("invalid_key", refusal_message("invalid_key", info, looks_like), 400)
     try:
         check(provider, key, model)
@@ -111,8 +113,11 @@ def refusal_message(reason: str, info: ProviderInfo, looks_like: str | None = No
     if reason == "invalid_key" and looks_like and looks_like != info.id:
         return f"That looks like a {PROVIDERS[looks_like].name} key, not a {info.name} key."
     if reason == "invalid_key":
-        starts = f" (it starts with {info.hint})" if info.hint else ""
-        return f"That doesn't look right. Make sure you copied the whole key{starts}."
+        starts = f" (it usually starts with {info.hint})" if info.hint else ""
+        return (
+            f"{info.name} didn't accept this key. Make sure you copied the whole key{starts}, "
+            "and that it isn't deleted or restricted."
+        )
     if reason == "region_or_age_blocked":
         if info.id == "google":
             return (
