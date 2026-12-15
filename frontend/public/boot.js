@@ -22,7 +22,6 @@
   } else {
     var canonical = head.querySelector('link[rel="canonical"]')
     if (canonical) canonical.href = 'https://voxlace.com' + (path === '/' ? '/' : path)
-    if (path === '/try') document.title = 'Try Voxlace free: a draft for X, LinkedIn and Telegram'
   }
   var root = document.getElementById('root')
   if (!root.querySelector('[data-prerendered="home"]')) return
