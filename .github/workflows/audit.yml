@@ -1,0 +1,62 @@
+name: Dependency audit
+
+# Known security holes in the libraries we ship (NFR-9). Separate from CI on purpose: a new
+# advisory can appear for a library at any time, and that shouldn't turn every unrelated PR
+# red. So it runs when dependencies change, weekly on main for advisories published since,
+# and on demand (Actions -> Dependency audit -> Run workflow).
+#
+# When it fails: upgrade the library (`npm audit fix` in frontend/, a newer version in
+# backend/pyproject.toml), run the checks, open a PR. If there's no fix yet and the hole
+# doesn't affect us, ignore that one advisory by its id below, with the reason in a comment.
+
+on:
+  pull_request:
+    paths:
+      - backend/pyproject.toml
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/audit.yml
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC (09:17 in Addis Ababa)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python packages (pip-audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      # The same install as CI and the Docker image, so it audits the versions we really run.
+      - name: Install
+        run: pip install -e ".[dev]" pip-audit
+      - name: Audit
+        # --skip-editable: voxlace-backend itself isn't on PyPI.
+        run: pip-audit --skip-editable --progress-spinner off
+
+  npm:
+    name: npm packages (npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      # Reads package-lock.json; nothing needs installing.
+      - name: What ships to browsers (any moderate or worse)
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Build and test tools (critical only; they never reach users)
+        run: npm audit --audit-level=critical
