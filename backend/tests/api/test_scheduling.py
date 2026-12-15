@@ -274,3 +274,35 @@ def test_who_reads_you_is_saved_trimmed_and_once(api):
     assert r.json()["audiences"] == ["developers", "Founders", "nurses"]
     assert api.put(f"{API}/profile", json={"audiences": [""]}).status_code == 422
     assert api.put(f"{API}/profile", json={"audiences": ["x"] * 11}).status_code == 422
+
+
+def test_two_schedules_at_once_never_take_the_same_hour(api, monkeypatch):
+    """A double click or two tabs: both requests see the day empty unless the second waits
+    for the first to be saved (STATUS follow-up from #47)."""
+    import threading
+    import time
+
+    from app.services import library
+
+    setup_user(api)
+    first, second = new_draft(api), new_draft(api)
+    day = in_three_days()
+    real_update = library.update
+
+    def slow_update(*a, **k):
+        time.sleep(0.3)  # both are now between "read the day" and "save the hour"
+        return real_update(*a, **k)
+
+    monkeypatch.setattr(library, "update", slow_update)
+    picked = {}
+
+    def run(draft_id):
+        picked[draft_id] = scheduling.schedule(api.state["user"], draft_id, day)[1].at
+
+    jobs = [threading.Thread(target=run, args=(d,)) for d in (first, second)]
+    for j in jobs:
+        j.start()
+    for j in jobs:
+        j.join()
+    a, b = picked[first], picked[second]
+    assert abs(a - b) >= scheduling.GAP["telegram"]

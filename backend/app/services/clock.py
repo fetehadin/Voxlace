@@ -3,6 +3,7 @@
 
 import uuid
 from datetime import UTC, date, datetime
+from functools import cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from sqlalchemy.orm import Session
@@ -10,9 +11,15 @@ from sqlalchemy.orm import Session
 from app.models import User
 
 
+@cache
+def _zones() -> frozenset[str]:
+    """Read once: listing them walks the system's zone files (about 17 ms each time)."""
+    return frozenset(available_timezones())
+
+
 def valid_zone(name: str) -> bool:
     """An IANA time zone name such as "Africa/Addis_Ababa"."""
-    return name in available_timezones()
+    return name in _zones()
 
 
 def zone(name: str | None) -> ZoneInfo:

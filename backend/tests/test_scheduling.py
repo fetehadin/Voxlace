@@ -14,6 +14,7 @@ from app.services.scheduling import (
     detect_timing,
     in_window,
     mostly_local_script,
+    open_hours,
     own_hourly,
     pick_hour,
     places_for,
@@ -192,3 +193,12 @@ def test_an_hour_the_clock_skips_is_never_picked():
         datetime(2026, 3, 1, tzinfo=UTC),
     )  # fmt: skip
     assert picked is not None and picked[0].hour == 3
+
+
+def test_a_window_over_midnight_is_that_days_evening_not_the_night_before():
+    """Posting 20:00–01:00 and asking for Wednesday: Wednesday evening, never Wednesday 00:00,
+    which is really Tuesday night (STATUS follow-up from #47)."""
+    early = datetime.combine(WED, time(0), ADDIS).astimezone(UTC) - timedelta(days=1)
+    hours = open_hours(WED, ADDIS, (time(20), time(1)), early)
+    assert [t.hour for t in hours] == [20, 21, 22, 23]
+    assert all(t.date() == WED for t in hours)

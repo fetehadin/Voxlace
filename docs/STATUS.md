@@ -55,7 +55,7 @@ A running log so either of us can catch up: what was done, where, the result, an
 **Tests at the end of the run** (#118): frontend 51 files, 327 tests, plus lint and build.
 
 **Still open:**
-- #109 noted two flaky checks in `test_guest.py` (an order check that sometimes flips, and a login check that needs `APP_ENV=test`).
+- ~~#109 noted two flaky checks in `test_guest.py`~~: fixed since (guest drafts are written one by one; the login test sets its own signing key). 21 runs in a row passed on 15 Dec.
 - Notification read/unread is kept in the browser only (#118).
 
 ---
@@ -304,14 +304,13 @@ Each is small. They're listed here instead of being fixed, to keep every PR to i
 
 **Code**
 - `ai/client.py`: the overall deadline is done (#50, #52). The `openai/gpt-oss` options and `GROQ_URL` could still move to settings (#45).
-- Scheduling (#47):
-  - A posting window over midnight takes its early hours from the start of `day`.
-  - Two parallel `/schedule` calls can pick the same hour.
-- Threads (#46):
-  - `available_timezones()` is uncached; consider the `tzdata` package (a dependency) so time zone names don't depend on the server's operating system.
-  - Missed posts have no lower age bound.
-  - Deleting a thread's only draft leaves an empty thread.
-  - Backfilled thread titles are cut at 80 characters, but the app cuts at 60.
+- Threads (#46): backfilled thread titles are cut at 80 characters, but the app cuts at 60 (needs a migration).
+- Done on 15 Dec:
+  - A posting window over midnight (20:00–01:00) is that day's evening: its after-midnight hours are no longer taken from the start of `day` (the night before).
+  - Two `/schedule` calls at once (double click, two tabs) no longer take the same hour: an advisory lock per user and platform.
+  - The bell lists missed posts from the last 14 days (`MISSED_FOR`); older ones stay in Drafts and on the calendar.
+  - Time zone names are read once and cached. `tzdata` isn't needed: the `python:3.12-slim` image has the system's zone files (486 zones).
+- No longer an issue: deleting a thread's only draft leaves the chat with its check-in, which now has its own empty state ("Your drafts appear here", Write drafts).
 
 **Docs**
 - NFR-14 kept its id but changed meaning.

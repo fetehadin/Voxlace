@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.core.db import user_session
 from app.models import (
@@ -188,11 +188,18 @@ def open_hours(
     day: date, user_tz: ZoneInfo, window: tuple[time, time], now: datetime
 ) -> list[datetime]:
     """The hours of `day` that can still be used: inside the window, on the clock (not skipped
-    by daylight saving) and at least LEAD from now. Aware local datetimes, earliest first."""
+    by daylight saving) and at least LEAD from now. Aware local datetimes, earliest first.
+
+    A window that crosses midnight (20:00–01:00) is that day's evening: its hours after
+    midnight belong to the night before, so on Monday it never picks Monday 00:30, which is
+    really Sunday night, a day earlier than asked."""
+    start, end = window
+    evening_only = end < start
     return [
         t
         for h in range(24)
         if in_window(h, *window)
+        and not (evening_only and time(h) < end)
         and _exists(t := datetime.combine(day, time(h), user_tz))
         and t > now + LEAD
     ]
@@ -394,18 +401,37 @@ def schedule(
         raise DraftError("discarded", "Restore this draft before you schedule it.", 409)
     platform = current.draft.platform
     with user_session(user_id) as s:
-        ctx = _context(s, user_id, platform)
-        start = datetime.combine(day, time(0), ctx.user_tz)
-        taken = s.scalars(
-            select(Draft.scheduled_for).where(
-                Draft.user_id == user_id,
-                Draft.platform == platform,
-                Draft.status.in_(("approved", "published")),
-                Draft.id != draft_id,
-                Draft.scheduled_for >= start,
-                Draft.scheduled_for < start + timedelta(days=1),
-            )
-        ).all()
+        # One schedule at a time per user and platform, until this one is saved: two at
+        # once (a double click, two tabs) would both see the same free hour and take it.
+        s.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext(:k))"),
+            {"k": f"schedule:{user_id}:{platform}"},
+        )
+        return _schedule(s, user_id, draft_id, current, platform, day, at, now)
+
+
+def _schedule(
+    s,
+    user_id: uuid.UUID,
+    draft_id: uuid.UUID,
+    current: library.DraftDetail,
+    platform: str,
+    day: date,
+    at: datetime | None,
+    now: datetime,
+) -> tuple[library.DraftDetail, Pick]:
+    ctx = _context(s, user_id, platform)
+    start = datetime.combine(day, time(0), ctx.user_tz)
+    taken = s.scalars(
+        select(Draft.scheduled_for).where(
+            Draft.user_id == user_id,
+            Draft.platform == platform,
+            Draft.status.in_(("approved", "published")),
+            Draft.id != draft_id,
+            Draft.scheduled_for >= start,
+            Draft.scheduled_for < start + timedelta(days=1),
+        )
+    ).all()
     warning = None
     if at is not None:
         when = at

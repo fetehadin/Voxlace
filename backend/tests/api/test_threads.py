@@ -217,6 +217,13 @@ def test_a_post_is_due_around_its_time_then_missed(api):
     assert api.get(f"{API}/me/notifications").json()["missed"] == []
 
 
+def test_the_bell_asks_about_a_missed_post_for_two_weeks_only(api):
+    now = datetime.now(UTC)
+    recent = approved_at(api, now - timedelta(days=13))
+    approved_at(api, now - timedelta(days=15))  # still in Drafts and on the calendar
+    assert [d["id"] for d in api.get(f"{API}/me/notifications").json()["missed"]] == [recent]
+
+
 def test_checkin_reminder_shows_from_its_time_until_a_checkin(api):
     user = api.state["user"]
     api.patch(f"{API}/me", json={"timezone": "Africa/Addis_Ababa"})
