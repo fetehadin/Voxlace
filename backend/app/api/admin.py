@@ -14,6 +14,7 @@ from app.core.auth import current_user
 from app.core.errors import AppError
 from app.schemas import (
     AdminAIOut,
+    AdminErrorsOut,
     AdminFeedbackListOut,
     AdminFeedbackOut,
     AdminFeedbackPatchIn,
@@ -159,3 +160,12 @@ def patch_feedback(
 def get_ai(who: Admin = Depends(require_admin), days: int = Query(14, ge=1, le=90)) -> AdminAIOut:
     """FR-57: calls, failures, models, jobs and errors from `ai_calls`. Never any text."""
     return AdminAIOut(**admin.ai(who.user_id, days))
+
+
+@router.get("/errors", response_model=AdminErrorsOut)
+def get_errors(
+    who: Admin = Depends(require_admin), days: int = Query(14, ge=1, le=90)
+) -> AdminErrorsOut:
+    """NFR-20: crashes per day, the most common ones, and the latest 30, each with the
+    reference the user saw. Type and code location only, never the error's message."""
+    return AdminErrorsOut(**admin.errors(who.user_id, days))

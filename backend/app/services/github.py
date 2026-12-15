@@ -39,6 +39,7 @@ from string import Template
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
+import httpx
 import jwt
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -291,9 +292,45 @@ def _item(
     )
 
 
+# Lines git and GitHub add to a message that say nothing about the work.
+TRAILER = re.compile(
+    r"^\s*(co-authored-by|signed-off-by|reviewed-by|acked-by|tested-by|reported-by|"
+    r"suggested-by|helped-by|change-id|cc|refs?|see-also)\s*:.*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
 def _split(message: str) -> tuple[str, str]:
-    first, _, rest = (message or "").strip().partition("\n")
-    return first.strip(), rest.strip()
+    """A commit message as (subject, body). Handles Windows line ends and drops trailers
+    (Co-authored-by, Signed-off-by…) so only what the author wrote about the work is kept."""
+    text = (message or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    first, _, rest = text.partition("\n")
+    return first.strip(), clean_text(TRAILER.sub("", rest))
+
+
+def clean_text(text: str) -> str:
+    """Markdown from a PR, release or commit body as plain lines: no HTML comments (PR
+    templates), images, badges, raw HTML, code blocks or empty template checkboxes; links keep
+    their words; blank-line runs shrink to one."""
+    t = (text or "").replace("\r\n", "\n")
+    t = re.sub(r"<!--.*?-->", "", t, flags=re.DOTALL)
+    t = re.sub(r"```.*?(```|$)", "", t, flags=re.DOTALL)
+    t = re.sub(r"\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)", "", t)  # a linked badge
+    t = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", t)  # an image
+    t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)  # [words](url) -> words
+    t = re.sub(r"<[^>\n]{1,200}>", "", t)  # raw HTML tags
+    t = re.sub(r"^\s*[-*]\s*\[ \]\s*$", "", t, flags=re.MULTILINE)  # an empty checkbox
+    t = re.sub(r"[ \t]+\n", "\n", t)
+    t = re.sub(r"\n{3,}", "\n\n", t)
+    return t.strip()
+
+
+def _excerpt(text: str, limit: int) -> str:
+    """One line of at most `limit` characters, cut at a word."""
+    flat = " ".join(clean_text(text).split())
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
 
 
 def _when(value: str | None) -> datetime:
@@ -318,12 +355,16 @@ def sync_public(user_id: uuid.UUID, api: GitHubAPI, now: datetime | None = None)
     login, count = conn.login, 0
     repos: dict[str, dict] = {}
     releases: list[tuple[str, dict]] = []
+    branches: dict[str, set[str]] = {}  # repo -> branches pushed to, besides the default
     for event in api.events(login, token):
         if _when(event.get("created_at")) < since:
             continue
         name = (event.get("repo") or {}).get("name")
         if event.get("type") in ("PushEvent", "CreateEvent", "ReleaseEvent") and name:
             repos.setdefault(name, {})
+        ref = (event.get("payload") or {}).get("ref") or ""
+        if event.get("type") == "PushEvent" and name and ref.startswith("refs/heads/"):
+            branches.setdefault(name, set()).add(ref.removeprefix("refs/heads/"))
         if event.get("type") == "ReleaseEvent":
             releases.append((name, (event.get("payload") or {}).get("release") or {}))
     with user_session(user_id) as s:
@@ -338,7 +379,7 @@ def sync_public(user_id: uuid.UUID, api: GitHubAPI, now: datetime | None = None)
             )
             repo = _repo(s, user_id, data, None if known else api.languages(name, token))
             repos[name] = {"repo": repo}
-            for c in api.commits(name, login, since, token)[:20]:
+            for c in _commits(api, name, login, since, token, data, branches.get(name, set())):
                 title, body = _split(c.get("commit", {}).get("message", ""))
                 stats = api.commit_stats(name, c["sha"], token)
                 happened = _when(c.get("commit", {}).get("author", {}).get("date"))
@@ -375,6 +416,29 @@ def sync_public(user_id: uuid.UUID, api: GitHubAPI, now: datetime | None = None)
             count += 1
         s.get(GitHubConnection, user_id).last_synced_at = now
     return count
+
+
+MAX_BRANCHES = 5  # feature branches read per repo per sync, besides the default
+MAX_COMMITS = 20  # per repo per sync
+
+
+def _commits(api, name, login, since, token, data: dict, pushed: set[str]) -> list[dict]:
+    """The user's new commits in a repo: the default branch, then the branches they pushed to
+    (the commits API lists only the default branch unless asked). The same commit on two
+    branches is read once."""
+    default = data.get("default_branch")
+    seen: dict[str, dict] = {}
+    lists = [api.commits(name, login, since, token)]
+    for branch in sorted(b for b in pushed if b != default)[:MAX_BRANCHES]:
+        try:
+            lists.append(api.commits(name, login, since, token, branch=branch))
+        except GitHubError as e:  # deleted since the push: nothing to read there
+            logger.info("couldn't read a pushed branch (%s); skipping it", e.status)
+    for commits in lists:
+        for c in commits:
+            if c.get("sha") and c["sha"] not in seen:
+                seen[c["sha"]] = c
+    return list(seen.values())[:MAX_COMMITS]
 
 
 def _pr_date(pr: dict) -> str | None:
@@ -446,10 +510,13 @@ def handle_webhook(event: str, payload: dict) -> int:
         login = s.get(GitHubConnection, user_id).login
         repo = _repo(s, user_id, repo_data)
         stored = 0
+        pusher = (payload.get("sender") or {}).get("login")
         if event == "push":
             for c in payload.get("commits") or []:
                 author = (c.get("author") or {}).get("username")
-                if author != login:
+                # No username: the commit's email isn't linked to a GitHub account (a work
+                # laptop, a no-reply address). If they pushed it themselves, it's theirs.
+                if author != login and not (author is None and pusher == login):
                     continue  # someone else's commit in a shared repo
                 names = [
                     p.rsplit("/", 1)[-1]
@@ -629,11 +696,19 @@ def _day(when: datetime | date, zone: ZoneInfo) -> str:
     return f"{d:%a} {d.day} {d:%b}"
 
 
+DETAIL_CHARS = {"commit": 300, "pr": 500, "release": 500}  # of a body, per item, for the AI
+
+
 def describe_items(
-    items: list[GitHubItem], repos: dict[uuid.UUID, GitHubRepo], zone: ZoneInfo
+    items: list[GitHubItem],
+    repos: dict[uuid.UUID, GitHubRepo],
+    zone: ZoneInfo,
+    details: bool = False,
 ) -> list[str]:
     """Plain lines of facts: what the AI sees, and what the thread shows as "based on". Each
-    line carries its date, so the AI can't call last month's work today's."""
+    line carries its date, so the AI can't call last month's work today's. `details` adds what
+    the author wrote under the first line (the commit body, PR description, release notes), so
+    the AI knows what the work was, not just its title."""
     lines = []
     for i in items:
         repo = repos[i.repo_id].full_name.split("/")[-1]
@@ -641,18 +716,113 @@ def describe_items(
         if i.kind == "pr":
             size = f" (+{i.additions}/-{i.deletions})" if i.additions is not None else ""
             verb = {"merged": "Merged", "closed": "Closed", "opened": "Opened"}.get(i.state, "PR")
-            lines.append(f'{verb} a pull request in {where}: "{i.title}"{size}')
+            line = f'{verb} a pull request in {where}: "{i.title}"{size}'
         elif i.kind == "release":
-            lines.append(f"Released {i.title} of {where}")
+            line = f"Released {i.title} of {where}"
         else:
-            lines.append(f'Commit in {where}: "{i.title}"')
+            line = f'Commit in {where}: "{i.title}"'
+        more = _excerpt(i.body, DETAIL_CHARS.get(i.kind, 300)) if details and i.body else ""
+        lines.append(f"{line}. Details: {more}" if more else line)
     return lines
 
 
-def judge(user_id: uuid.UUID, lines: list[str], window: str, ai=None) -> Judgement:
-    """Stage 2: one small AI call, on the user's own key first (FR-48)."""
+README_CHARS = 2000  # stored per repo
+README_PROMPT_CHARS = 600  # per repo, in a prompt
+README_REFRESH = timedelta(days=7)
+
+
+def clean_readme(raw: str) -> str:
+    """The top of a README as plain prose: what the project is. Headings lose their #s; code,
+    badges, images, HTML, tables and install commands go; secrets are scrubbed."""
+    t = clean_text(raw)
+    lines = []
+    for line in t.splitlines():
+        line = line.strip()
+        if not line or line.startswith("|") or set(line) <= set("-=*_ #"):
+            continue  # tables and rules
+        if re.match(r"^(\$|npm |pip |yarn |pnpm |git clone|cd |docker |uv |make )", line):
+            continue  # shell commands
+        line = re.sub(r"^#+\s*", "", line)
+        lines.append(line)
+    text = scrub("\n".join(lines))
+    return text[:README_CHARS].rsplit(" ", 1)[0] if len(text) > README_CHARS else text
+
+
+def refresh_readmes(user_id: uuid.UUID, api: GitHubAPI, now: datetime | None = None) -> int:
+    """Read the README of each repo with recent activity that may be mentioned, about once a
+    week. Public repos on the user's own token; private ones (only when OK to mention) on the
+    App's installation token. A README that can't be read never stops the digest."""
+    now = now or datetime.now(UTC)
+    conn = _connection(user_id)
+    with user_session(user_id) as s:
+        recent = select(GitHubItem.repo_id).where(
+            GitHubItem.user_id == user_id, GitHubItem.happened_at >= now - timedelta(days=7)
+        )
+        stale = list(
+            s.execute(
+                select(GitHubRepo.id, GitHubRepo.full_name, GitHubRepo.private).where(
+                    GitHubRepo.user_id == user_id,
+                    GitHubRepo.mention_ok,
+                    GitHubRepo.id.in_(recent),
+                    (GitHubRepo.readme_checked_at.is_(None))
+                    | (GitHubRepo.readme_checked_at < now - README_REFRESH),
+                )
+            )
+        )
+    if not stale:
+        return 0
+    tokens: dict[bool, str | None] = {False: secrets.unseal(conn.sealed_token)}
+    read = 0
+    for repo_id, full_name, private in stale:
+        if private not in tokens:
+            try:
+                tokens[True] = (
+                    api.installation_token(conn.installation_id) if conn.installation_id else None
+                )
+            except GitHubError:
+                tokens[True] = None
+        token = tokens[private]
+        if private and not token:
+            continue
+        try:
+            text_ = clean_readme(api.readme(full_name, token or ""))
+        except (GitHubError, httpx.HTTPError) as e:
+            logger.info("couldn't read a README (%s); drafting without it", describe_error(e))
+            continue
+        with user_session(user_id) as s:
+            row = s.get(GitHubRepo, repo_id)
+            row.readme, row.readme_checked_at = text_, now
+        read += 1
+    return read
+
+
+def describe_error(e: Exception) -> str:
+    return str(getattr(e, "status", "")) or type(e).__name__
+
+
+def readme_lines(items: list[GitHubItem], repos: dict[uuid.UUID, GitHubRepo]) -> list[str]:
+    """'repo: what the README says it is', once per repo the items touch that has one."""
+    lines, seen = [], set()
+    for i in items:
+        r = repos.get(i.repo_id)
+        if r is None or r.id in seen or not (r.readme or "").strip():
+            continue
+        seen.add(r.id)
+        lines.append(f"{r.full_name.split('/')[-1]}: {_excerpt(r.readme, README_PROMPT_CHARS)}")
+    return lines
+
+
+def judge(
+    user_id: uuid.UUID, lines: list[str], window: str, ai=None, projects: list[str] | None = None
+) -> Judgement:
+    """Stage 2: one small AI call, on the user's own key first (FR-48). `projects`: what each
+    repo is, from its README, so the AI can tell what the work means."""
     ai = for_user(ai or default_client(), user_id)
-    prompt = JUDGE.substitute(window=window, items="\n".join(f"- {line}" for line in lines))
+    items = "\n".join(f"- {line}" for line in lines)
+    if projects:
+        items += "\n\n## What the projects are (from their READMEs; background, not news)\n"
+        items += "\n".join(f"- {p}" for p in projects)
+    prompt = JUDGE.substitute(window=window, items=items)
     answer = ai.generate(prompt, purpose="github_judge", temperature=0.2).text
     match = re.search(r"\{.*\}", answer, re.DOTALL)
     try:
@@ -681,6 +851,7 @@ def write_suggestion(
     day: date,
     ai=None,
     today: date | None = None,
+    projects: list[str] | None = None,
 ) -> tuple[uuid.UUID | None, int]:
     """The facts become the thread's check-in (so the user sees what it's based on), then one
     draft per platform. Returns the thread and how many drafts were written. A day that isn't
@@ -700,6 +871,11 @@ def write_suggestion(
             else f"On GitHub on {day:%a} {day.day} {day:%b}"
         )
     facts = f"{head}:\n" + "\n".join(f"- {line}" for line in lines)
+    if projects:
+        facts += (
+            "\n\nWhat the projects are (from their READMEs; background, not today's work):\n"
+            + "\n".join(f"- {p}" for p in projects)
+        )
     if angle:
         facts += f"\n\nAngle: {angle}"
     started = threads.start(user_id, facts, day=day)
@@ -786,19 +962,24 @@ def _digest(user_id, conn, kind, day, zone, now, ai) -> GitHubDigest | None:
     }[kind]
     result = score(items, repos, cfg.github_weights, start, first_ever, streak)
     kept_ids = [i.id for i in result.kept]
-    lines = describe_items(result.kept, repos, zone)
+    lines = describe_items(result.kept, repos, zone, details=True)
+    projects = readme_lines(result.kept, repos)
     status, reason, angle, thread_id = "nothing", "", None, None
     if result.points < threshold:
         what = ", ".join(result.reasons) or "no activity in repos you allow"
         reason = f"Nothing worth posting {'this week' if kind == 'weekly' else 'today'} ({what})."
     else:
         try:
-            verdict = judge(user_id, lines, "this week" if kind == "weekly" else "today", ai)
+            verdict = judge(
+                user_id, lines, "this week" if kind == "weekly" else "today", ai, projects
+            )
         except AIUnavailable:
             return None  # try again next hour
         reason, angle = verdict.reason, verdict.angle
         if verdict.worth:
-            thread_id, written = write_suggestion(user_id, lines, angle, kind, day, ai)
+            thread_id, written = write_suggestion(
+                user_id, lines, angle, kind, day, ai, projects=projects
+            )
             status = "suggested" if written else "skipped"
     with user_session(user_id) as s:
         digest = GitHubDigest(
@@ -843,9 +1024,11 @@ def post_anyway(
         kind, day = digest.kind, digest.day
     if not items:
         raise GitHubFlowError("nothing_to_post", "There's no GitHub activity to write about.", 409)
-    lines = describe_items(items, repos, zone)
+    lines = describe_items(items, repos, zone, details=True)
     today = now.astimezone(zone).date()
-    thread_id, written = write_suggestion(user_id, lines, "", kind, day, ai, today=today)
+    thread_id, written = write_suggestion(
+        user_id, lines, "", kind, day, ai, today=today, projects=readme_lines(items, repos)
+    )
     with user_session(user_id) as s:
         digest = s.get(GitHubDigest, digest_id)
         digest.thread_id, digest.status = thread_id, "suggested" if written else "skipped"
@@ -941,6 +1124,10 @@ def run_once(api: GitHubAPI | None = None, now: datetime | None = None) -> int:
             conn = _connection(user_id)
             if conn.last_synced_at is None or now - conn.last_synced_at > timedelta(hours=12):
                 sync_public(user_id, api, now)
+            try:
+                refresh_readmes(user_id, api, now)
+            except Exception:  # background only: never stops the digest
+                logger.exception("couldn't refresh READMEs for a user")
             if run_digest(user_id, now) is not None:
                 done += 1
         except Exception:

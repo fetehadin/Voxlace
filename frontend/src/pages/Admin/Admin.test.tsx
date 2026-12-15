@@ -3,7 +3,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, vi } from 'vitest'
-import { adminAI, adminAudit, adminFeedback, adminOverview } from '../../api/mocks/admin'
+import {
+  adminAI,
+  adminAudit,
+  adminErrors,
+  adminFeedback,
+  adminOverview,
+} from '../../api/mocks/admin'
 import { calls, routeApi, sent } from '../../test/fakeApi'
 import { AdminLayout } from './AdminLayout'
 import { AITab } from './AITab'
@@ -20,6 +26,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
 }))
 
 let role: 'admin' | 'super' | null = 'admin'
+let errors = adminErrors
 const row = {
   id: 'u2',
   email: 'tester@example.com',
@@ -48,6 +55,7 @@ let person = {
 
 beforeEach(() => {
   role = 'admin'
+  errors = adminErrors
   person = { ...person, suspended_until: null, role: null }
   routeApi({
     'GET /me': () => ({
@@ -74,6 +82,7 @@ beforeEach(() => {
       person = { ...person, role: (b as { role: 'admin' | null }).role }
       return person
     },
+    'GET /admin/errors': () => errors,
     'GET /admin/system': () => ({
       groups: [
         {
@@ -149,6 +158,21 @@ test('system says a missing setting in words, not colour alone', async () => {
   expect(within(ai).getByText('Not set')).toBeVisible()
   expect(within(ai).getByText('(needs attention)')).toBeInTheDocument()
   expect(within(ai).getByText('Set')).toBeVisible()
+})
+
+test('system lists server errors by the reference the user saw, never their message', async () => {
+  renderAt('/admin/system')
+  const panel = await screen.findByRole('region', { name: 'Errors' })
+  expect(await within(panel).findByText('2 errors in the last 14 days, 2 today')).toBeVisible()
+  expect(within(panel).getAllByText('app/services/scheduling.py:212 in pick_hour')[0]).toBeVisible()
+  expect(within(panel).getByText('3f9c2a7b1d04')).toBeVisible()
+})
+
+test('system says plainly when there were no errors', async () => {
+  errors = { ...adminErrors, total: 0, kinds: [], recent: [] }
+  renderAt('/admin/system')
+  const panel = await screen.findByRole('region', { name: 'Errors' })
+  expect(await within(panel).findByText('No server errors in the last 14 days.')).toBeVisible()
 })
 
 test('users lists each account with its counts and badges', async () => {

@@ -1,4 +1,11 @@
-import type { AdminAI, AdminFeedback, AdminOverview, AuditEntry, SystemGroup } from '../admin'
+import type {
+  AdminErrors,
+  AdminAI,
+  AdminFeedback,
+  AdminOverview,
+  AuditEntry,
+  SystemGroup,
+} from '../admin'
 
 /** Plausible admin numbers for `VITE_USE_MOCKS=true` (FR-57). */
 const today = new Date()
@@ -158,4 +165,32 @@ export const adminAI = (n: number): AdminAI => {
       ? [{ error: '429 RESOURCE_EXHAUSTED: quota exceeded for model', calls: failed }]
       : [],
   }
+}
+
+export const adminErrors: AdminErrors = {
+  days: 14,
+  total: 2,
+  daily: Array.from({ length: 14 }, (_, i) => ({
+    day: new Date(Date.UTC(2026, 11, 2 + i)).toISOString().slice(0, 10),
+    errors: i === 13 ? 2 : 0,
+  })),
+  kinds: [
+    {
+      error_type: 'KeyError',
+      location: 'app/services/scheduling.py:212 in pick_hour',
+      count: 2,
+      last_at: '2026-12-15T09:12:00Z',
+    },
+  ],
+  recent: [
+    {
+      request_id: '3f9c2a7b1d04',
+      method: 'POST',
+      route: '/api/v1/drafts/{draft_id}/schedule',
+      status: 500,
+      error_type: 'KeyError',
+      location: 'app/services/scheduling.py:212 in pick_hour',
+      created_at: '2026-12-15T09:12:00Z',
+    },
+  ],
 }

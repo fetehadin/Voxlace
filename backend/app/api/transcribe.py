@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from app.ai.client import AIClient
 from app.api.deps import get_ai
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.schemas import TranscriptOut
@@ -16,6 +17,7 @@ router = APIRouter(tags=["voice input"])
 
 
 @router.post("/transcribe", response_model=TranscriptOut)
+@ai_route()
 def transcribe(
     file: UploadFile = File(...),
     user_id: uuid.UUID = Depends(current_user),

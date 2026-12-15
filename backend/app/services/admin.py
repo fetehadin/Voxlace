@@ -147,6 +147,9 @@ def system_checks(user_id: uuid.UUID) -> list[tuple[str, list[dict[str, Any]]]]:
                 secret("Gemini key", cfg.gemini_api_key, "GEMINI_API_KEY"),
                 secret("Groq key (backup)", cfg.groq_api_key, "GROQ_API_KEY", False),
                 secret(
+                    "OpenRouter key (backup)", cfg.openrouter_api_key, "OPENROUTER_API_KEY", False
+                ),
+                secret(
                     "Users' own keys can be saved",
                     cfg.ai_key_encryption_keys,
                     "AI_KEY_ENCRYPTION_KEYS",
@@ -300,3 +303,8 @@ def update_feedback(user_id: uuid.UUID, item: uuid.UUID, status: str, reply: str
 def ai(user_id: uuid.UUID, days: int) -> dict[str, Any]:
     """FR-57: the AI's last `days` UTC days from `ai_calls` (migration 0030)."""
     return _call(user_id, "SELECT admin_ai(:d)", {"d": days})[0][0]
+
+
+def errors(user_id: uuid.UUID, days: int) -> dict[str, Any]:
+    """NFR-20: unexpected server errors of the last `days` UTC days (migration 0032)."""
+    return _call(user_id, "SELECT admin_errors(:d)", {"d": days})[0][0]

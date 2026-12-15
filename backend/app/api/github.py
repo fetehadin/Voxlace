@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.deps import get_ai
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.config import get_settings
 from app.core.errors import AppError, error_body
 from app.schemas import (
@@ -142,6 +143,7 @@ def set_settings(body: GitHubSettingsIn, user_id=Depends(current_user)) -> GitHu
 
 
 @router.post("/digests/{digest_id}/draft", response_model=GitHubOut)
+@ai_route()
 def post_anyway(digest_id: uuid.UUID, user_id=Depends(current_user), ai=Depends(get_ai)):
     try:
         github.post_anyway(user_id, digest_id, ai)
