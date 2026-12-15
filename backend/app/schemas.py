@@ -1057,3 +1057,35 @@ class AdminAIOut(BaseModel):
     models: list[AdminAIModelOut]
     purposes: list[AdminAIPurposeOut]
     errors: list[AdminAIErrorOut]
+
+
+class AdminErrorDayOut(BaseModel):
+    day: date
+    errors: int
+
+
+class AdminErrorKindOut(BaseModel):
+    error_type: str
+    location: str
+    count: int
+    last_at: datetime
+
+
+class AdminErrorOut(BaseModel):
+    request_id: str
+    method: str
+    route: str
+    status: int
+    error_type: str
+    location: str
+    created_at: datetime
+
+
+class AdminErrorsOut(BaseModel):
+    """Unexpected server errors (migration 0032): where they happened, never their message."""
+
+    days: int
+    total: int
+    daily: list[AdminErrorDayOut]
+    kinds: list[AdminErrorKindOut]
+    recent: list[AdminErrorOut]

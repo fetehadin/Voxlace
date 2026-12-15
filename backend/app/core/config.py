@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     # or high. Less thinking is faster and uses less quota; check drafts with the ten topics.
     gemini_thinking_level: str = ""
     groq_api_key: str = ""
+    # The app's own OpenRouter key: a third free provider for the chain, so a Gemini outage
+    # plus Groq's per-minute limit don't leave drafts with nothing (NFR-4). Add models to
+    # GENERATION_MODELS as "openrouter:<model id>", e.g. "openrouter:google/gemma-4-31b-it:free".
+    # Empty: those routes are skipped. Free models allow about 50 requests a day (1,000 with
+    # $10 of credit) and change often: check them with `python -m app.dev check-models`.
+    openrouter_api_key: str = ""
     # Contact form (POST /contact, 11 Dec 2026): emailed through Resend to the support inbox.
     # Empty key turns it off (the page then copies the address). The sender must be on
     # voxlace.com, the domain verified in Resend: the key may only send from it.

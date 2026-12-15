@@ -505,3 +505,49 @@ def test_check_models_tries_every_model_on_its_own_and_reports_each():
         ("nope", "x", "unknown provider"),
     ]
     assert models.gen_calls == ["first", "second"]
+
+
+# The app's own OpenRouter key: the last backup in the chain (NFR-4).
+
+OPENROUTER_CHAIN = "google:first,groq:openai/gpt-oss-120b,openrouter:google/gemma-4-31b-it:free"
+
+
+def make_openrouter(fake, key="or-key", models=None, groq_key="k"):
+    settings = Settings(
+        _env_file=None, gemini_api_key="test", groq_api_key=groq_key, openrouter_api_key=key,
+        generation_models=OPENROUTER_CHAIN, frontend_url="https://voxlace.com",
+    )  # fmt: skip
+    return AIClient(
+        settings,
+        genai_client=SimpleNamespace(models=models or FakeModels(gen_failures={"first": [404]})),
+        sleep=lambda s: None,
+        http=httpx.Client(transport=httpx.MockTransport(fake)),
+    )
+
+
+def test_openrouter_answers_when_gemini_and_groq_both_fail():
+    fake = FakeGroq(statuses=[404])  # Groq's model is gone; OpenRouter answers next
+    result = make_openrouter(fake).generate("the prompt")
+    assert (result.provider, result.model) == ("openrouter", "google/gemma-4-31b-it:free")
+    sent = fake.requests[-1]
+    assert str(sent.url) == "https://openrouter.ai/api/v1/chat/completions"
+    assert sent.headers["authorization"] == "Bearer or-key"
+    assert sent.headers["x-title"] == "Voxlace"
+    assert sent.headers["http-referer"] == "https://voxlace.com"
+    assert json.loads(sent.content)["model"] == "google/gemma-4-31b-it:free"
+    # Groq never gets OpenRouter's attribution headers, nor its key.
+    assert "x-title" not in fake.requests[0].headers
+    assert fake.requests[0].headers["authorization"] == "Bearer k"
+
+
+def test_without_an_openrouter_key_its_models_are_skipped_not_called():
+    fake = FakeGroq(statuses=[404])
+    client = make_openrouter(fake, key="")
+    with pytest.raises(AIUnavailable, match="no openrouter key"):
+        client.generate("p")
+    assert all("openrouter.ai" not in str(r.url) for r in fake.requests)
+
+
+def test_the_chain_reads_openrouter_model_ids_with_their_free_suffix():
+    settings = Settings(_env_file=None, generation_models=OPENROUTER_CHAIN)
+    assert settings.generation_chain[-1] == ("openrouter", "google/gemma-4-31b-it:free")

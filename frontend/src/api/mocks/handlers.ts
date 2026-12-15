@@ -2,7 +2,14 @@
  * A fake backend for building screens before (or without) the API: VITE_USE_MOCKS=true.
  * Shapes match docs/API.md. Imports "learn" 120 posts per poll, so progress is visible.
  */
-import { adminAI, adminAudit, adminFeedback, adminOverview, adminSystem } from './admin'
+import {
+  adminAI,
+  adminAudit,
+  adminErrors,
+  adminFeedback,
+  adminOverview,
+  adminSystem,
+} from './admin'
 import type { AdminFeedback } from '../admin'
 import type { Profile } from '../profile'
 import type { Upload } from '../uploads'
@@ -386,6 +393,7 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (path === '/admin/overview') return json(200, adminOverview)
   if (path === '/admin/audit') return json(200, { entries: adminAudit, next_before: null })
   if (path === '/admin/system') return json(200, { groups: adminSystem })
+  if (path === '/admin/errors') return json(200, adminErrors)
   if (path === '/admin/ai') return json(200, adminAI(Number(url.searchParams.get('days') ?? 14)))
   if (path === '/admin/feedback/counts')
     return json(200, {
