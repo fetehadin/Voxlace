@@ -13,6 +13,7 @@ PATTERNS = [
     r"sk-(?:ant-|proj-)?[A-Za-z0-9_\-]{16,}",  # OpenAI / Anthropic style
     r"gsk_[A-Za-z0-9]{20,}",  # Groq
     r"AIza[0-9A-Za-z\-_]{30,}",  # Google
+    r"\bAQ\.[0-9A-Za-z\-_.]{30,}",  # Google's newer key format
     r"AKIA[0-9A-Z]{16}",  # AWS access key id
     r"xox[abposr]-[A-Za-z0-9-]{10,}",  # Slack
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",

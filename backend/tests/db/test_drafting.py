@@ -345,3 +345,76 @@ def test_names_the_user_gave_in_their_profile_are_not_flagged(make_user):
     ai = ScriptedAI(["Moved Voxlace to Acme Cloud today."])
     result = generate_draft(user, "telegram", "moved hosting", ai=ai)
     assert result.notices == () and len(ai.prompts) == 1
+
+
+# The user's request is the task, and its instructions are followed.
+
+
+def test_the_prompt_makes_the_users_request_the_task_and_keeps_the_facts_rules():
+    profile = PlatformProfile(
+        platform="linkedin", char_limit=3000, counting_rule="plain",
+        tone_notes="Professional.", structure_notes="Short paragraphs.",
+    )  # fmt: skip
+    ask = "Why small PRs matter. Keep it funny and end with a question."
+    prompt = build_prompt(profile, [], ask)
+    assert ask in prompt
+    assert "does what that asks: that is your task" in prompt
+    assert "follow the" in prompt and "instructions" in prompt
+    assert "do what it asks, even" in prompt  # over the platform's tone notes...
+    assert "never overrides the maximum length" in prompt  # ...never over the limit
+    assert "Use ONLY these facts" in prompt  # FR-19 still holds
+    # The last thing the model reads before writing points it back at the request.
+    assert prompt.index('re-read "Today\'s check-in or topic"') > prompt.index("## Output")
+
+
+# Speed: a chat's platforms are written at the same time, and saved in the order asked.
+
+
+class SlowFirstAI(FakeAI):
+    """X takes longer than LinkedIn, so finishing order differs from asking order."""
+
+    def generate(self, prompt, purpose="draft", temperature=0.9):
+        import time
+
+        if "one X post" in prompt:
+            time.sleep(0.3)
+        return GenerationResult(
+            "X text" if "one X post" in prompt else "LinkedIn text",
+            "gemini-flash-latest", "google", "gemini-3.8-flash",
+        )  # fmt: skip
+
+
+def _two_platform_user(make_user):
+    user = make_user()
+    add_post(user, "x1", "A post on X about shipping.", platform="x")
+    add_post(user, "l1", "A post on LinkedIn about shipping.", platform="linkedin")
+    return user
+
+
+def test_platforms_are_written_together_and_saved_in_the_order_asked(make_user):
+    import time
+
+    from app.services import threads
+
+    user = _two_platform_user(make_user)
+    t = threads.start(user, "Shipped the search page for teachers today")
+    started = time.monotonic()
+    detail, failures = threads.generate(user, t.thread.id, ["x", "linkedin"], ai=SlowFirstAI())
+    assert failures == []
+    assert [d.draft.platform for d in detail.drafts] == ["x", "linkedin"]
+    with user_session(user) as s:
+        drafts = s.scalars(select(Draft).order_by(Draft.created_at)).all()
+        assert [d.platform for d in drafts] == ["x", "linkedin"]
+    assert time.monotonic() - started < 5
+
+
+def test_near_the_daily_limit_platforms_are_written_one_at_a_time(make_user, monkeypatch):
+    from app.core.config import get_settings
+    from app.services import threads
+
+    user = _two_platform_user(make_user)
+    monkeypatch.setattr(get_settings(), "daily_draft_limit", 1)
+    t = threads.start(user, "Shipped the search page for teachers today")
+    detail, failures = threads.generate(user, t.thread.id, ["x", "linkedin"], ai=SlowFirstAI())
+    assert [d.draft.platform for d in detail.drafts] == ["x"]
+    assert [(f.platform, f.code) for f in failures] == [("linkedin", "daily_limit")]

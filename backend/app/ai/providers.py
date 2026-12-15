@@ -13,7 +13,10 @@ class ProviderInfo:
     id: str
     name: str
     key_url: str  # where to make a key
-    # A key from this provider always matches this; "" when keys have no fixed shape.
+    # How this provider's keys usually start: used only to recognise a pasted key and to warn
+    # when it is clearly another provider's. Never to refuse a key: providers change their
+    # key formats (Google now also issues "AQ." keys), so the provider's own check decides.
+    # "" when keys have no fixed shape.
     prefix: str = ""
     # A free, zero-quota call that proves the key works (a models list or key info), and how
     # the key is sent. None: check with one tiny generation call instead.
@@ -39,7 +42,7 @@ PROVIDERS: dict[str, ProviderInfo] = {
             "google",
             "Google Gemini",
             "https://aistudio.google.com/apikey",
-            prefix=r"^AIza",
+            prefix=r"^(?:AIza|AQ\.)",
             check_url="https://generativelanguage.googleapis.com/v1beta/models",
             check_header="x-goog-api-key",
             free=True,
@@ -50,7 +53,7 @@ PROVIDERS: dict[str, ProviderInfo] = {
             ),
             note="Needs a Google account that is 18 or older. On the free tier, Google may "
             "use what you send to improve its products.",
-            hint="AIza",
+            hint="AIza or AQ.",
         ),
         ProviderInfo(
             "groq",
@@ -111,9 +114,20 @@ PROVIDERS: dict[str, ProviderInfo] = {
 }
 
 
+def clean_key(key: str) -> str:
+    """A pasted key as the provider expects it: no spaces or line breaks around it, no
+    invisible characters (copied from some pages and chat apps), no quotes, and no
+    "Bearer " or "KEY=" left over from a copied header or .env line."""
+    key = re.sub(r"[\u200b-\u200d\u2060\ufeff]", "", key or "").strip()
+    key = re.sub(r"^(?:bearer\s+|[A-Z][A-Z0-9_]*_(?:API_)?KEY\s*=\s*)", "", key, flags=re.I)
+    if len(key) > 1 and key[0] == key[-1] and key[0] in "\"'`":
+        key = key[1:-1]
+    return key.strip()
+
+
 def detect(key: str) -> str | None:
     """The provider a key belongs to, from how it starts; None when it could be anyone's."""
-    key = key.strip()
+    key = clean_key(key)
     for p in PROVIDERS.values():
         if p.matches(key):
             return p.id

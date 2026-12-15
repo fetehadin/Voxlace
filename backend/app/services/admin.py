@@ -300,3 +300,8 @@ def update_feedback(user_id: uuid.UUID, item: uuid.UUID, status: str, reply: str
 def ai(user_id: uuid.UUID, days: int) -> dict[str, Any]:
     """FR-57: the AI's last `days` UTC days from `ai_calls` (migration 0030)."""
     return _call(user_id, "SELECT admin_ai(:d)", {"d": days})[0][0]
+
+
+def errors(user_id: uuid.UUID, days: int) -> dict[str, Any]:
+    """NFR-20: unexpected server errors of the last `days` UTC days (migration 0032)."""
+    return _call(user_id, "SELECT admin_errors(:d)", {"d": days})[0][0]
