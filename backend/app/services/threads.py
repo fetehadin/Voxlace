@@ -7,6 +7,7 @@ ordered list of messages; a message that points at a draft version is a card.
 """
 
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
@@ -17,7 +18,14 @@ from app.core.db import user_session
 from app.models import Checkin, Draft, DraftMessage, DraftVersion, Thread
 from app.services import library, usage
 from app.services.clock import local_today
-from app.services.drafting import PLATFORM_NAMES, DraftError, generate_draft, thread_title
+from app.services.drafting import (
+    PLATFORM_NAMES,
+    DraftError,
+    compose_draft,
+    finish_draft,
+    generate_draft,
+    thread_title,
+)
 from app.services.followup import Question, question_for
 
 AI_BUSY = "The AI service is busy right now. Try again in a minute."
@@ -186,17 +194,31 @@ def generate(
     current = detail(user_id, thread_id)
     topic = current.checkin_text
     failures: list[Failure] = []
-    for platform in dict.fromkeys(platforms):  # each platform once, in the order asked
+    wanted = list(dict.fromkeys(platforms))  # each platform once, in the order asked
+
+    def write(platform: str, own_only: bool | None):
+        return compose_draft(
+            user_id,
+            platform,
+            topic,
+            ai=ai,
+            checkin_id=current.thread.checkin_id,
+            thread_id=thread_id,
+            hook_type=hook_type,
+            own_only=own_only,
+        )
+
+    # Speed: the platforms are written at the same time (each is mostly waiting on the AI),
+    # then saved one by one in the order asked, so the cards keep their order. Only when the
+    # whole batch fits in today's limit: near the limit, one at a time, exactly as before.
+    batch = len(wanted) > 1 and _fits_today(user_id, len(wanted))
+    if batch:
+        with ThreadPoolExecutor(max_workers=len(wanted)) as pool:
+            jobs = {p: pool.submit(write, p, False) for p in wanted}
+    for platform in wanted:
         try:
-            result = generate_draft(
-                user_id,
-                platform,
-                topic,
-                ai=ai,
-                checkin_id=current.thread.checkin_id,
-                thread_id=thread_id,
-                hook_type=hook_type,
-            )
+            composed = jobs[platform].result() if batch else write(platform, None)
+            result = finish_draft(composed)
             if notices is not None:  # e.g. "close to an example" (FR-49), shown with the card
                 notices += [Failure(platform, "notice", n) for n in result.notices]
         except DraftError as e:
@@ -204,6 +226,12 @@ def generate(
         except (AIUnavailable, EmbeddingUnavailable):
             failures.append(Failure(platform, "ai_unavailable", AI_BUSY))
     return detail(user_id, thread_id), failures
+
+
+def _fits_today(user_id: uuid.UUID, n: int) -> bool:
+    """Can `n` more drafts be written today on the app's keys without passing the limit?"""
+    u = usage.usage(user_id)
+    return u.drafts + n <= u.draft_limit
 
 
 def convert(

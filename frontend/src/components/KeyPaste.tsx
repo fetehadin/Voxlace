@@ -106,7 +106,10 @@ export function KeyPaste({
         })
         if (perm?.state === 'granted') {
           const text = await readClipboard()
-          if (text && detectProvider(text, providers)?.id !== p.id) return
+          // Skip the offer only for a key that is clearly another service's: an unfamiliar
+          // shape may still be theirs (providers change key formats), and the check decides.
+          const seen = text ? detectProvider(text, providers) : undefined
+          if (seen && seen.id !== p.id) return
         }
       } catch {
         // no Permissions API for the clipboard (Firefox, Safari): just offer
@@ -154,14 +157,16 @@ export function KeyPaste({
       setStatus({ kind: 'error', message: 'Press and hold in the field (or Ctrl+V) to paste.' })
       return
     }
-    const p = detectProvider(text, providers)
-    if (expect && p?.id !== expect.id) {
+    const seen = detectProvider(text, providers)
+    if (expect && seen && seen.id !== expect.id) {
       setStatus({
         kind: 'error',
         message: `That isn't a ${shortName(expect)} key. Copy the key again, then tap here.`,
       })
       return
     }
+    // A key in a shape we don't recognise is still sent to the service they came back from.
+    const p = seen ?? expect
     setValue(text.trim())
     if (p) check(text, p)
   }
@@ -202,7 +207,7 @@ export function KeyPaste({
           autoComplete="off"
           spellCheck={false}
           aria-describedby={ids.help}
-          placeholder="AIza…  or  gsk_…"
+          placeholder="AIza…, AQ.…  or  gsk_…"
           className="block min-h-12 w-full min-w-0 rounded-control border border-edge bg-surface px-3 font-mono text-sm"
         />
         <button

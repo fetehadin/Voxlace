@@ -67,6 +67,9 @@ class GitHubRepo(CreatedAt, Base):
     mention_ok: Mapped[bool] = mapped_column(Boolean)
     languages: Mapped[list[str]] = mapped_column(ARRAY(String(40)), server_default="{}")
     repo_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # A short, cleaned, scrubbed excerpt of the README: what the project is (never code).
+    readme: Mapped[str] = mapped_column(Text, server_default="")
+    readme_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GitHubItem(CreatedAt, Base):
