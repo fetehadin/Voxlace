@@ -231,8 +231,8 @@ const AI_PROVIDERS = [
     name: 'Google Gemini',
     key_url: 'https://aistudio.google.com/apikey',
     default_model: 'gemini-flash-latest',
-    prefix: '^AIza',
-    hint: 'AIza',
+    prefix: '^(?:AIza|AQ\\.)',
+    hint: 'AIza or AQ.',
     free: true,
     steps: [
       'Sign in with your Google account.',
