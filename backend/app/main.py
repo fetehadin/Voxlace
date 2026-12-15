@@ -35,6 +35,7 @@ from app.api import (
     uploads,
 )
 from app.core import errors
+from app.core.concurrency import size_thread_pool
 from app.core.config import get_settings
 from app.services.background import start_github_loop, start_retry_loop, start_telegram_loop
 
@@ -47,6 +48,7 @@ API_PREFIX = "/api/v1"
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Start the embedding retry loop with the server, stop it on shutdown (NFR-14)."""
     cfg = get_settings()
+    size_thread_pool()  # before any request: AI work can't take every thread (NFR-3)
     interval = cfg.embedding_retry_seconds
     stop = start_retry_loop(interval) if interval > 0 else None
     github_stop = start_github_loop() if cfg.github_enabled and cfg.app_env != "test" else None

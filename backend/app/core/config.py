@@ -82,6 +82,21 @@ class Settings(BaseSettings):
     # The most one draft may spend across retries and fallback models before the user is told
     # the AI is busy (NFR-3, NFR-4). Each call's timeout is cut to what is left.
     generation_deadline_seconds: int = 40
+    # Server capacity (core/concurrency.py). Threads for plain `def` routes (anyio's default
+    # is 40); of them, at most `ai_max_concurrent` may be AI requests at once, so slow drafts
+    # can't block pages. One user (or guest address) runs at most `ai_per_user` at once. A
+    # request waits up to `ai_slot_wait_seconds` for a free AI slot, then hears "AI is busy".
+    api_threads: int = 100
+    ai_max_concurrent: int = 30
+    ai_per_user: int = 3
+    ai_slot_wait_seconds: float = 5.0
+    # Database connections (SQLAlchemy's default is 5 + 10, fewer than the threads that may
+    # want one). AI calls run outside transactions, so a draft holds a connection only briefly.
+    # Keep db_pool_size + db_max_overflow under Postgres' max_connections (100 by default).
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+    db_pool_timeout: int = 10  # seconds to wait for a free connection before failing
+    db_pool_recycle: int = 1800  # seconds; reconnect before servers or proxies drop idle ones
     # FR-41, FR-49: the local model for the inspiration pool and the originality check
     # (fastembed, CPU, free). A different vector space from users' posts (rule 3); changing it
     # means re-running `python -m app.dev backfill-inspiration`. 384 dims is fixed by the

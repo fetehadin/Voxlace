@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from app.ai.client import AIClient, AIUnavailable
 from app.api.deps import get_ai
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.errors import AppError
 from app.importers.common import normalize_hashtags
 from app.models import Profile
@@ -76,6 +77,7 @@ def edit_profile(body: ProfileIn, user_id: uuid.UUID = Depends(current_user)) ->
 
 
 @router.post("/summary", response_model=SummaryOut)
+@ai_route()
 def write_summary(
     user_id: uuid.UUID = Depends(current_user), ai: AIClient = Depends(get_ai)
 ) -> ProfileOut:

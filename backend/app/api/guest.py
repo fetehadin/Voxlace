@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Request
 
 from app.ai.client import AIClient, AIUnavailable, EmbeddingUnavailable
 from app.api.deps import get_ai
+from app.core.concurrency import ai_route
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.schemas import (
@@ -49,6 +50,7 @@ def _out(d: guest.GuestDraft) -> GuestDraftOut:
 
 
 @router.post("/drafts", response_model=GuestDraftsOut)
+@ai_route(key=lambda a: f"guest:{address(a['request'])}")
 def write(body: GuestDraftIn, request: Request, ai: AIClient = Depends(get_ai)) -> GuestDraftsOut:
     try:
         drafts, failures = guest.write(
@@ -66,6 +68,7 @@ def write(body: GuestDraftIn, request: Request, ai: AIClient = Depends(get_ai)) 
 
 
 @router.post("/revise", response_model=GuestReviseOut)
+@ai_route(key=lambda a: f"guest:{address(a['request'])}")
 def revise(body: GuestReviseIn, request: Request, ai: AIClient = Depends(get_ai)) -> GuestReviseOut:
     try:
         r = guest.revise(address(request), body.receipt, body.instruction, ai=ai)
