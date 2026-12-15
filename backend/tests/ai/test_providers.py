@@ -19,6 +19,7 @@ from app.core.config import Settings
     ("key", "provider"),
     [
         ("AIzaSyD-0000000000000000000000000000", "google"),
+        ("AQ.Ab8RN6I" + "e" * 40, "google"),  # Google's newer key format
         ("gsk_" + "a" * 48, "groq"),
         ("sk-or-v1-" + "b" * 60, "openrouter"),
         ("sk-ant-api03-" + "c" * 80, "anthropic"),

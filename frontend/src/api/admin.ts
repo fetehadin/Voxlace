@@ -59,6 +59,36 @@ export const useAdminAudit = () =>
     queryFn: () => api<{ entries: AuditEntry[]; next_before: number | null }>('/admin/audit'),
   })
 
+/** Unexpected server errors (GET /admin/errors): where they happened, never their message. */
+export type AdminErrorKind = {
+  error_type: string
+  location: string
+  count: number
+  last_at: string
+}
+export type AdminError = {
+  request_id: string
+  method: string
+  route: string
+  status: number
+  error_type: string
+  location: string
+  created_at: string
+}
+export type AdminErrors = {
+  days: number
+  total: number
+  daily: { day: string; errors: number }[]
+  kinds: AdminErrorKind[]
+  recent: AdminError[]
+}
+
+export const useAdminErrors = (days = 14) =>
+  useQuery({
+    queryKey: ['admin', 'errors', days],
+    queryFn: () => api<AdminErrors>(`/admin/errors?days=${days}`),
+  })
+
 export const useAdminSystem = () =>
   useQuery({
     queryKey: ['admin', 'system'],

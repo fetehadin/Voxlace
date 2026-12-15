@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from app.ai.client import AIClient, AIUnavailable
 from app.api.deps import get_ai
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.errors import AppError
 from app.schemas import (
     BestHoursDayOut,
@@ -70,6 +71,7 @@ def edit_voice_card(
 
 
 @router.post("/{platform}/voice-card", response_model=PlatformOut)
+@ai_route()
 def write_voice_card(
     platform: Platform, user_id: uuid.UUID = Depends(current_user), ai: AIClient = Depends(get_ai)
 ) -> PlatformOut:
