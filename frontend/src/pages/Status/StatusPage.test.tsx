@@ -25,6 +25,13 @@ test('shows API and database as ok', async () => {
   expect(screen.getAllByText('ok')).toHaveLength(2)
 })
 
+test('has a normal page heading, not the wordmark (audit P2-1)', () => {
+  vi.mocked(api).mockResolvedValue({ api: 'ok', db: 'ok' })
+  renderPage()
+  expect(screen.getByRole('heading', { level: 1, name: 'System status' })).toBeInTheDocument()
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
+})
+
 test('shows a database problem', async () => {
   vi.mocked(api).mockResolvedValue({ api: 'ok', db: 'error' })
   renderPage()

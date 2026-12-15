@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useStarters } from '../../api/ideas'
 import { useProfile, useSaveProfile } from '../../api/profile'
 import { ErrorNote } from '../../components/ErrorNote'
-import { chip, chipOn, field, secondary } from '../../lib/ui'
-import { cn } from '../../lib/utils'
+import { field } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
+import { Chip } from '../../components/ui/chip'
 
 const PICK = 4
 const OWN = 2
@@ -55,16 +56,14 @@ function StartersForm() {
         {options.map((o) => {
           const on = picked.includes(o.key)
           return (
-            <button
+            <Chip
               key={o.key}
-              type="button"
-              aria-pressed={on}
+              on={on}
               disabled={!on && picked.length >= PICK}
               onClick={() => toggle(o.key)}
-              className={cn(chip, on && chipOn)}
             >
               {o.label}
-            </button>
+            </Chip>
           )
         })}
       </div>
@@ -85,8 +84,7 @@ function StartersForm() {
           </label>
         ))}
       </div>
-      <button
-        type="button"
+      <Button
         disabled={!changed || !picked.length || save.isPending}
         onClick={() =>
           save.mutate({
@@ -94,10 +92,10 @@ function StartersForm() {
             custom_starters: own.map((o) => o.trim()).filter(Boolean),
           })
         }
-        className={cn(secondary, 'mt-4')}
+        className="mt-4"
       >
         {save.isPending ? 'Saving…' : 'Save starters'}
-      </button>
+      </Button>
       {save.isSuccess && !changed && (
         <p role="status" className="mt-2 text-sm text-muted">
           Saved. They're under the message box now.

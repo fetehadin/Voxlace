@@ -120,7 +120,14 @@ test('a second post that day keeps the platform gap; a time on another day is re
       call<Thread>(`/drafts/${id}/convert`, 'POST', { platform: 'linkedin' }),
     ),
   )
-  const linkedin = [...a.body.drafts, ...b.body.drafts].filter((d) => d.platform === 'linkedin')
+  // Both replies can hold both LinkedIn drafts: take each draft once.
+  const linkedin = [
+    ...new Map(
+      [...a.body.drafts, ...b.body.drafts]
+        .filter((d) => d.platform === 'linkedin')
+        .map((d) => [d.id, d]),
+    ).values(),
+  ]
   const day = tomorrow()
   const first = (await call<ScheduleResult>(`/drafts/${linkedin[0].id}/schedule`, 'POST', { day }))
     .body

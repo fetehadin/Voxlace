@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
-import { send } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
 import { Link } from 'react-router'
 import type { usePatchAnyDraft } from '../../api/drafts'
 import { useTelegram } from '../../api/telegram'
@@ -242,10 +242,6 @@ export function ItemDetails({
   const [when, setWhen] = useState(() => toLocalInput(draft.scheduled_for!))
   const time = timeFormat.format(new Date(draft.scheduled_for!))
   const error = patch.error
-  const quiet =
-    'inline-flex min-h-9 items-center rounded-full border border-edge px-3 text-sm transition-[background-color,scale] duration-(--duration) ease-(--ease) hover:bg-sunken active:scale-[0.97] disabled:opacity-50'
-  const textButton =
-    'inline-flex min-h-9 items-center rounded-full px-2.5 text-sm text-muted transition-colors duration-(--duration) ease-(--ease) hover:bg-sunken hover:text-ink disabled:opacity-50'
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -290,13 +286,9 @@ export function ItemDetails({
               className="min-h-9 rounded-control border border-edge bg-surface px-2"
             />
           </label>
-          <button
-            type="submit"
-            disabled={patch.isPending}
-            className="min-h-9 rounded-full bg-primary px-3 font-semibold text-on-primary"
-          >
+          <Button type="submit" variant="primary" size="sm" disabled={patch.isPending}>
             Move
-          </button>
+          </Button>
         </form>
       )}
 
@@ -312,47 +304,41 @@ export function ItemDetails({
           )}
           <div className="flex flex-wrap gap-2">
             {(state === 'due' || state === 'missed') && (
-              <button
-                type="button"
+              <Button
+                variant="success"
                 disabled={hand.posting}
                 onClick={() => void hand.post()}
                 title={hand.detail}
-                className={cn(send, 'min-h-9 px-3')}
               >
                 {hand.posting ? 'Posting…' : hand.label}
-              </button>
+              </Button>
             )}
             {state !== 'posted' && mode !== 'move' && (
-              <button type="button" onClick={() => setMode('move')} className={quiet}>
-                Change time
-              </button>
+              <Button onClick={() => setMode('move')}>Change time</Button>
             )}
             {state !== 'posted' && (
-              <button
-                type="button"
+              <Button
                 disabled={patch.isPending}
                 onClick={() => patch.mutate({ id: draft.id, status: 'published' })}
-                className={quiet}
               >
                 Posted
-              </button>
+              </Button>
             )}
             {/* The rarer actions are text buttons, so a narrow card wraps into one clear row of
                 actions and a quiet row under it, not a lone button on the right (6 Dec 2026). */}
-            <Link to={`/drafts/${draft.id}`} className={textButton} data-button>
-              Edit
-            </Link>
+            <Button asChild variant="ghost">
+              <Link to={`/drafts/${draft.id}`}>Edit</Link>
+            </Button>
             {state !== 'posted' && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 disabled={patch.isPending}
                 onClick={() =>
                   patch.mutate({ id: draft.id, status: 'draft' }, { onSuccess: () => onDone?.() })
                 }
-                className={textButton}
               >
                 Back to drafts
-              </button>
+              </Button>
             )}
           </div>
         </>

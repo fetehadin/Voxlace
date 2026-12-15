@@ -37,14 +37,39 @@ import { Tooltip } from '../../components/ui/tooltip'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { drop } from '../../lib/attachments'
 import { usePickedFiles } from '../../lib/usePickedFiles'
-import { LABEL, PLATFORMS } from '../../lib/platforms'
+import { LABEL, PLATFORMS, STATUS_LABEL } from '../../lib/platforms'
 import { formatDay, formatShort } from '../../lib/time'
 import { useMedia } from '../../lib/useMedia'
-import { chip, ghost, iconButton, primary, secondary } from '../../lib/ui'
+import { Button } from '../../components/ui/button'
+import { Chip } from '../../components/ui/chip'
+import { ghost, iconButton } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ManualFallback, WritingCard } from './AiStatus'
 import { AGAIN, DraftCard, FoldedCard, QUICK, noteText } from './DraftCard'
 import { useScrollFade } from '../../lib/useScrollFade'
+
+/**
+ * A chat's drafts for one platform, oldest first: a check-in edited after the first drafts
+ * makes a second one (FR-6), and "Draft 1 of 2" counts in this order (audit P2-3).
+ */
+function samePlatform(drafts: DraftRow[], platform: Platform): DraftRow[] {
+  return drafts
+    .filter((d) => d.platform === platform)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+}
+
+/**
+ * " 2 · Tue 14:05" when the chat has more than one draft for this platform, so History, the
+ * switcher and "Replying to" name a draft the same way; "" when there's only one. Numbered
+ * over all the chat's drafts (discarded too), so a number never moves to another draft; the
+ * number tells apart two drafts written in the same minute.
+ */
+function draftTag(draft: DraftRow, all: DraftRow[], zone?: string): string {
+  const same = samePlatform(all, draft.platform)
+  if (same.length < 2) return ''
+  const n = same.findIndex((d) => d.id === draft.id) + 1
+  return ` ${n} · ${formatShort(draft.created_at, zone)}`
+}
 
 const TAB_BAR = 64 // the mobile tab bar under the composer, in px
 const WIDE = '(min-width: 1280px)' // the canvas; narrower is the conversation
@@ -52,7 +77,7 @@ const WIDE = '(min-width: 1280px)' // the canvas; narrower is the conversation
 /**
  * One chat (DESIGN.md §4.1, FR-10, FR-40, FR-46). From 1280px a canvas: the check-in, the
  * history and the message box on one side, the drafts in a panel beside it (the newest version
- * of each, one tab per draft). Narrower, a conversation like ChatGPT's (6 Dec 2026): every new
+ * of each, one tab per platform, a switcher inside it when a platform has two drafts). Narrower, a conversation like ChatGPT's (6 Dec 2026): every new
  * version appears under the message that asked for it, older ones fold to one line.
  */
 export function ThreadPage() {
@@ -85,7 +110,7 @@ function ThreadSkeleton() {
     <div aria-busy="true" className={layout}>
       <h1 className="sr-only">Loading the chat…</h1>
       <div className="flex justify-end pt-10 xl:col-start-1">
-        <span className="h-12 w-2/3 rounded-3xl bg-sunken" />
+        <span className="h-12 w-2/3 rounded-bubble bg-sunken" />
       </div>
       <div className="pt-6 xl:col-start-2 xl:row-span-3 xl:row-start-1 xl:pt-10">
         <div className="rounded-panel border border-line p-5">
@@ -167,6 +192,7 @@ function ThreadView({ thread }: { thread: Thread }) {
   const writer = useWriter(thread)
   const revise = useReviseFor()
   const wide = useMedia(WIDE)
+  const zone = useZone()
   const composer = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLElement>(null)
   const current = live.find((d) => d.id === active) ?? live[0] ?? null
@@ -322,9 +348,17 @@ function ThreadView({ thread }: { thread: Thread }) {
                     <li key={m.id}>
                       {m.card && draft && newestIds.has(m.id) ? (
                         // The newest version is in the panel: one line here says it happened.
-                        <VersionNote message={m} draft={draft} />
+                        <VersionNote
+                          message={m}
+                          draft={draft}
+                          from={draftTag(draft, thread.drafts, zone)}
+                        />
                       ) : m.card && draft ? (
-                        <FoldedCard card={m.card} draft={draft} />
+                        <FoldedCard
+                          card={m.card}
+                          draft={draft}
+                          from={draftTag(draft, thread.drafts, zone)}
+                        />
                       ) : (
                         <Plain message={m} />
                       )}
@@ -391,7 +425,7 @@ function ThreadView({ thread }: { thread: Thread }) {
 
           {revise.busyFor && revise.instruction && (
             <div ref={writingRef} className="flex scroll-mt-20 flex-col gap-4 pt-4">
-              <p className="ml-auto max-w-[85%] rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+              <p className="ml-auto max-w-[85%] rounded-bubble bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
                 <span className="sr-only">You: </span>
                 {noteText(revise.instruction)}
               </p>
@@ -405,13 +439,9 @@ function ThreadView({ thread }: { thread: Thread }) {
           {revise.errorFor && (
             <p role="alert" className="mt-4 flex flex-wrap items-center gap-2 text-sm text-danger">
               {revise.error}
-              <button
-                type="button"
-                onClick={revise.retry}
-                className={cn(secondary, 'min-h-9 text-ink')}
-              >
+              <Button size="sm" onClick={revise.retry} className="text-ink">
                 Try again
-              </button>
+              </Button>
             </p>
           )}
           {revise.stoppedFor && (
@@ -459,6 +489,7 @@ function ThreadView({ thread }: { thread: Thread }) {
           <ReplyBox
             draft={current}
             drafts={live}
+            all={thread.drafts}
             selection={selection}
             revise={revise}
             picker={!wide}
@@ -500,6 +531,17 @@ function DraftPanel({
   const own = activeKey(useAIKeys().data)
   const fade = useScrollFade<HTMLDivElement>()
   const missing = PLATFORMS.filter((p) => !live.some((d) => d.platform === p))
+  const platforms = PLATFORMS.filter((p) => live.some((d) => d.platform === p))
+  // Back on a platform's tab, the draft you had open there; at first its newest one.
+  const lastOpen = useRef<Partial<Record<Platform, string>>>({})
+  useEffect(() => {
+    if (current) lastOpen.current[current.platform] = current.id
+  }, [current])
+  const pickFor = (p: Platform) => {
+    const ids = samePlatform(live, p).map((d) => d.id)
+    const last = lastOpen.current[p]
+    return last && ids.includes(last) ? last : ids[ids.length - 1]
+  }
   const writing = writer.pending
   // Cards that were here when the chat opened don't replay the reveal.
   const seen = useRef(new Set([...versions.values()].map((v) => v[v.length - 1].message.id)))
@@ -536,9 +578,9 @@ function DraftPanel({
               )}
             </p>
           ))}
-          <button type="button" onClick={writer.dismissNotices} className={cn(ghost, 'self-start')}>
+          <Button variant="ghost" onClick={writer.dismissNotices} className="self-start">
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
 
@@ -551,9 +593,11 @@ function DraftPanel({
 
       {flow && missing.length > 0 && live.length > 0 && (
         <DropdownMenu>
-          <DropdownMenuTrigger disabled={writing.length > 0} className={cn(chip, 'self-start')}>
-            <Icon name="plus" className="size-4" />
-            Write for another platform
+          <DropdownMenuTrigger asChild disabled={writing.length > 0}>
+            <Chip className="self-start">
+              <Icon name="plus" className="size-4" />
+              Write for another platform
+            </Chip>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             {missing.map((p) => (
@@ -567,26 +611,37 @@ function DraftPanel({
       )}
 
       {!flow && live.length > 0 && current && (
-        <Tabs value={current.id} onValueChange={onActive}>
+        // One tab per platform, in a fixed order (audit P2-3): a platform with two drafts
+        // gets a switcher inside its panel instead of a second tab.
+        <Tabs value={current.platform} onValueChange={(p) => onActive(pickFor(p as Platform))}>
           <div className="flex items-center gap-2">
-            {live.length > 1 ? (
+            {platforms.length > 1 ? (
               <TabsList
                 variant="line"
                 aria-label="Drafts"
                 ref={fade}
                 className="scroll-row min-w-0 flex-1 justify-start"
               >
-                {live.map((d, i) => (
-                  <TabsTrigger key={d.id} value={d.id} className="flex-none px-3">
-                    <PlatformMark platform={d.platform} className="size-5" />
-                    <span className="sr-only">{LABEL[d.platform]}</span>
-                    {/* Two drafts for one platform: number the later ones. */}
-                    {(() => {
-                      const n = live.slice(0, i + 1).filter((x) => x.platform === d.platform).length
-                      return n > 1 ? ` ${n}` : ''
-                    })()}
-                  </TabsTrigger>
-                ))}
+                {platforms.map((p) => {
+                  const n = samePlatform(live, p).length
+                  return (
+                    <TabsTrigger key={p} value={p} className="flex-none px-3">
+                      <PlatformMark platform={p} className="size-5" />
+                      <span className="sr-only">
+                        {LABEL[p]}
+                        {n > 1 && `, ${n} drafts`}
+                      </span>
+                      {n > 1 && (
+                        <span
+                          aria-hidden
+                          className="grid min-w-5 place-items-center rounded-full bg-sunken px-1 text-xs text-muted tabular-nums"
+                        >
+                          {n}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  )
+                })}
               </TabsList>
             ) : (
               <span className="flex-1" />
@@ -613,46 +668,50 @@ function DraftPanel({
               </DropdownMenu>
             )}
           </div>
-          {live.map((d) => {
-            const v = versions.get(d.id) ?? []
+          {platforms.map((p) => {
+            // Radix renders only the open panel, so only the current draft's is filled.
+            const d = p === current.platform ? current : null
+            const v = d ? (versions.get(d.id) ?? []) : []
             const newest = v[v.length - 1]
-            if (!newest) return null
             return (
-              <TabsContent key={d.id} value={d.id} className="mt-3">
-                {revise.busyFor === d.id ? (
-                  <WritingCard platform={d.platform} revising onStop={revise.stop} />
-                ) : (
-                  <DraftCard
-                    key={newest.message.id}
-                    card={newest.card}
-                    draft={d}
-                    previous={v[v.length - 2]?.card}
-                    fresh={!seen.current.has(newest.message.id)}
-                    busy={revise.busyFor !== null}
-                    onRevise={(instruction) => revise.send(d, instruction)}
-                    onSelectText={onSelectText}
-                  />
+              <TabsContent key={p} value={p} className="mt-3">
+                {d && (
+                  <DraftSwitcher draft={d} drafts={live} all={thread.drafts} onPick={onActive} />
                 )}
-                {revise.errorFor === d.id && (
-                  <p
-                    role="alert"
-                    className="mt-2 flex flex-wrap items-center gap-2 text-sm text-danger"
-                  >
-                    {revise.error}
-                    <button
-                      type="button"
-                      onClick={revise.retry}
-                      className={cn(secondary, 'min-h-9 text-ink')}
-                    >
-                      Try again
-                    </button>
-                  </p>
-                )}
-                {revise.stoppedFor === d.id && (
-                  <p className="mt-2 text-sm text-muted">
-                    Stopped. The draft is as it was; if the change finishes anyway, it shows up as a
-                    new version.
-                  </p>
+                {d && newest && (
+                  <>
+                    {revise.busyFor === d.id ? (
+                      <WritingCard platform={d.platform} revising onStop={revise.stop} />
+                    ) : (
+                      <DraftCard
+                        key={newest.message.id}
+                        card={newest.card}
+                        draft={d}
+                        previous={v[v.length - 2]?.card}
+                        fresh={!seen.current.has(newest.message.id)}
+                        busy={revise.busyFor !== null}
+                        onRevise={(instruction) => revise.send(d, instruction)}
+                        onSelectText={onSelectText}
+                      />
+                    )}
+                    {revise.errorFor === d.id && (
+                      <p
+                        role="alert"
+                        className="mt-2 flex flex-wrap items-center gap-2 text-sm text-danger"
+                      >
+                        {revise.error}
+                        <Button size="sm" onClick={revise.retry} className="text-ink">
+                          Try again
+                        </Button>
+                      </p>
+                    )}
+                    {revise.stoppedFor === d.id && (
+                      <p className="mt-2 text-sm text-muted">
+                        Stopped. The draft is as it was; if the change finishes anyway, it shows up
+                        as a new version.
+                      </p>
+                    )}
+                  </>
                 )}
               </TabsContent>
             )
@@ -667,26 +726,18 @@ function DraftPanel({
       {writer.stopped && (
         <div className="rounded-panel border border-line p-4 text-sm">
           <p>Stopped. Your check-in is saved; if the drafts finish anyway, they show up here.</p>
-          <button
-            type="button"
-            onClick={() => writer.write(savedPlatforms())}
-            className={cn(secondary, 'mt-3')}
-          >
+          <Button onClick={() => writer.write(savedPlatforms())} className="mt-3">
             Write drafts again
-          </button>
+          </Button>
         </div>
       )}
 
       {writer.error && (
         <div role="alert" className="rounded-panel border border-line p-4 text-sm">
           <p className="text-danger">{writer.error.message} Your check-in is saved.</p>
-          <button
-            type="button"
-            onClick={() => writer.write(savedPlatforms())}
-            className={cn(secondary, 'mt-3')}
-          >
+          <Button onClick={() => writer.write(savedPlatforms())} className="mt-3">
             Try again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -716,13 +767,9 @@ function DraftPanel({
           )}
           {/* At the limit, trying again only fails again: the offer above is the way on. */}
           {nudge !== 'limit' && (
-            <button
-              type="button"
-              onClick={() => writer.write(failed)}
-              className={cn(secondary, 'self-start')}
-            >
+            <Button onClick={() => writer.write(failed)} className="self-start">
               {failed.length === 1 ? `Try ${LABEL[failed[0]]} again` : 'Try again'}
-            </button>
+            </Button>
           )}
           {nudge === 'busy' && <ManualFallback checkin={thread.checkin_text} />}
         </div>
@@ -737,6 +784,49 @@ function DraftPanel({
           Using your {own.provider.name.replace(/ \(.*\)$/, '')} key
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * Two or more drafts for one platform (audit P2-3): a row of chips, one per draft, oldest
+ * first, each named by its number and the time it was written. The pressed one is the draft
+ * below, the one Approve and the message box act on. Nothing shows for a single draft.
+ */
+function DraftSwitcher({
+  draft,
+  drafts,
+  all,
+  onPick,
+}: {
+  draft: DraftRow
+  /** The live drafts: the chips. */
+  drafts: DraftRow[]
+  /** Every draft of the chat, for the numbers History uses too. */
+  all: DraftRow[]
+  onPick: (id: string) => void
+}) {
+  const zone = useZone()
+  const same = samePlatform(drafts, draft.platform)
+  if (same.length < 2) return null
+  return (
+    <div
+      role="group"
+      aria-label={`${LABEL[draft.platform]} drafts in this chat`}
+      className="mb-3 flex flex-wrap items-center gap-2"
+    >
+      {same.map((d) => (
+        <Chip key={d.id} on={d.id === draft.id} onClick={() => onPick(d.id)}>
+          Draft {samePlatform(all, d.platform).indexOf(d) + 1}{' '}
+          <span className="text-xs opacity-80 tabular-nums">
+            · {formatShort(d.created_at, zone)}
+          </span>
+          {d.status !== 'draft' && <span className="text-xs"> · {STATUS_LABEL[d.status]}</span>}
+        </Chip>
+      ))}
+      <span className="sr-only" aria-live="polite">
+        Draft {same.findIndex((d) => d.id === draft.id) + 1} of {same.length} open
+      </span>
     </div>
   )
 }
@@ -779,20 +869,15 @@ function AskPanel({
         {days.map((d) => {
           const label = formatDay(d.day)
           return (
-            <button
-              key={d.day}
-              type="button"
-              className={chip}
-              onClick={() => send({ answer: githubDayText(d, label) })}
-            >
+            <Chip key={d.day} onClick={() => send({ answer: githubDayText(d, label) })}>
               <Icon name="clock" className="size-4" />
               Use GitHub · {label}
-            </button>
+            </Chip>
           )
         })}
-        <button type="button" className={ghost} onClick={() => send({ anyway: true })}>
+        <Button variant="ghost" onClick={() => send({ anyway: true })}>
           Write from my profile anyway
-        </button>
+        </Button>
       </div>
     </section>
   )
@@ -811,17 +896,17 @@ function EmptyPanel({ onWrite }: { onWrite: (p: Platform[]) => void }) {
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <PlatformChips value={platforms} onChange={setPlatforms} />
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={!platforms.length}
           onClick={() => {
             savePlatforms(platforms)
             onWrite(platforms)
           }}
-          className={cn(primary, 'ml-auto')}
+          className="ml-auto"
         >
           Write drafts
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -950,32 +1035,32 @@ function CheckinMessage({
             className="block w-full rounded-panel border border-edge bg-surface px-4 py-3 text-md leading-writing [field-sizing:content]"
           />
           <div className="mt-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setEditing(false)} className={ghost}>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
               Cancel
-            </button>
-            <button type="submit" disabled={patch.isPending || !value.trim()} className={primary}>
+            </Button>
+            <Button variant="primary" type="submit" disabled={patch.isPending || !value.trim()}>
               {rewrites ? 'Save and write new drafts' : 'Save check-in'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <>
-          <p className="rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+          <p className="rounded-bubble bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
             <span className="sr-only">Your check-in: </span>
             {text}
           </p>
           {/* Quiet until hovered or focused, like a chat app's message actions. */}
           <p className="mt-1 flex justify-end gap-1 text-sm transition-opacity duration-(--duration) md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => {
                 setValue(text)
                 setEditing(true)
               }}
-              className={cn(ghost, 'min-h-8')}
+              className="min-h-8"
             >
               Edit check-in
-            </button>
+            </Button>
             <ConfirmDialog
               trigger="Delete check-in"
               triggerClassName={cn(ghost, 'min-h-8 hover:text-danger')}
@@ -995,15 +1080,27 @@ function CheckinMessage({
 }
 
 /** On wide screens the newest version is in the panel; the chat keeps one line for it. */
-function VersionNote({ message, draft }: { message: ThreadMessage; draft: DraftRow }) {
+function VersionNote({
+  message,
+  draft,
+  from = '',
+}: {
+  message: ThreadMessage
+  draft: DraftRow
+  /** " 2 · Tue 14:05" when the chat has two drafts for this platform. */
+  from?: string
+}) {
   if (!message.card) return null
+  const firstLine = message.card.text.split('\n').find((l) => l.trim()) ?? ''
   return (
-    <p className="flex items-center gap-2 text-sm text-muted">
+    <p className="flex min-w-0 items-center gap-2 text-sm text-muted">
       <PlatformMark platform={draft.platform} />
-      <span>
-        {LABEL[draft.platform]} draft · v{message.card.number}
+      <span className="flex-none">
+        {LABEL[draft.platform]} draft{from} · v{message.card.number}
         {message.role === 'user' && ` · ${noteText(message.text)}`}
       </span>
+      {/* Two drafts for one platform: their first words tell them apart. */}
+      {from && <span className="min-w-0 truncate">{firstLine}</span>}
     </p>
   )
 }
@@ -1011,7 +1108,7 @@ function VersionNote({ message, draft }: { message: ThreadMessage; draft: DraftR
 function Plain({ message }: { message: ThreadMessage }) {
   if (!message.text) return null
   return message.role === 'user' ? (
-    <p className="ml-auto max-w-[85%] rounded-3xl bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
+    <p className="ml-auto max-w-[85%] rounded-bubble bg-bubble px-5 py-2.5 text-md leading-writing whitespace-pre-wrap">
       <span className="sr-only">You: </span>
       {noteText(message.text)}
     </p>
@@ -1027,6 +1124,7 @@ function Plain({ message }: { message: ThreadMessage }) {
 function ReplyBox({
   draft,
   drafts,
+  all,
   selection,
   revise,
   picker = false,
@@ -1035,6 +1133,8 @@ function ReplyBox({
 }: {
   draft: DraftRow
   drafts: DraftRow[]
+  /** Every draft of the chat, so two X drafts are named as History names them. */
+  all: DraftRow[]
   selection: string
   revise: Reviser
   /** Phones: say which draft the box changes, and switch it, above the box. */
@@ -1104,13 +1204,17 @@ function ReplyBox({
       run: () => send(q),
     })),
     { name: 'again', hint: 'Another version', run: () => send(AGAIN) },
-    ...drafts
-      .filter((d) => d.id !== draft.id)
-      .map((d) => ({
-        name: d.platform,
-        hint: `Change the ${LABEL[d.platform]} draft instead`,
-        run: () => onTarget(d.id),
-      })),
+    // One command per other platform, to its newest draft (two X drafts aren't two "/x").
+    ...PLATFORMS.filter((p) => p !== draft.platform && drafts.some((d) => d.platform === p)).map(
+      (p) => ({
+        name: p,
+        hint: `Change the ${LABEL[p]} draft instead`,
+        run: () => {
+          const newest = samePlatform(drafts, p).pop()
+          if (newest) onTarget(newest.id)
+        },
+      }),
+    ),
   ]
 
   const others = drafts.length > 1
@@ -1124,17 +1228,16 @@ function ReplyBox({
             it moves it back to drafts, so you’ll approve it again.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              type="button"
+            <Button
+              variant="primary"
               disabled={patch.isPending}
               onClick={() => void unapproveAndSend(held)}
-              className={primary}
             >
               Move to drafts and change it
-            </button>
-            <button type="button" onClick={() => setHeld(null)} className={ghost}>
+            </Button>
+            <Button variant="ghost" onClick={() => setHeld(null)}>
               Keep it approved
-            </button>
+            </Button>
           </div>
           {patch.error && <ErrorNote className="mt-1">{patch.error.message}</ErrorNote>}
         </div>
@@ -1144,7 +1247,7 @@ function ReplyBox({
           Replying to
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`Replying to the ${name} draft. Change`}
+              aria-label={`Replying to the ${name} draft${draftTag(draft, all, zone)}. Change`}
               className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 hover:bg-sunken"
             >
               <PlatformMark platform={draft.platform} />
@@ -1154,7 +1257,7 @@ function ReplyBox({
               {drafts.map((d) => (
                 <DropdownMenuItem key={d.id} onSelect={() => onTarget(d.id)}>
                   <PlatformMark platform={d.platform} />
-                  The {LABEL[d.platform]} draft
+                  The {LABEL[d.platform]} draft{draftTag(d, all, zone)}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>

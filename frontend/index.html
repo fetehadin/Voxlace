@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#191817" media="(prefers-color-scheme: dark)" />
     <!-- Search (owner, 11 Dec 2026): the site's name is Voxlace, not the parent domain. Google
          takes the site name from the WebSite data below and og:site_name. -->
     <meta
@@ -73,6 +73,10 @@
           robots.name = 'robots'
           robots.content = 'noindex'
           head.appendChild(robots)
+          // Not indexed, so it names no canonical address either: the home page's one would
+          // tell search engines this page is the home page (audit P3-7).
+          var homeCanonical = head.querySelector('link[rel="canonical"]')
+          if (homeCanonical) homeCanonical.remove()
         } else {
           var canonical = head.querySelector('link[rel="canonical"]')
           if (canonical) canonical.href = 'https://voxlace.com' + (path === '/' ? '/' : path)

@@ -1,7 +1,7 @@
 import type { HandOff } from '../lib/useHandOff'
 import { ErrorNote } from './ErrorNote'
 import { Confirmed } from './StatusPill'
-import { secondary, send } from '../lib/ui'
+import { Button } from './ui/button'
 import { cn } from '../lib/utils'
 
 /**
@@ -19,12 +19,10 @@ export function HandOffPrompt({ hand, className }: { hand: HandOff; className?: 
       {hand.failed && <ErrorNote>{hand.failed}</ErrorNote>}
       <p className="font-semibold">Did you post it?</p>
       <div className="flex gap-2">
-        <button type="button" disabled={hand.marking} onClick={hand.markPosted} className={send}>
+        <Button variant="success" disabled={hand.marking} onClick={hand.markPosted}>
           Yes, mark as posted
-        </button>
-        <button type="button" onClick={hand.notYet} className={secondary}>
-          Not yet
-        </button>
+        </Button>
+        <Button onClick={hand.notYet}>Not yet</Button>
       </div>
       {hand.error && <ErrorNote>{hand.error.message}</ErrorNote>}
     </div>

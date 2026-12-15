@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { BuiltBy } from '../../components/BuiltBy'
 import { ErrorNote } from '../../components/ErrorNote'
-import { cn } from '../../lib/utils'
-import { secondary } from '../../lib/ui'
 import { Link } from 'react-router'
 import { downloadExport, useDeleteAccount, useUsage } from '../../api/account'
 import { supabase } from '../../lib/auth'
+import { Button } from '../../components/ui/button'
 
 const time = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 
@@ -42,25 +41,16 @@ export function AccountSettings() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => void exportNow()}
-          disabled={exporting}
-          className={secondary}
-        >
+        <Button onClick={() => void exportNow()} disabled={exporting}>
           {exporting ? 'Preparing…' : 'Export my data'}
-        </button>
-        <Link to="/welcome" className={secondary}>
-          How Voxlace works
-        </Link>
-        <Link to="/status" className={secondary}>
-          System status
-        </Link>
-        {supabase && (
-          <button type="button" onClick={() => supabase?.auth.signOut()} className={secondary}>
-            Log out
-          </button>
-        )}
+        </Button>
+        <Button asChild>
+          <Link to="/welcome">How Voxlace works</Link>
+        </Button>
+        <Button asChild>
+          <Link to="/status">System status</Link>
+        </Button>
+        {supabase && <Button onClick={() => supabase?.auth.signOut()}>Log out</Button>}
       </div>
       {exportError && <ErrorNote>{exportError}</ErrorNote>}
 
@@ -111,25 +101,21 @@ function DeleteAccount() {
               className="mt-1 block min-h-10 rounded-control border border-edge bg-surface px-3"
             />
           </label>
-          <button
+          <Button
             type="submit"
+            variant="danger"
             disabled={typed.trim().toLowerCase() !== 'delete' || remove.isPending}
-            className="inline-flex min-h-10 items-center rounded-control bg-danger px-4 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted"
           >
             {remove.isPending ? 'Deleting…' : 'Delete everything'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="min-h-10 px-3 text-sm text-muted"
-          >
+          </Button>
+          <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancel
-          </button>
+          </Button>
         </form>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className={cn(secondary, 'mt-3')}>
+        <Button onClick={() => setOpen(true)} className="mt-3">
           Delete all my data…
-        </button>
+        </Button>
       )}
       {remove.isError && <ErrorNote className="mt-2">{remove.error.message}</ErrorNote>}
     </section>

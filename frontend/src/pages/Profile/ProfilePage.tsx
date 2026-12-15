@@ -21,6 +21,7 @@ import { Uploads } from './Uploads'
 import { YourPosts } from './YourPosts'
 import { ZoneList } from './ZoneList'
 import { useScrollFade } from '../../lib/useScrollFade'
+import { Button } from '../../components/ui/button'
 
 const TABS = [
   { id: 'about', label: 'About you', icon: 'user' },
@@ -187,14 +188,11 @@ export function ProfilePage() {
             <TabsContent value="voice">
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <Intro>Your voice per platform, and the posts it's learned from.</Intro>
-                <Link
-                  id="import-posts"
-                  to="/import"
-                  className="inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm"
-                  data-button
-                >
-                  Import posts
-                </Link>
+                <Button asChild>
+                  <Link id="import-posts" to="/import">
+                    Import posts
+                  </Link>
+                </Button>
               </div>
               <div className="mt-4">
                 <YourPosts />

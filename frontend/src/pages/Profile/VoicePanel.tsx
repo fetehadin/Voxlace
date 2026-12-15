@@ -12,6 +12,7 @@ import {
 import type { Platform } from '../../api/types'
 import { PanelSkeleton } from '../../components/Skeleton'
 import { input, primaryButton } from './fields'
+import { Button } from '../../components/ui/button'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const LIMIT = new Intl.NumberFormat()
@@ -74,26 +75,23 @@ function VoiceBody({ info, label }: { info: PlatformInfo; label: string }) {
         className="mt-2 block min-h-28 w-full resize-y rounded-control border border-edge bg-surface p-3 text-sm leading-relaxed [field-sizing:content]"
       />
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="primary"
           onClick={() => save.mutate(card)}
           disabled={busy || card === info.voice_card}
-          className="inline-flex min-h-10 items-center rounded-full bg-primary px-4 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-sunken disabled:text-muted"
         >
           {save.isPending ? 'Saving…' : 'Save voice card'}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={() => write.mutate()}
           disabled={busy || s.post_count === 0 || card !== info.voice_card}
-          className="inline-flex min-h-10 items-center rounded-full border border-edge px-4 text-sm disabled:text-muted"
         >
           {write.isPending
             ? 'Writing…'
             : info.voice_card
               ? 'Rewrite from my posts'
               : 'Write from my posts'}
-        </button>
+        </Button>
         {/* Said in words, not a hover hint: why the button is off. */}
         {card !== info.voice_card && (
           <span className="text-sm text-muted">Save your edits first to rewrite it.</span>

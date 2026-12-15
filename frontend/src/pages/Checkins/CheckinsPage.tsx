@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
-import { PageBar } from '../../components/TopBar'
+import { PageHeader } from '../../components/PageHeader'
 import { useCheckins, useDeleteCheckin, usePatchCheckin } from '../../api/checkins'
 import type { Checkin } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Button } from '../../components/ui/button'
 
 const dayFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
@@ -20,12 +21,10 @@ export function CheckinsPage() {
   const checkins = useCheckins()
   return (
     <div className="mx-auto max-w-column px-4 pt-2 pb-12 md:px-6 md:pb-16">
-      <PageBar className="max-w-column px-0 md:px-6">
-        <h1 className="text-xl font-semibold tracking-tight">Past check-ins</h1>
-      </PageBar>
-      <p className="mt-2 text-sm text-muted">
-        What you told Voxlace each day. Drafts made from a check-in stay if you change or delete it.
-      </p>
+      <PageHeader
+        title="Past check-ins"
+        subtitle="What you told Voxlace each day. Drafts made from a check-in stay if you change or delete it."
+      />
       {checkins.isError && <ErrorNote className="mt-6">{checkins.error.message}</ErrorNote>}
       {checkins.data &&
         (checkins.data.items.length ? (
@@ -70,32 +69,25 @@ function CheckinRow({ checkin }: { checkin: Checkin }) {
             className="mt-1 block min-h-20 w-full rounded-control border border-edge bg-surface p-2 [field-sizing:content]"
           />
           <div className="mt-2 flex gap-2">
-            <button
+            <Button
               type="submit"
+              variant="primary"
+              size="sm"
               disabled={patch.isPending || !text.trim()}
-              className="min-h-9 rounded-full bg-primary px-3 text-sm font-semibold text-on-primary"
             >
               Save
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="min-h-9 rounded-full border border-edge px-3 text-sm hover:bg-sunken"
-            >
+            </Button>
+            <Button size="sm" onClick={() => setEditing(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <div className="flex items-start gap-2">
           <p className="flex-1 whitespace-pre-wrap">{checkin.text}</p>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="min-h-9 rounded-control px-2 text-sm text-muted hover:bg-sunken hover:text-ink"
-          >
+          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
             Edit
-          </button>
+          </Button>
           <ConfirmDialog
             trigger="Delete"
             triggerClassName="min-h-9 rounded-control px-2 text-sm text-muted hover:bg-sunken hover:text-danger"

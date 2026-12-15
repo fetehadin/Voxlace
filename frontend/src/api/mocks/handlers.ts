@@ -142,7 +142,11 @@ function newThread(text: string, day?: string): MockThread {
 
 const threadOut = (t: MockThread) => ({
   ...t,
-  drafts: drafts.filter((d) => d.thread_id === t.id).map(row),
+  // Oldest first, like threads.py (`drafts` itself is newest first).
+  drafts: drafts
+    .filter((d) => d.thread_id === t.id)
+    .reverse()
+    .map(row),
 })
 
 /** The user's date of a UTC time, in the mock user's zone. */
