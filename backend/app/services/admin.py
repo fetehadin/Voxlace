@@ -147,6 +147,9 @@ def system_checks(user_id: uuid.UUID) -> list[tuple[str, list[dict[str, Any]]]]:
                 secret("Gemini key", cfg.gemini_api_key, "GEMINI_API_KEY"),
                 secret("Groq key (backup)", cfg.groq_api_key, "GROQ_API_KEY", False),
                 secret(
+                    "OpenRouter key (backup)", cfg.openrouter_api_key, "OPENROUTER_API_KEY", False
+                ),
+                secret(
                     "Users' own keys can be saved",
                     cfg.ai_key_encryption_keys,
                     "AI_KEY_ENCRYPTION_KEYS",
