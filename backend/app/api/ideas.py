@@ -8,6 +8,7 @@ from app.ai.client import AIClient
 from app.api.deps import get_ai
 from app.api.shapes import thread_out
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.errors import AppError
 from app.schemas import IdeaIn, StarterOut, StartersOut, ThreadOut
 from app.services import ideas, threads
@@ -27,6 +28,7 @@ def starters(user_id: uuid.UUID = Depends(current_user)) -> StartersOut:
 
 
 @router.post("", response_model=ThreadOut, status_code=201)
+@ai_route()
 def write(
     body: IdeaIn, user_id: uuid.UUID = Depends(current_user), ai: AIClient = Depends(get_ai)
 ) -> ThreadOut:
