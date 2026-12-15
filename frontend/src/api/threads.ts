@@ -80,7 +80,9 @@ export const useCreateThread = () =>
 
 /**
  * POST /threads/{id}/generate: one card per platform; failures come back per platform.
- * `signal` stops waiting (Stop); the server may still finish, and the cards then appear.
+ * Asked as a stream, each card arrives as soon as it's written (`onCard`), not when the last
+ * one is done. `signal` stops waiting (Stop); the server still finishes, and the cards then
+ * appear.
  */
 export const useGenerateInThread = () =>
   useThreadMutation(
@@ -90,6 +92,7 @@ export const useGenerateInThread = () =>
       answer,
       anyway,
       signal,
+      onCard,
     }: {
       threadId: string
       platforms: Platform[]
@@ -98,11 +101,24 @@ export const useGenerateInThread = () =>
       /** FR-59: "Write from my profile anyway": no question. */
       anyway?: boolean
       signal?: AbortSignal
+      /** A platform's card is ready (or failed): the whole thread as it now stands. */
+      onCard?: (platform: Platform, thread: Thread) => void
     }) =>
-      api<Thread>(`/threads/${threadId}/generate`, {
-        ...json('POST', { platforms, answer, anyway }),
-        signal,
-      }).then((thread) => {
+      api<Thread | { done: true; thread: Thread }>(
+        `/threads/${threadId}/generate`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify({ platforms, answer, anyway }),
+          signal,
+        },
+        (e) => {
+          const event = e as { platform?: Platform; thread?: Thread }
+          if (event.platform && event.thread) onCard?.(event.platform, event.thread)
+        },
+      ).then((out) => {
+        // A stream ends with {done, thread}; a question (or the mocks) is the thread itself.
+        const thread = 'done' in out ? out.thread : out
         // Here, not in the page: the request outlives the chat page if you move on. A
         // question wrote nothing, so there's nothing to announce.
         if (!thread.question)

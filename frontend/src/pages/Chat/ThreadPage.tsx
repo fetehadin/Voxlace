@@ -143,7 +143,17 @@ function useWriter(thread: Thread) {
     setPending(platforms)
     abort.current = new AbortController()
     generate.mutate(
-      { threadId: thread.id, platforms, ...reply, signal: abort.current.signal },
+      {
+        threadId: thread.id,
+        platforms,
+        ...reply,
+        signal: abort.current.signal,
+        // Each card replaces its "Writing…" as soon as it's ready, not when all are done.
+        onCard: (platform, t) => {
+          client.setQueryData(['threads', 'one', t.id], t)
+          setPending((still) => still.filter((p) => p !== platform))
+        },
+      },
       {
         onSuccess: (t) => {
           // FR-59: too thin to write from, so one question came back instead of drafts.

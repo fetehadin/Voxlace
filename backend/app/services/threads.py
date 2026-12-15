@@ -7,7 +7,8 @@ ordered list of messages; a message that points at a draft version is a card.
 """
 
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
@@ -191,9 +192,30 @@ def generate(
 ) -> tuple[ThreadDetail, list[Failure]]:
     """One card per platform, from the thread's check-in. A platform that fails (no posts
     yet, the daily limit) doesn't stop the others; it comes back as a failure to show."""
+    failures = [
+        f
+        for _, f in generate_each(
+            user_id, thread_id, platforms, ai=ai, hook_type=hook_type, notices=notices
+        )
+        if f is not None
+    ]
+    return detail(user_id, thread_id), failures
+
+
+def generate_each(
+    user_id: uuid.UUID,
+    thread_id: uuid.UUID,
+    platforms: list[str],
+    ai: AIClient | None = None,
+    hook_type: str | None = None,
+    notices: list[Failure] | None = None,
+    in_order: bool = True,
+) -> Iterator[tuple[str, Failure | None]]:
+    """Write the cards, yielding (platform, failure or None) as each one is saved. With
+    `in_order` they're saved in the order asked; without it, each as soon as it's ready, so
+    a live view (POST …/generate as a stream) can show the first card while others write."""
     current = detail(user_id, thread_id)
     topic = current.checkin_text
-    failures: list[Failure] = []
     wanted = list(dict.fromkeys(platforms))  # each platform once, in the order asked
 
     def write(platform: str, own_only: bool | None):
@@ -208,24 +230,29 @@ def generate(
             own_only=own_only,
         )
 
-    # Speed: the platforms are written at the same time (each is mostly waiting on the AI),
-    # then saved one by one in the order asked, so the cards keep their order. Only when the
-    # whole batch fits in today's limit: near the limit, one at a time, exactly as before.
-    batch = len(wanted) > 1 and _fits_today(user_id, len(wanted))
-    if batch:
-        with ThreadPoolExecutor(max_workers=len(wanted)) as pool:
-            jobs = {p: pool.submit(write, p, False) for p in wanted}
-    for platform in wanted:
+    def save(platform: str, compose) -> Failure | None:
         try:
-            composed = jobs[platform].result() if batch else write(platform, None)
-            result = finish_draft(composed)
+            result = finish_draft(compose())
             if notices is not None:  # e.g. "close to an example" (FR-49), shown with the card
-                notices += [Failure(platform, "notice", n) for n in result.notices]
+                notices.extend(Failure(platform, "notice", n) for n in result.notices)
         except DraftError as e:
-            failures.append(Failure(platform, e.code, e.message))
+            return Failure(platform, e.code, e.message)
         except (AIUnavailable, EmbeddingUnavailable):
-            failures.append(Failure(platform, "ai_unavailable", AI_BUSY))
-    return detail(user_id, thread_id), failures
+            return Failure(platform, "ai_unavailable", AI_BUSY)
+        return None
+
+    # Speed: the platforms are written at the same time (each is mostly waiting on the AI).
+    # Only when the whole batch fits in today's limit: near the limit, one at a time.
+    if not (len(wanted) > 1 and _fits_today(user_id, len(wanted))):
+        for platform in wanted:
+            yield platform, save(platform, lambda p=platform: write(p, None))
+        return
+    with ThreadPoolExecutor(max_workers=len(wanted)) as pool:
+        jobs = {pool.submit(write, p, False): p for p in wanted}
+        done = list(jobs) if in_order else as_completed(jobs)
+        for job in done:
+            platform = jobs[job]
+            yield platform, save(platform, job.result)
 
 
 def _fits_today(user_id: uuid.UUID, n: int) -> bool:
