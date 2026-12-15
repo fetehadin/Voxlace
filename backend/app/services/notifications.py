@@ -21,6 +21,9 @@ from app.services.clock import local_now
 
 DUE_EARLY = timedelta(minutes=10)  # shown as due a little before its time
 MISSED_AFTER = timedelta(minutes=30)  # after that, it's missed: post now or reschedule
+# The bell asks about a missed post for two weeks. Older ones stay in Drafts (Approved) and
+# on the calendar; the bell doesn't fill up with months-old posts nobody will send now.
+MISSED_FOR = timedelta(days=14)
 
 
 @dataclass(frozen=True)
@@ -53,7 +56,9 @@ def notifications(user_id: uuid.UUID, now: datetime | None = None) -> Notificati
         if not (bot and r.draft.platform == "telegram" and not r.draft.attachments)
         and r.draft.bot_failed_at is None
     ]
-    missed = library.list_drafts(user_id, "approved", scheduled_to=now - MISSED_AFTER)
+    missed = library.list_drafts(
+        user_id, "approved", scheduled_from=now - MISSED_FOR, scheduled_to=now - MISSED_AFTER
+    )
     # A post the bot couldn't send is missed at once, with its reason (bot_error).
     failed = [
         r
