@@ -36,6 +36,7 @@ from app.api import (
 )
 from app.core import errors
 from app.core.config import get_settings
+from app.core.request_id import RequestIdFilter, RequestIdMiddleware
 from app.services.background import start_github_loop, start_retry_loop, start_telegram_loop
 
 logger = logging.getLogger(__name__)
@@ -76,7 +77,12 @@ def _warm_local_model() -> None:
 
 
 def create_app() -> FastAPI:
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(levelname)s [%(request_id)s] %(name)s: %(message)s"
+    )
+    for handler in logging.getLogger().handlers:  # every line carries its request's id
+        if not any(isinstance(f, RequestIdFilter) for f in handler.filters):
+            handler.addFilter(RequestIdFilter())
     app = FastAPI(
         title="Voxlace API",
         version="0.1.0",
@@ -89,6 +95,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(RequestIdMiddleware)  # added last, so it runs first
     errors.install(app)
     for module in (
         health,
