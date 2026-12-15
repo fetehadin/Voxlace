@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { DraftFiles } from '../../components/DraftFiles'
+import { retryIf } from '../../api/client'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed, StatusPill } from '../../components/StatusPill'
 import { usePatchAnyDraft, useRestoreVersion, useUndoFixes } from '../../api/drafts'
@@ -419,7 +420,18 @@ export function DraftCard({
         onPick={approveOn}
         onCancel={() => setMode('read')}
       />
-      {error && <ErrorNote className="mt-2">{error.message}</ErrorNote>}
+      {error && (
+        <ErrorNote
+          className="mt-2"
+          onRetry={
+            error === convert.error && convert.variables
+              ? retryIf(error, () => convert.mutate(convert.variables!))
+              : undefined
+          }
+        >
+          {error.message}
+        </ErrorNote>
+      )}
     </article>
   )
 }

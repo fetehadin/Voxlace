@@ -8,6 +8,18 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
+		# What the browser may load (Content-Security-Policy). If an injected script ever got
+		# into a page, it couldn't run or send the login token anywhere: scripts only from this
+		# site, network calls only to this site and Supabase (login). The one outside script is
+		# Google's sign-in button (frontend/src/lib/google.ts): only the paths Google documents
+		# for it, accounts.google.com/gsi/... (script, button frame, styles). Inline scripts are not
+		# allowed, which is why index.html loads public/boot.js. Inline styles are (the
+		# prerendered homepage and some UI libraries set style attributes). blob:/data: are for
+		# attached pictures and video previews, which stay in the browser (ADR 0003).
+		# Adding a new outside service (analytics, a font host, an embed)? Add its host here.
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src https://accounts.google.com/gsi/; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+		# Browser features: the microphone for voice notes on this site only; nothing else.
+		Permissions-Policy "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)"
 		-Server
 	}
 

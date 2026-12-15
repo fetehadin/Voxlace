@@ -243,15 +243,36 @@ def test_a_key_for_another_provider_is_refused_before_asking_anyone(api):
     r = api.put("/api/v1/me/ai-keys/google", json={"key": "gsk_" + "x" * 40})
     assert r.status_code == 400 and r.json()["error"]["code"] == "invalid_key"
     assert "Groq key" in r.json()["error"]["message"]
-    r = api.put("/api/v1/me/ai-keys/google", json={"key": "x" * 39})
-    assert "starts with AIza" in r.json()["error"]["message"]
     assert api.state["ai"].checked == []
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "AQ.Ab8RN6I" + "k" * 40,  # Google's newer key format
+        "x" * 39,  # a shape we don't know yet: the provider decides, not us
+    ],
+)
+def test_a_key_in_an_unfamiliar_shape_goes_to_the_providers_check(api, key):
+    r = api.put("/api/v1/me/ai-keys/google", json={"key": key})
+    assert r.status_code == 200, r.text
+    assert api.state["ai"].checked == [("google", key)]
+
+
+@pytest.mark.parametrize(
+    "pasted",
+    [f'"{KEY}"', f"Bearer {KEY}", f"GEMINI_API_KEY={KEY}", f"\u200b{KEY}\n"],
+)
+def test_a_key_pasted_with_quotes_a_header_or_invisible_characters_is_cleaned(api, pasted):
+    r = api.put("/api/v1/me/ai-keys/google", json={"key": pasted})
+    assert r.status_code == 200, r.text
+    assert api.state["ai"].checked == [("google", KEY)]
 
 
 @pytest.mark.parametrize(
     ("reason", "says"),
     [
-        ("invalid_key", "copied the whole key (it starts with AIza)"),
+        ("invalid_key", "copied the whole key (it usually starts with AIza or AQ.)"),
         ("quota_exceeded", "out of free quota"),
         ("region_or_age_blocked", "Try Groq instead"),
     ],
@@ -271,5 +292,5 @@ def test_the_providers_list_says_which_are_free_and_how_to_get_a_key(api):
     providers = {p["id"]: p for p in api.get("/api/v1/me/ai-keys").json()["providers"]}
     assert providers["google"]["free"] and providers["groq"]["free"]
     assert not providers["anthropic"]["free"]
-    assert providers["google"]["hint"] == "AIza" and len(providers["groq"]["steps"]) == 3
+    assert providers["google"]["hint"] == "AIza or AQ." and len(providers["groq"]["steps"]) == 3
     assert "18" in providers["google"]["note"]

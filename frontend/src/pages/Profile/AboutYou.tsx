@@ -1,5 +1,6 @@
 import { AudienceChips } from './AudienceChips'
 import { useState } from 'react'
+import { retryIf } from '../../api/client'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
 import { input } from './fields'
@@ -434,7 +435,13 @@ function AboutForm({
             ''
           )}
         </span>
-        {error && <ErrorNote>{error.message}</ErrorNote>}
+        {error && (
+          <ErrorNote
+            onRetry={error === summary.error ? retryIf(error, () => summary.mutate()) : undefined}
+          >
+            {error.message}
+          </ErrorNote>
+        )}
       </div>
     </form>
   )

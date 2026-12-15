@@ -12,6 +12,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.request_id import new_id
+from app.services import app_errors
+
 logger = logging.getLogger(__name__)
 
 
@@ -48,9 +51,19 @@ def install(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    def _unexpected(_: Request, exc: Exception) -> JSONResponse:
-        logger.exception("unhandled error")
+    def _unexpected(request: Request, exc: Exception) -> JSONResponse:
+        # This handler runs outside the other middleware, so the request id comes from the
+        # request itself, and the response carries its header here.
+        rid = getattr(request.state, "request_id", None) or new_id()
+        logger.error("unhandled error [%s]", rid, exc_info=exc)
+        route = getattr(request.scope.get("route"), "path", None) or request.url.path
+        app_errors.record(rid, request.method, route, 500, exc)
         return JSONResponse(
-            error_body("internal_error", "Something went wrong on our side. Try again."),
+            error_body(
+                "internal_error",
+                f"Something went wrong on our side. Try again. (Reference: {rid})",
+                request_id=rid,
+            ),
             status_code=500,
+            headers={"X-Request-ID": rid},
         )

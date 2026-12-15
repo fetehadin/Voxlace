@@ -155,6 +155,7 @@ test('the guest daily limit is a quiet note with sign-up, not an error', async (
   await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
   expect(await screen.findByText(/Come back tomorrow/)).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull() // it would only fail
   expect(screen.getByRole('link', { name: 'create a free account' })).toHaveAttribute(
     'href',
     '/login',
@@ -180,4 +181,41 @@ test('text deleted after writing stays deleted after a refresh (beta feedback)',
   expect(screen.getByLabelText('What did you do today?')).toHaveValue('')
   // The drafts are still there.
   expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
+})
+
+test('Try again writes only the platform that failed and keeps the draft already there', async () => {
+  renderGuest()
+  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
+  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
+  await screen.findByRole('article', { name: 'X draft' })
+  routeApi({
+    'POST /guest/drafts': (body) => {
+      calls.push({ path: 'drafts', body })
+      return { drafts: [draft('linkedin', 'Fixed sign-up for everyone.', 'r-l')], failures: [] }
+    },
+  })
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('article', { name: 'LinkedIn draft' })).toBeInTheDocument()
+  expect(screen.getByRole('article', { name: 'X draft' })).toBeInTheDocument()
+  expect(calls[1].body).toEqual({ topic: 'Fixed sign-up', platforms: ['linkedin'] })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('when the AI is busy for every platform, Try again sends the same request', async () => {
+  let busy = true
+  routeApi({
+    'POST /guest/drafts': (body) => {
+      calls.push({ path: 'drafts', body })
+      if (busy) throw new ApiError(503, 'ai_unavailable', 'The AI is busy right now.')
+      return { drafts: [draft('x', 'Shipped the fix.', 'r-x')], failures: [] }
+    },
+  })
+  renderGuest()
+  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
+  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now.')
+  busy = false
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
+  expect(calls[1].body).toEqual(calls[0].body)
 })

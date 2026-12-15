@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, vi } from 'vitest'
 import { ApiError } from '../../api/client'
-import type { DraftRow, Thread } from '../../api/types'
+import type { DraftRow, Platform, Thread } from '../../api/types'
 import { detail, row } from '../../test/drafts'
 import { calls, routeApi, sent, type Handler } from '../../test/fakeApi'
 import { dateIn } from '../../lib/time'
@@ -277,6 +277,72 @@ test('arriving from the new-chat box writes straight away and reports a platform
     expect(sent('POST /threads/t1/generate')).toEqual([{ platforms: ['x', 'linkedin'] }]),
   )
   expect(await screen.findByRole('alert')).toHaveTextContent('LinkedIn: The AI is busy right now.')
+})
+
+test('a version for another platform that hit a busy AI can be tried again', async () => {
+  let busy = true
+  routeApi({
+    ...base(),
+    'POST /drafts/:id/convert': () => {
+      if (busy) throw new ApiError(503, 'ai_unavailable', 'The AI is busy right now.')
+      return thread
+    },
+  })
+  renderThread()
+  await userEvent.click(await screen.findByRole('button', { name: /^More for the/ }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Make a LinkedIn version' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now.')
+  busy = false
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await vi.waitFor(() =>
+    expect(sent('POST /drafts/d1/convert')).toEqual([
+      { platform: 'linkedin' },
+      { platform: 'linkedin' },
+    ]),
+  )
+  await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+})
+
+test('each draft shows as soon as it is written, while the others are still writing', async () => {
+  thread = makeThread([])
+  /** The thread with these drafts written, each with its first card. */
+  const withDrafts = (...drafts: [string, Platform, string][]): Thread => {
+    const t = makeThread([])
+    return {
+      ...t,
+      drafts: drafts.map(([id, platform, text]) => row({ id, platform, text })),
+      messages: [
+        ...t.messages,
+        ...drafts.map(([id, , text]) => ({
+          id: `m-${id}`,
+          role: 'assistant' as const,
+          text: '',
+          draft_id: id,
+          card: card(1, text),
+          created_at: '',
+        })),
+      ],
+    }
+  }
+  let finish = () => {}
+  routeApi({
+    ...base(),
+    'POST /threads/:id/generate': async (_body, _init, _path, onEvent) => {
+      onEvent?.({ platform: 'linkedin', thread: withDrafts(['d2', 'linkedin', 'Ready first']) })
+      await new Promise<void>((done) => (finish = done))
+      return {
+        done: true,
+        thread: withDrafts(['d2', 'linkedin', 'Ready first'], ['d3', 'x', 'Ready second']),
+      }
+    },
+  })
+  renderThread({ write: ['x', 'linkedin'] })
+  expect(await screen.findByText('Ready first')).toBeInTheDocument()
+  expect(screen.queryByTestId('writing-linkedin')).toBeNull()
+  expect(screen.getByTestId('writing-x')).toBeInTheDocument() // X is still being written
+  act(() => finish())
+  await vi.waitFor(() => expect(screen.queryByTestId('writing-x')).toBeNull())
+  expect(screen.getByText('Ready second')).toBeInTheDocument()
 })
 
 test('a retry after a failure writes only the platform that failed', async () => {

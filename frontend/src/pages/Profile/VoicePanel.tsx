@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { retryIf } from '../../api/client'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
 import {
@@ -96,7 +97,13 @@ function VoiceBody({ info, label }: { info: PlatformInfo; label: string }) {
         {card !== info.voice_card && (
           <span className="text-sm text-muted">Save your edits first to rewrite it.</span>
         )}
-        {error && <ErrorNote>{error.message}</ErrorNote>}
+        {error && (
+          <ErrorNote
+            onRetry={error === write.error ? retryIf(error, () => write.mutate()) : undefined}
+          >
+            {error.message}
+          </ErrorNote>
+        )}
       </div>
 
       {info.platform === 'x' && <PremiumSetting info={info} />}
