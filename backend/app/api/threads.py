@@ -11,6 +11,7 @@ from app.ai.client import AIClient
 from app.api.deps import get_ai
 from app.api.shapes import thread_out
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.errors import AppError
 from app.schemas import (
     ClaimIn,
@@ -83,6 +84,7 @@ def patch_thread(
 
 
 @router.post("/{thread_id}/title", response_model=ThreadRowOut)
+@ai_route()
 def regenerate_title(
     thread_id: uuid.UUID,
     user_id: uuid.UUID = Depends(current_user),
@@ -116,6 +118,7 @@ def read_thread(thread_id: uuid.UUID, user_id: uuid.UUID = Depends(current_user)
 
 
 @router.post("/{thread_id}/generate", response_model=ThreadOut, status_code=201)
+@ai_route()
 def generate(
     thread_id: uuid.UUID,
     body: ThreadGenerateIn,

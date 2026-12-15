@@ -12,6 +12,7 @@ from app.api.deps import get_ai
 from app.api.shapes import row_out, thread_out
 from app.api.telegram import get_telegram, require_enabled
 from app.core.auth import current_user
+from app.core.concurrency import ai_route
 from app.core.errors import AppError
 from app.schemas import (
     ConvertIn,
@@ -82,6 +83,7 @@ def _fail(e: DraftError) -> AppError:
 
 
 @router.post("/generate", response_model=DraftOut, status_code=201)
+@ai_route()
 def generate(
     body: GenerateIn,
     user_id: uuid.UUID = Depends(current_user),
@@ -150,6 +152,7 @@ def read_draft(draft_id: uuid.UUID, user_id: uuid.UUID = Depends(current_user)) 
 
 
 @router.patch("/{draft_id}", response_model=DraftDetailOut)
+@ai_route()
 def edit_draft(
     draft_id: uuid.UUID,
     body: DraftPatchIn,
@@ -178,6 +181,7 @@ def undo_fixes(
 
 
 @router.post("/{draft_id}/revise", response_model=DraftDetailOut)
+@ai_route()
 def revise_draft(
     draft_id: uuid.UUID,
     body: ReviseIn,
@@ -193,6 +197,7 @@ def revise_draft(
 
 
 @router.post("/{draft_id}/convert", response_model=ThreadOut, status_code=201)
+@ai_route()
 def convert_draft(
     draft_id: uuid.UUID,
     body: ConvertIn,
