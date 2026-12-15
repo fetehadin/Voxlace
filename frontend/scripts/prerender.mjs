@@ -2,7 +2,7 @@
 // the app's own scripts, so it still turns into the normal app once JavaScript runs.
 // - privacy, terms → dist/<name>.html (Caddy: try_files {path}.html)
 // - home → dist/index.html itself (Caddy serves it for / and as every other route's fallback;
-//   the inline script in index.html empties it there and for logged-in visitors)
+//   public/boot.js empties it there and for logged-in visitors)
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
