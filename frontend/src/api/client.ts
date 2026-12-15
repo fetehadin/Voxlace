@@ -54,6 +54,26 @@ export async function api<T>(
   return body as T
 }
 
+/** Retrying can't help: a limit for today, a feature that's off, or something in the request. */
+const FINAL = new Set(['daily_limit', 'guest_limit', 'guest_off', 'contact_unavailable'])
+
+/**
+ * Worth trying again as it is: the AI was busy (`ai_unavailable`, `busy_already`), the
+ * connection dropped, or the server failed. Not a limit, and not a problem with what was sent.
+ */
+export function canRetry(error: unknown): boolean {
+  if (!(error instanceof ApiError) || FINAL.has(error.code)) return false
+  return (
+    error.status === 0 ||
+    error.status >= 500 ||
+    error.code === 'ai_unavailable' ||
+    error.code === 'busy_already'
+  )
+}
+
+/** `run` when `error` is worth retrying, else nothing: for ErrorNote's `onRetry`. */
+export const retryIf = (error: unknown, run: () => void) => (canRetry(error) ? run : undefined)
+
 type StreamEvent = { done?: boolean; error?: { code?: string; message?: string } }
 
 /** Server-sent events (`data: {json}` blocks): hand each to `onEvent`, return the last. */

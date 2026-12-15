@@ -279,6 +279,30 @@ test('arriving from the new-chat box writes straight away and reports a platform
   expect(await screen.findByRole('alert')).toHaveTextContent('LinkedIn: The AI is busy right now.')
 })
 
+test('a version for another platform that hit a busy AI can be tried again', async () => {
+  let busy = true
+  routeApi({
+    ...base(),
+    'POST /drafts/:id/convert': () => {
+      if (busy) throw new ApiError(503, 'ai_unavailable', 'The AI is busy right now.')
+      return thread
+    },
+  })
+  renderThread()
+  await userEvent.click(await screen.findByRole('button', { name: /^More for the/ }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Make a LinkedIn version' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now.')
+  busy = false
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await vi.waitFor(() =>
+    expect(sent('POST /drafts/d1/convert')).toEqual([
+      { platform: 'linkedin' },
+      { platform: 'linkedin' },
+    ]),
+  )
+  await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+})
+
 test('each draft shows as soon as it is written, while the others are still writing', async () => {
   thread = makeThread([])
   /** The thread with these drafts written, each with its first card. */

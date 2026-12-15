@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { retryIf } from '../../api/client'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useLocation, useNavigate } from 'react-router'
 import { githubDayText, useGitHubRecent } from '../../api/github'
@@ -225,7 +226,13 @@ export function NewChatPage() {
           Writing your post…
         </p>
       )}
-      {idea.error && <ErrorNote>{idea.error.message}</ErrorNote>}
+      {idea.error && (
+        <ErrorNote
+          onRetry={retryIf(idea.error, () => idea.variables && writeIdea(idea.variables.starter))}
+        >
+          {idea.error.message}
+        </ErrorNote>
+      )}
     </>
   )
 

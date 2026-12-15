@@ -123,6 +123,32 @@ test('a quick change revises into a new version, shown in the chat', async () =>
   expect(sent('POST /drafts/d1/revise')).toEqual([{ instruction: 'Shorter' }])
 })
 
+test('when the AI is busy, Try again sends the same change', async () => {
+  const { ApiError } = await import('../../api/client')
+  let busy = true
+  routeApi({
+    'GET /me': () => ({ email: 'fete@example.com' }),
+    'GET /drafts/:id': () => draft,
+    'GET /drafts': () => ({ items: [] }),
+    'POST /drafts/:id/revise': () => {
+      if (busy) throw new ApiError(503, 'ai_unavailable', 'The AI is busy right now.')
+      const v = version('Shipped. Short.', 'Shorter')
+      return (draft = { ...draft, text: v.text, versions: [...draft.versions, v] })
+    },
+  })
+  renderEditor()
+  await userEvent.click(await screen.findByRole('button', { name: 'Shorter' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now.')
+  busy = false
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await vi.waitFor(async () => expect(await textBox()).toHaveValue('Shipped. Short.'))
+  expect(sent('POST /drafts/d1/revise')).toEqual([
+    { instruction: 'Shorter' },
+    { instruction: 'Shorter' },
+  ])
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 test('a selected part scopes the change', async () => {
   renderEditor()
   const box = (await textBox()) as HTMLTextAreaElement
