@@ -116,7 +116,8 @@ def build_prompt(
         # No posts of their own: there is no voice to match, so don't ask the model to.
         prompt = NO_VOICE.sub(
             f"They have no {PLATFORM_NAMES[profile.platform]} posts yet, so there is no voice "
-            "to match: write plainly and naturally, in the language of the topic.",
+            "to match: write plainly and naturally, in the language of the topic. Don't add a "
+            "signature, @handle, channel name or sign-off: you don't know theirs.",
             prompt,
             count=1,
         )
@@ -486,7 +487,33 @@ def _check_limit(user_id: uuid.UUID) -> bool:
         raise DraftError("daily_limit", e.message, 429) from e
 
 
-def generate_draft(
+@dataclass(frozen=True)
+class Composed:
+    """A written draft that isn't saved yet: everything `finish_draft` needs. Writing (the slow
+    AI part) and saving are split so several platforms can be written at once and still be
+    saved in the order they were asked for."""
+
+    user_id: uuid.UUID
+    platform: str
+    topic: str
+    text: str
+    prompt: str
+    result: GenerationResult
+    checkin_id: uuid.UUID | None
+    thread_id: uuid.UUID | None
+    source_draft_id: uuid.UUID | None
+    profile: PlatformProfile
+    examples: list[Example]
+    notices: tuple[str, ...]
+
+
+def generate_draft(*args, **kwargs) -> DraftResult:
+    """Write one draft and put it in a thread as a card (FR-46): in `thread_id`, or in a new
+    thread of its own when none is given."""
+    return finish_draft(compose_draft(*args, **kwargs))
+
+
+def compose_draft(
     user_id: uuid.UUID,
     platform: str,
     topic: str,
@@ -498,9 +525,10 @@ def generate_draft(
     adapt_approved: bool = False,
     hook_type: str | None = None,
     embedder=None,
-) -> DraftResult:
-    """Write one draft and put it in a thread as a card (FR-46): in `thread_id`, or in a new
-    thread of its own when none is given."""
+    own_only: bool | None = None,
+) -> Composed:
+    """Write one draft, without saving it. `own_only`: the daily-limit answer when the caller
+    already checked it for a batch; None checks it here."""
     about = get_profile(user_id)
     topic = (topic or "").strip()
     if not topic and not adapt_from and not about.summary_card.strip():
@@ -508,7 +536,8 @@ def generate_draft(
             "missing_topic",
             "Write what you did today, or fill in your summary card in Profile first.",
         )
-    own_only = _check_limit(user_id)
+    if own_only is None:
+        own_only = _check_limit(user_id)
     # The user's own keys first, then the app's (FR-48); past the limit, theirs only.
     ai = for_user(ai or default_client(), user_id, allow_default=not own_only)
 
@@ -586,26 +615,35 @@ def generate_draft(
         notices.append(TOO_CLOSE)
     if names := _names(text, known, copy_sources):  # left after the one rewrite: say so
         notices.append(names_notice(names))
-    length = post_length(text, profile.counting_rule)
+    return Composed(
+        user_id, platform, topic, text, prompt, result, checkin_id, thread_id,
+        source_draft_id, profile, examples, tuple(notices),
+    )  # fmt: skip
+
+
+def finish_draft(c: "Composed") -> DraftResult:
+    """Save a composed draft (its version, card and exact prompt) and say how long it is."""
+    length = post_length(c.text, c.profile.counting_rule)
     # Q31: the prompt keeps asking for the short limit; Premium only raises the block (FR-9).
-    limit = effective_limit(user_id, profile)
+    limit = effective_limit(c.user_id, c.profile)
 
     draft_id, created_at, thread_id = save_draft(
-        user_id, platform, topic, text, prompt, result, checkin_id, thread_id, source_draft_id
-    )
+        c.user_id, c.platform, c.topic, c.text, c.prompt, c.result, c.checkin_id, c.thread_id,
+        c.source_draft_id,
+    )  # fmt: skip
 
     return DraftResult(
         draft_id=draft_id,
         thread_id=thread_id,
-        text=text,
+        text=c.text,
         length=length,
         char_limit=limit,
         over_limit=length > limit,
-        model=result.model,
-        model_version=result.model_version,
-        examples=examples,
+        model=c.result.model,
+        model_version=c.result.model_version,
+        examples=c.examples,
         created_at=created_at,
-        notices=tuple(notices),
+        notices=c.notices,
     )
 
 
