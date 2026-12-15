@@ -2,7 +2,12 @@ import { useId, useRef, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
 import { BuiltBy } from '../../components/BuiltBy'
-import { useGuestRevise, useGuestWrite, type GuestDraft } from '../../api/guest'
+import {
+  useGuestRevise,
+  useGuestWrite,
+  type GuestDraft,
+  type GuestWriteInput,
+} from '../../api/guest'
 import type { Platform } from '../../api/types'
 import { LengthCounter } from '../../components/LengthCounter'
 import { PlatformMark } from '../../components/PlatformMark'
@@ -10,7 +15,7 @@ import { cn } from '../../lib/utils'
 import { loadGuest, saveGuest } from '../../lib/guest'
 import { LABEL, RULES } from '../../lib/platforms'
 import { Composer } from '../../components/Composer'
-import { ApiError } from '../../api/client'
+import { ApiError, retryIf } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
 import { Icon } from '../../components/Icon'
 import { starterLabel, startersFor } from '../../lib/starters'
@@ -61,14 +66,31 @@ export function GuestPage() {
 
   function generate() {
     if (empty || !platforms.length || writing) return
-    const run = ++request.current
     savePlatforms(platforms) // a new account starts with the apps they tried (7 Dec 2026)
-    setAsked(platforms)
-    write.mutate(
-      { topic: topic.trim(), platforms },
-      // A stopped request may still finish on the server: its answer is dropped (DESIGN §4.6).
-      { onSuccess: (r) => run === request.current && keep(r.drafts) },
-    )
+    send({ topic: topic.trim(), platforms })
+  }
+
+  /**
+   * One request; `adding` keeps the drafts already there (a retry of the platforms that
+   * failed). A stopped request may still finish on the server: its answer is dropped.
+   */
+  function send(input: GuestWriteInput, adding = false) {
+    const run = ++request.current
+    const before = drafts
+    setAsked(input.platforms)
+    write.mutate(input, {
+      onSuccess: (r) =>
+        run === request.current && keep(adding ? [...before, ...r.drafts] : r.drafts),
+    })
+  }
+
+  /** Try again: the same request, or only the platforms that failed in the last answer. */
+  function retry() {
+    const last = write.variables
+    if (!last || writing) return
+    const failed = write.data?.failures.map((f) => f.platform) ?? []
+    if (failed.length) send({ ...last, platforms: failed }, true)
+    else send(last)
   }
 
   /** Stop waiting: the text stays in the box; a late answer is ignored. */
@@ -79,13 +101,8 @@ export function GuestPage() {
 
   function writeIdea(starter: 'quote' | 'fact') {
     if (!platforms.length || writing) return
-    const run = ++request.current
     savePlatforms(platforms)
-    setAsked(platforms)
-    write.mutate(
-      { starter, platforms },
-      { onSuccess: (r) => run === request.current && keep(r.drafts) },
-    )
+    send({ starter, platforms })
   }
 
   function pickStarter(s: string) {
@@ -195,13 +212,25 @@ export function GuestPage() {
               to keep going. Your text is still here.
             </p>
           ) : (
-            <ErrorNote className="mt-3">{write.error.message} Your text is still here.</ErrorNote>
+            <ErrorNote className="mt-3" onRetry={retryIf(write.error, retry)}>
+              {write.error.message} Your text is still here.
+            </ErrorNote>
           ))}
-        {write.data?.failures.map((f) => (
-          <p key={f.platform} role="alert" className="mt-3 text-sm text-danger">
-            {LABEL[f.platform]}: {f.message}
-          </p>
-        ))}
+        {!writing &&
+          write.data?.failures.map((f, i, all) => (
+            <ErrorNote
+              key={f.platform}
+              className="mt-3"
+              // One button for all of them, on the last: it retries every platform that failed.
+              onRetry={
+                i === all.length - 1 && all.some((x) => x.code === 'ai_unavailable')
+                  ? retry
+                  : undefined
+              }
+            >
+              {LABEL[f.platform]}: {f.message}
+            </ErrorNote>
+          ))}
         {started && (
           <div className="mt-8 flex flex-col gap-4">
             {writing && asked.map((p) => <WritingCard key={p} platform={p} onStop={stop} />)}
@@ -246,6 +275,8 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
       },
     )
   }
+
+  const retryChange = () => revise.variables && change(revise.variables.instruction)
 
   async function copy() {
     await navigator.clipboard.writeText(draft.text)
@@ -313,7 +344,11 @@ function GuestCard({ draft, onChange }: { draft: GuestDraft; onChange: (d: Guest
         </button>
       </form>
       {question && <p className="mt-2 text-sm">{question}</p>}
-      {revise.error && <ErrorNote className="mt-2">{revise.error.message}</ErrorNote>}
+      {revise.error && (
+        <ErrorNote className="mt-2" onRetry={retryIf(revise.error, retryChange)}>
+          {revise.error.message}
+        </ErrorNote>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <button
           type="button"

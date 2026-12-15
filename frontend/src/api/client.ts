@@ -41,6 +41,26 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
+/** Retrying can't help: a limit for today, a feature that's off, or something in the request. */
+const FINAL = new Set(['daily_limit', 'guest_limit', 'guest_off', 'contact_unavailable'])
+
+/**
+ * Worth trying again as it is: the AI was busy (`ai_unavailable`, `busy_already`), the
+ * connection dropped, or the server failed. Not a limit, and not a problem with what was sent.
+ */
+export function canRetry(error: unknown): boolean {
+  if (!(error instanceof ApiError) || FINAL.has(error.code)) return false
+  return (
+    error.status === 0 ||
+    error.status >= 500 ||
+    error.code === 'ai_unavailable' ||
+    error.code === 'busy_already'
+  )
+}
+
+/** `run` when `error` is worth retrying, else nothing: for ErrorNote's `onRetry`. */
+export const retryIf = (error: unknown, run: () => void) => (canRetry(error) ? run : undefined)
+
 /** No message from the server: say what happened in plain words, never a status code. */
 export function plainError(status: number): string {
   if (status === 401 || status === 403) return 'Your session ended. Log in again to go on.'

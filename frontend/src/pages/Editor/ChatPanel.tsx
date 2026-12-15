@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { retryIf } from '../../api/client'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useReviseDraft } from '../../api/drafts'
 import type { DraftDetail } from '../../api/types'
@@ -116,7 +117,23 @@ export function ChatPanel({ draft, selection, clearSelection, beforeRevise }: Pr
           </button>
         </div>
       </form>
-      {revise.isError && <ErrorNote className="mt-2">{revise.error.message}</ErrorNote>}
+      {revise.isError && (
+        <ErrorNote
+          className="mt-2"
+          onRetry={retryIf(revise.error, () => {
+            if (!revise.variables) return
+            void revise
+              .mutateAsync(revise.variables)
+              .then(() => {
+                setMessage('')
+                clearSelection()
+              })
+              .catch(() => {})
+          })}
+        >
+          {revise.error.message}
+        </ErrorNote>
+      )}
     </section>
   )
 }
