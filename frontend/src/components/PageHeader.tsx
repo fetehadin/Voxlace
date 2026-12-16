@@ -8,7 +8,8 @@ import { PageBar } from './TopBar'
  * through <PageBar>, so on wide screens it sits in the fixed top bar and on a phone at the top
  * of the page. The optional `subtitle` is one muted line under it, in the page itself, so the
  * 64px bar keeps its height. `className` sets the inner width so the heading lines up with the
- * page's column (the narrow column by default).
+ * page's column (the narrow column by default). A wider page also sets --w and --px to its
+ * max width and side padding, which .bar-inner (index.css) uses in the top bar.
  */
 export function PageHeader({
   title,
@@ -25,7 +26,7 @@ export function PageHeader({
 }) {
   return (
     <>
-      <PageBar className={cn('max-w-column px-0 md:px-6', className)}>
+      <PageBar className={cn('max-w-column px-0', className)}>
         <h1 className="flex min-w-0 items-center gap-3 text-xl font-semibold tracking-tight">
           {title}
         </h1>

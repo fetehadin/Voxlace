@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useState, type DragEvent } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { PageHeader } from '../../components/PageHeader'
@@ -89,13 +90,13 @@ export function UploadPage() {
               setTooBig(false)
               create.reset()
             }}
-            className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-4 text-sm ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm ${
               platform === p
                 ? 'border-primary bg-primary font-semibold text-on-primary'
                 : 'border-edge'
             }`}
           >
-            {platform === p && <span aria-hidden="true">✓</span>}
+            {platform === p && <Icon name="check" className="size-4" />}
             {SOURCES[p].label}
           </button>
         ))}

@@ -69,6 +69,9 @@ def test_the_guest_prompt_uses_only_what_the_guest_wrote_and_the_shared_shapes(g
     assert "Fixed the sign-up bug" in seen[0]
     assert "Inspiration (not their voice)" in seen[0]
     assert "About the writer" not in seen[0]  # a guest has no summary card
+    # A guest has no voice yet: the plain default style comes last, before the output rule.
+    assert "No emoji, no hashtags" in seen[0]
+    assert seen[0].index("Default style (no voice yet)") < seen[0].index("## Output")
 
 
 def test_a_guest_draft_loses_what_the_model_made_up(guest):

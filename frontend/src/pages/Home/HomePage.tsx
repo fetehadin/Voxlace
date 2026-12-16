@@ -34,7 +34,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
       <div className="mx-auto max-w-wide px-5 py-20 md:px-8 md:py-24">
         <h2
           id={`${id}-title`}
-          className="font-display text-display leading-tight font-medium tracking-[-0.01em] md:text-[2.75rem]"
+          className="font-display text-display leading-tight font-medium tracking-[-0.01em] md:text-display-lg"
         >
           {title}
         </h2>
@@ -67,11 +67,12 @@ export function HomePage({ still = false }: { still?: boolean }) {
           <Link to="/" aria-label="Voxlace home" className="text-ink">
             <Wordmark className="h-6 w-auto" />
           </Link>
-          <nav aria-label="Page" className="hidden gap-6 text-sm text-muted md:flex">
-            <a href="#how" className="hover:text-ink">
+          {/* Pills like "Log in": a 40px target and a rounded focus ring (F17). */}
+          <nav aria-label="Page" className="-ml-3 hidden gap-1 text-sm text-muted md:flex">
+            <a href="#how" className="rounded-full px-3 py-2 hover:bg-sunken hover:text-ink">
               How it works
             </a>
-            <a href="#questions" className="hover:text-ink">
+            <a href="#questions" className="rounded-full px-3 py-2 hover:bg-sunken hover:text-ink">
               Questions
             </a>
           </nav>
@@ -93,7 +94,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
         <section>
           <div className="mx-auto grid max-w-wide items-center gap-12 px-5 pt-12 pb-16 md:px-8 md:pt-16 lg:grid-cols-[1fr_1.08fr] lg:pb-20">
             <div>
-              <h1 className="font-display text-[clamp(2.6rem,4.4vw,3.5rem)] leading-[1.02] font-medium tracking-[-0.02em]">
+              <h1 className="font-display text-hero leading-[1.02] font-medium tracking-[-0.02em]">
                 <span className="block text-balance">Drafts in your voice.</span>
                 <span className="block text-balance text-muted">You approve every post.</span>
               </h1>
@@ -113,14 +114,24 @@ export function HomePage({ still = false }: { still?: boolean }) {
         </section>
 
         <Section id="how" title="How it works">
-          {/* The hero's thread again: it joins the three steps and ends filled at the approval. */}
+          {/* The hero's thread again: it joins the three steps and ends filled at the approval.
+              Wide: one line from the first dot's centre to the third's (the third column starts
+              a third of the way back plus 4/3 of the 2rem gap; its dot's centre is 0.4375rem in).
+              Phones: a piece under each dot that reaches the next one, so it never runs past the
+              last (F16). */}
           <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
             <span
               aria-hidden="true"
-              className="absolute top-1.5 bottom-1.5 left-1.5 w-px bg-thread md:top-1.5 md:right-1/3 md:bottom-auto md:h-px md:w-auto"
+              className="absolute top-1.5 right-[calc(33.333%-1.771rem)] left-1.5 hidden h-px bg-thread md:block"
             />
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative pl-9 md:pl-0">
+                {i < STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-1.5 left-1.5 h-[calc(100%+2.5rem)] w-px bg-thread md:hidden"
+                  />
+                )}
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -205,7 +216,7 @@ export function HomePage({ still = false }: { still?: boolean }) {
             </span>
             <h2
               id="start-title"
-              className="mt-8 max-w-3xl font-display text-[clamp(2.2rem,4.6vw,3.5rem)] leading-[1.05] font-medium tracking-[-0.02em]"
+              className="mt-8 max-w-3xl font-display text-headline leading-[1.05] font-medium tracking-[-0.02em]"
             >
               What did you do today?
             </h2>

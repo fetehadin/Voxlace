@@ -165,10 +165,30 @@ def _rules(platform: str) -> PlatformProfile:
     return rules
 
 
+# A guest has no voice yet, so the trial writes in one plain default (16 Dec 2026): the
+# first draft someone sees must not sound like every other AI tool. Guests only; a signed-in
+# user's posts set their own emoji and hashtag habits.
+GUEST_STYLE = """## Default style (no voice yet)
+Write plainly, in the first person, the way a person tells a colleague what they did.
+No emoji, no hashtags and no exclamation marks unless the check-in asks for them. No hype or
+buzzwords ("excited to share", "thrilled", "game-changer", "finally", "squashed"). Where this
+differs from the tone above, this wins; the check-in's own instructions still win over it.
+"""
+
+
+def plain_style(prompt: str) -> str:
+    """Add GUEST_STYLE just before the output instruction, the last thing the model reads
+    about how to write (as with_amharic_rules does)."""
+    head, sep, tail = prompt.rpartition("\n## Output")
+    if not sep:
+        return f"{prompt}\n\n{GUEST_STYLE}"
+    return f"{head}\n{GUEST_STYLE}{sep}{tail}"
+
+
 def _draft(platform: str, topic: str, ai: AIClient, who: str) -> GuestDraft:
     rules = _rules(platform)
     pool = inspiration(NOBODY, platform)
-    prompt = build_prompt(rules, [], topic, pool=pool)
+    prompt = plain_style(build_prompt(rules, [], topic, pool=pool))
     result = ai.generate(prompt, purpose="guest_draft")
     out = clean_output(result.text)
     if not out:

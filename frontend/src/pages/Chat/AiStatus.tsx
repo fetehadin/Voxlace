@@ -40,15 +40,23 @@ export function WritingCard({
   revising = false,
   onStop,
   notify = false,
+  quiet = false,
 }: {
   platform: Platform
   revising?: boolean
   onStop?: () => void
   /** Offer a desktop notification when it's done (signed-in chats; lib/doneAlert). */
   notify?: boolean
+  /**
+   * One of several cards for one request (/try): a plain label, no live region and no
+   * "taking longer" note, because the page says those once for all of them (F3, F28).
+   */
+  quiet?: boolean
 }) {
   const seconds = useElapsed(true)
-  const step = stepAt(revising ? REVISING : WRITING, seconds, platform)
+  const step = quiet
+    ? `Writing your ${LABEL[platform]} draft`
+    : stepAt(revising ? REVISING : WRITING, seconds, platform)
   return (
     <div
       aria-busy="true"
@@ -66,7 +74,10 @@ export function WritingCard({
         )}
       </div>
       {/* Polite and named: screen readers hear each step once, not a ticking timer. */}
-      <p aria-live="polite" className="mt-4 flex items-center gap-2 text-sm text-muted">
+      <p
+        aria-live={quiet ? undefined : 'polite'}
+        className="mt-4 flex items-center gap-2 text-sm text-muted"
+      >
         <Icon name="nib" className="size-4 text-thread motion-safe:animate-pulse" />
         {step}…
       </p>
@@ -75,7 +86,7 @@ export function WritingCard({
           <span key={w} className={cn('h-3 rounded-full bg-sunken', w)} />
         ))}
       </div>
-      {seconds >= 20 && (
+      {!quiet && seconds >= 20 && (
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
           <p>
             This is taking longer than usual. You can leave this page: Voxlace tells you when

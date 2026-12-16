@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
@@ -129,7 +130,7 @@ function TimingControls({ info }: { info: PlatformInfo }) {
               aria-hidden="true"
               className="transition-transform duration-(--duration) group-open:rotate-90"
             >
-              ›
+              <Icon name="chevron-right" className="size-4" />
             </span>
             Choose regions
           </summary>
@@ -210,7 +211,7 @@ function PostingHours() {
           aria-hidden="true"
           className="transition-transform duration-(--duration) group-open:rotate-90"
         >
-          ›
+          <Icon name="chevron-right" className="size-4" />
         </span>
         Hours you can post
         <span className="ml-auto font-normal text-muted">

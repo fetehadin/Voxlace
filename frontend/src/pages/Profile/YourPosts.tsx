@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useEffect, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Link } from 'react-router'
@@ -57,7 +58,7 @@ export function YourPosts() {
             aria-hidden="true"
             className="transition-transform duration-(--duration) group-open:rotate-90"
           >
-            ›
+            <Icon name="chevron-right" className="size-4" />
           </span>
           Manage your {label} posts
           <span className="ml-auto font-normal text-muted">Pin or exclude</span>

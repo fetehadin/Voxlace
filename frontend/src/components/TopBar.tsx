@@ -32,13 +32,19 @@ const WIDE = '(min-width: 768px)'
 export function PageBar({ children, className }: { children: ReactNode; className?: string }) {
   const slot = useContext(SlotContext)?.[0] ?? null
   const wide = useMedia(WIDE)
-  const inner = (
-    <div className={cn('mx-auto flex w-full min-w-0 flex-wrap items-center gap-x-3', className)}>
+  const inner = (bar: boolean) => (
+    <div
+      className={cn(
+        'mx-auto flex w-full min-w-0 flex-wrap items-center gap-x-3',
+        className,
+        bar && 'bar-inner',
+      )}
+    >
       {children}
     </div>
   )
-  if (wide && slot) return createPortal(inner, slot)
-  return <div className="pt-4">{inner}</div>
+  if (wide && slot) return createPortal(inner(true), slot)
+  return <div className="pt-4">{inner(false)}</div>
 }
 
 /** The chat on screen, if any (`path`: the page behind Profile while it is open). */
@@ -62,9 +68,17 @@ export function TopBar({ path, lead }: { path?: string; lead?: React.ReactNode }
       data-testid="top-bar"
       className={cn('sticky top-0 z-20 hidden h-16 items-center bg-paper md:flex')}
     >
-      {lead && <div className="ml-3 flex-none">{lead}</div>}
+      {lead && <div className="relative z-10 ml-3 flex-none">{lead}</div>}
       {chatId && <ChatTitleMenu chatId={chatId} className={lead ? 'ml-2' : 'ml-6'} />}
-      <div ref={setSlot} className="flex min-w-0 flex-1 items-center" />
+      {/* A page's heading spans the whole bar, so it centres on the same line as the page
+          below and its edges meet the content's (in the space after the fold button it sat
+          ~22px right). .bar-inner keeps it clear of the button when the page is narrow. */}
+      <div
+        ref={setSlot}
+        className={
+          chatId ? 'flex min-w-0 flex-1 items-center' : 'absolute inset-0 flex min-w-0 items-center'
+        }
+      />
     </div>
   )
 }

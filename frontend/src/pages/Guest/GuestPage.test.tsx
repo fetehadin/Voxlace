@@ -219,3 +219,32 @@ test('when the AI is busy for every platform, Try again sends the same request',
   expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
   expect(calls[1].body).toEqual(calls[0].body)
 })
+
+test('writing again after a change asks first, and keeping the drafts sends nothing (F6)', async () => {
+  renderGuest()
+  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
+  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
+  const card = await screen.findByRole('article', { name: 'X draft' })
+  await userEvent.click(within(card).getByRole('button', { name: 'Shorter' }))
+  await within(card).findByText('Shipped.')
+  const before = calls.length
+  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Replace your drafts?' })
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Keep my drafts' }))
+  expect(calls.length).toBe(before)
+  expect(within(card).getByText('Shipped.')).toBeInTheDocument()
+})
+
+test('while writing, a guest gets one status line and no Stop on each card (F2, F5)', async () => {
+  routeApi({ 'POST /guest/drafts': () => new Promise(() => {}) })
+  renderGuest()
+  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
+  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
+  expect(
+    await screen.findByText('Writing your X, LinkedIn and Telegram drafts…'),
+  ).toBeInTheDocument()
+  expect(screen.getAllByTestId(/^writing-/)).toHaveLength(3)
+  for (const card of screen.getAllByTestId(/^writing-/))
+    expect(within(card).queryByRole('button', { name: /stop/i })).toBeNull()
+  expect(screen.queryByText(/You can leave this page/)).toBeNull()
+})

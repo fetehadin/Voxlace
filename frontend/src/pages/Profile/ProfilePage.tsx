@@ -151,7 +151,7 @@ export function ProfilePage() {
                     aria-hidden="true"
                     className="transition-transform duration-(--duration) group-open:rotate-90"
                   >
-                    ›
+                    <Icon name="chevron-right" className="size-4" />
                   </span>
                   Resume and portfolio
                   <span className="ml-auto font-normal text-muted">Optional</span>
