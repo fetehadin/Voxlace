@@ -160,7 +160,7 @@ function sentence(draft: DraftRow, kind: NoticeKind, now: Date, zone?: string): 
   }
 }
 
-/** Missed, due and failed: Send now (or Retry), Reschedule, and Open draft →. */
+/** Missed, due and failed: Send now (or Retry), Change time, and Open draft →. */
 function PostActions({
   draft,
   kind,
@@ -194,7 +194,7 @@ function PostActions({
             {hand.posting ? 'Posting…' : kind === 'failed' && hand.viaBot ? 'Retry' : hand.label}
           </Button>
         </Tooltip>
-        <ChangeTime draft={draft} label="Reschedule" onDone={onDone} onOpen={onAct} />
+        <ChangeTime draft={draft} label="Change time" onDone={onDone} onOpen={onAct} />
         <span className="ml-auto">
           <OpenDraft draft={draft} label="Open draft" onOpen={onAct} />
         </span>

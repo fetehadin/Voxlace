@@ -21,6 +21,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu'
 import { Tooltip } from '../../components/ui/tooltip'
@@ -31,13 +34,12 @@ import { copyText } from '../../lib/handoff'
 import { useHandOff, type HandOff } from '../../lib/useHandOff'
 import { Button } from '../../components/ui/button'
 import { Chip } from '../../components/ui/chip'
+import { MORE_QUICK, QUICK } from '../../lib/quickChanges'
 import { iconButton } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { Preview } from '../Editor/Preview'
 import { useReveal } from './AiStatus'
 
-/** One-click changes under a draft (DESIGN.md §1.4): sent as the instruction, like a reply. */
-export const QUICK = ['Shorter', 'Punchier', 'More casual', 'Add a hook']
 export const AGAIN = 'Write another version with the same facts and fresh wording.'
 const LANGUAGES = ['English', 'Amharic', 'French', 'Spanish', 'Arabic', 'German']
 export const translate = (lang: string) =>
@@ -369,21 +371,6 @@ export function DraftCard({
               {q}
             </Chip>
           ))}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild disabled={busy}>
-              <Chip className="text-muted hover:text-ink">
-                <Icon name="globe" className="size-4" />
-                Translate
-              </Chip>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {LANGUAGES.map((lang) => (
-                <DropdownMenuItem key={lang} onSelect={() => onRevise(translate(lang))}>
-                  {lang}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
           <Chip
             disabled={busy}
             onClick={() => onRevise(AGAIN)}
@@ -392,6 +379,34 @@ export function DraftCard({
             <Icon name="refresh" className="size-4" />
             Another version
           </Chip>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild disabled={busy}>
+              <Chip aria-label="More changes" className="text-muted hover:text-ink">
+                More
+                <Icon name="chevron-down" className="size-4" />
+              </Chip>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-48">
+              {MORE_QUICK.map((q) => (
+                <DropdownMenuItem key={q} onSelect={() => onRevise(q)}>
+                  {q}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Icon name="globe" className="size-4" />
+                  Translate
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {LANGUAGES.map((lang) => (
+                    <DropdownMenuItem key={lang} onSelect={() => onRevise(translate(lang))}>
+                      {lang}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {previous && (
             <Tooltip content={`Back to v${previous.number}`}>
               <Chip
@@ -607,13 +622,13 @@ function Approved({
       {draft.bot_error ? (
         // The bot tried at its time and Telegram said no (ADR 0001): say why, offer a way on.
         <p className="text-danger">
-          The bot couldn't post it: {draft.bot_error} Post now or pick another time.
+          The bot couldn't post it: {draft.bot_error} Send now or change the time.
         </p>
       ) : (
         draft.scheduled_for &&
         (isMissed(draft.scheduled_for, new Date()) ? (
           <p className="text-danger">
-            {formatShort(draft.scheduled_for, zone)} passed. Post now or pick another time.
+            {formatShort(draft.scheduled_for, zone)} passed. Send now or change the time.
           </p>
         ) : (
           <>

@@ -89,7 +89,7 @@ test('a draft has Approve, Discard and Edit, but no hand-off before approval (ru
   expect(sent('PATCH /drafts/d1').at(-1)).toEqual({ status: 'draft' })
 })
 
-test('approved posts get Copy now and Reschedule; edit opens the chat', async () => {
+test('approved posts get Send now and Change time; edit opens the chat', async () => {
   routeApi({
     'GET /drafts': () => ({ items: [drafts[1]] }),
     'GET /drafts/stats': () => ({ created: 0, published: 0, publish_rate: null, edited: null }),

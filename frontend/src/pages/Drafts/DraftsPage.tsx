@@ -274,7 +274,7 @@ function DraftItem({ draft, onDiscarded }: { draft: DraftRow; onDiscarded: () =>
           {draft.status === 'published' && draft.published_at
             ? `Posted ${formatWhen(draft.published_at, zone)}`
             : missed
-              ? `${formatShort(when, zone)} passed. Post now or reschedule.`
+              ? `${formatShort(when, zone)} passed. Send now or change the time.`
               : when
                 ? `${formatWhen(when, zone)} your time`
                 : ''}

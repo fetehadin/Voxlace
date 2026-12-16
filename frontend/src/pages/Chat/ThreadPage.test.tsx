@@ -228,6 +228,28 @@ test('a quick change under the draft revises it', async () => {
   )
 })
 
+test('More holds the other changes and Translate, keyboard only (critique F29)', async () => {
+  renderThread()
+  const open = await screen.findByRole('article', { name: 'X draft, version 2' })
+  // Two quick changes, Another version and More: the rest wait in the menu.
+  expect(within(open).queryByRole('button', { name: 'Add a hook' })).not.toBeInTheDocument()
+  within(open).getByRole('button', { name: 'More changes' }).focus()
+  await userEvent.keyboard('{Enter}')
+  const menu = await screen.findByRole('menu')
+  expect(within(menu).getByRole('menuitem', { name: 'Add a hook' })).toBeInTheDocument()
+  within(menu).getByRole('menuitem', { name: 'Translate' }).focus()
+  await userEvent.keyboard('{ArrowRight}')
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Amharic' }))
+  await vi.waitFor(() =>
+    expect(sent('POST /drafts/d1/revise')).toEqual([
+      {
+        instruction:
+          'Translate it into Amharic. Keep the meaning, the tone and about the same length.',
+      },
+    ]),
+  )
+})
+
 test('the message box changes the open draft; Enter sends', async () => {
   renderThread()
   const box = await screen.findByLabelText('Tell it what to change in the X draft')
