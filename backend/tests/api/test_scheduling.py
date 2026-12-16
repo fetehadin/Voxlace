@@ -305,4 +305,33 @@ def test_two_schedules_at_once_never_take_the_same_hour(api, monkeypatch):
     for j in jobs:
         j.join()
     a, b = picked[first], picked[second]
-    assert abs(a - b) >= scheduling.GAP["telegram"]
+    assert abs(a - b) >= timedelta(hours=3)
+
+
+def test_the_gap_between_posts_comes_from_platform_profiles(owner_engine, make_user):
+    """FR-45, rule 8: 2 h on X, 3 h on Telegram, 4 h on LinkedIn, read from the table, so an
+    edited profile changes it without a deploy."""
+    from sqlalchemy import text
+
+    from app.core.db import user_session
+
+    user = make_user()
+
+    def gaps():
+        with user_session(user) as s:
+            return {p: scheduling.post_gap(s, p) for p in ("x", "telegram", "linkedin")}
+
+    assert gaps() == {
+        "x": timedelta(hours=2),
+        "telegram": timedelta(hours=3),
+        "linkedin": timedelta(hours=4),
+    }
+    with owner_engine.begin() as c:
+        c.execute(text("UPDATE platform_profiles SET post_gap_minutes = 90 WHERE platform = 'x'"))
+    try:
+        assert gaps()["x"] == timedelta(minutes=90)
+    finally:
+        with owner_engine.begin() as c:
+            c.execute(
+                text("UPDATE platform_profiles SET post_gap_minutes = 120 WHERE platform = 'x'")
+            )

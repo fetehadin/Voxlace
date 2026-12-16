@@ -293,9 +293,11 @@ Each PR has a review comment with the full findings.
 Each is small. They're listed here instead of being fixed, to keep every PR to its own task.
 
 **Needs a migration** (rule 7: never edit an applied one)
-- 0007's `SECURITY DEFINER` function (it runs with the table owner's rights, so it must name exactly which tables it means): use `SET search_path = pg_catalog, public, pg_temp` and `public.source_posts`, so a temporary lookalike table can't be swapped in (#46 review). Low impact: the function returns only ids.
-- 0007 backfill: drafts from before threads have no v1 card message (#46).
-- FR-45 gaps (2/3/4 h) are hard-coded in `scheduling.py` (`GAP`). They belong in `platform_profiles` (rule 8, #47).
+- Done on 16 Dec (migration 0033):
+  - 0007's `SECURITY DEFINER` function `users_waiting_for_embeddings()` now uses `SET search_path = pg_catalog, public, pg_temp` and `public.source_posts`, so a temporary lookalike table can't be swapped in (#46 review).
+  - Drafts from before threads get their missing v1 card message (#46).
+  - Backfilled thread titles are cut at 60 characters with "…", like the app. A chat the user renamed keeps its name.
+  - The FR-45 gaps (2 h X, 3 h Telegram, 4 h LinkedIn) live in `platform_profiles.post_gap_minutes` (rule 8, #47), not in `GAP` in `scheduling.py`.
 
 **Needs the owner's OK** (ask-first areas)
 - `REVOKE INSERT, UPDATE, DELETE` from `voxlace_app` on the shared seed tables `posting_curves` and `platform_profiles` (grants, #47).
@@ -304,7 +306,6 @@ Each is small. They're listed here instead of being fixed, to keep every PR to i
 
 **Code**
 - `ai/client.py`: the overall deadline is done (#50, #52). The `openai/gpt-oss` options and `GROQ_URL` could still move to settings (#45).
-- Threads (#46): backfilled thread titles are cut at 80 characters, but the app cuts at 60 (needs a migration).
 - Done on 15 Dec:
   - A posting window over midnight (20:00–01:00) is that day's evening: its after-midnight hours are no longer taken from the start of `day` (the night before).
   - Two `/schedule` calls at once (double click, two tabs) no longer take the same hour: an advisory lock per user and platform.
@@ -314,7 +315,7 @@ Each is small. They're listed here instead of being fixed, to keep every PR to i
 
 **Docs**
 - NFR-14 kept its id but changed meaning.
-- Done on 2 Dec: FR-45 now states its gap numbers (2 h X, 3 h Telegram, 4 h LinkedIn, matching `GAP` in `scheduling.py`). FR-41 no longer mentions "the editor" since its 19 Nov rewrite.
+- Done on 2 Dec: FR-45 now states its gap numbers (2 h X, 3 h Telegram, 4 h LinkedIn, since 16 Dec in `platform_profiles.post_gap_minutes`). FR-41 no longer mentions "the editor" since its 19 Nov rewrite.
 
 **Local setup**
 - Done on 2 Nov (#53): backend tests now always use `<your database>_test` on the same server, created on the first run. Your dev database and its real posts are never touched.
