@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { useClaimGuest } from '../api/guest'
 import { useMe } from '../api/me'
 import { supabase } from '../lib/auth'
+import { mayBeLoggedIn, servedHome } from '../lib/firstView'
 import { clearGuest, loadGuest } from '../lib/guest'
 import { useNeedsWelcome } from '../lib/welcome'
 import { HomePage } from '../pages/Home/HomePage'
@@ -26,7 +27,10 @@ const GuestPage = lazyPage(() => import('../pages/Guest/GuestPage'), 'GuestPage'
  * Supabase settings (local dev) there's no login step.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
+  // Undefined: still asking Supabase. With no saved login it's known at once: logged out.
+  const [session, setSession] = useState<Session | null | undefined>(() =>
+    supabase && mayBeLoggedIn() ? undefined : null,
+  )
 
   useEffect(() => {
     if (!supabase) return
@@ -44,7 +48,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (!loggedIn) {
     // Logged out: the homepage at /, trying it as a guest at /try (FR-50, FR-47), else log in.
-    if (pathname === '/') return <HomePage />
+    if (pathname === '/') return <HomePage still={servedHome} />
     if (pathname === '/try') return <GuestPage />
     return <Navigate to="/login" replace />
   }

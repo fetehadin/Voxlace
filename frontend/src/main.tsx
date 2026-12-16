@@ -1,6 +1,6 @@
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode, Suspense } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router'
 import { appPages } from './appRoutes'
 import { AuthGate } from './components/AuthGate'
@@ -15,7 +15,9 @@ import '@fontsource/newsreader/500.css'
 import '@fontsource/noto-sans-ethiopic/400.css'
 import '@fontsource/noto-sans-ethiopic/600.css'
 import './index.css'
+import { supabase } from './lib/auth'
 import { installAutoGrow } from './lib/autoGrow'
+import { mayBeLoggedIn, servedHome } from './lib/firstView'
 import { markVisit } from './lib/storage'
 import { lazyPage } from './lib/lazyPage'
 import { applyTheme, savedTheme } from './lib/theme'
@@ -75,12 +77,20 @@ const routes: RouteObject[] = [
 const router = createBrowserRouter(routes.map((r) => ({ ...r, errorElement: <RouteError /> })))
 
 installAutoGrow()
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')!
+const app = (
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <Suspense fallback={<Splash />}>
         <RouterProvider router={router} />
       </Suspense>
     </QueryClientProvider>
-  </StrictMode>,
+  </StrictMode>
 )
+// A logged-out visitor at / already sees the prerendered homepage, and AuthGate's first
+// render is that same page: React adopts the HTML instead of replacing it, so its text
+// isn't painted twice (that second paint was the phone's slowest step, at about 3 s).
+// Everyone else gets a fresh render, as before. If the HTML ever differs, React logs it
+// and renders afresh itself, so the page still works.
+if (servedHome && supabase && !mayBeLoggedIn()) hydrateRoot(root, app)
+else createRoot(root).render(app)
