@@ -23,7 +23,7 @@ const NO_CHANNEL =
  *   `post()` is "Post to Telegram now": the bot sends it on this click and the API marks it
  *   Posted, so nothing is copied and nobody is asked. Without the bot (or without the right
  *   to post), it stays "Copy and open Telegram".
- * - `post({ approve: true })` is a draft's "Post now" (3 Dec 2026): this click is the approval
+ * - `post({ approve: true })` is a draft's "Approve and send" (3 Dec 2026): this click is the approval
  *   (rule 4), saved as Approved with no time, then the same hand-off. The tab opens inside the
  *   click (before any wait), or the browser would block it; the bot posts once it's approved.
  * - `copy()` copies the text only, without asking.

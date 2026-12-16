@@ -28,8 +28,7 @@ import { useElapsed } from '../../lib/useElapsed'
 import { WHERE } from '../Home/homeContent'
 import { savedPlatforms, savePlatforms } from '../../lib/platformChoice'
 import { useScrollFade } from '../../lib/useScrollFade'
-
-const QUICK = ['Shorter', 'Punchier', 'End with a question']
+import { MORE_QUICK, QUICK } from '../../lib/quickChanges'
 
 /**
  * /try, for logged-out visitors (the homepage's "Try it free", DESIGN.md §4.6).
@@ -390,7 +389,7 @@ function GuestCard({
       </header>
       <p className="mt-3 text-md leading-writing whitespace-pre-wrap">{draft.text}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {QUICK.map((q) => (
+        {[...QUICK, ...MORE_QUICK].map((q) => (
           <Chip key={q} disabled={revise.isPending} onClick={() => change(q)}>
             {q}
           </Chip>

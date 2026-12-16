@@ -322,7 +322,7 @@ test('an empty week says so and offers to write a post', async () => {
   expect(screen.getByRole('link', { name: 'Write a post' })).toHaveAttribute('href', '/')
 })
 
-test('"Needs you" holds missed and due posts, with Post now and Change time', async () => {
+test('"Needs you" holds missed and due posts, with Send now and Change time', async () => {
   missed = [row({ id: 'm1', status: 'approved', scheduled_for: tue0900, text: 'Late one' })]
   due = [row({ id: 'u1', status: 'approved', scheduled_for: NOW.toISOString(), text: 'Due one' })]
   renderPage('/calendar?view=week&date=2026-11-30')

@@ -132,7 +132,7 @@ test('when a post is due, the bell opens the notifications with Send now', async
   expect(within(panel).getByText('Due now')).toBeInTheDocument()
   expect(within(panel).getByText('Missed')).toBeInTheDocument()
   expect(within(panel).getAllByRole('button', { name: 'Send now' })).toHaveLength(2)
-  expect(within(panel).getAllByRole('button', { name: 'Reschedule' })).toHaveLength(2)
+  expect(within(panel).getAllByRole('button', { name: 'Change time' })).toHaveLength(2)
 })
 
 test('no bell when nothing is due', async () => {

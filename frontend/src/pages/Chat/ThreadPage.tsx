@@ -45,7 +45,8 @@ import { Chip } from '../../components/ui/chip'
 import { ghost, iconButton } from '../../lib/ui'
 import { cn } from '../../lib/utils'
 import { ManualFallback, WritingCard } from './AiStatus'
-import { AGAIN, DraftCard, FoldedCard, QUICK, noteText } from './DraftCard'
+import { AGAIN, DraftCard, FoldedCard, noteText } from './DraftCard'
+import { MORE_QUICK, QUICK } from '../../lib/quickChanges'
 import { useScrollFade } from '../../lib/useScrollFade'
 
 /**
@@ -1205,7 +1206,7 @@ function ReplyBox({
   }
 
   const commands: Command[] = [
-    ...QUICK.map((q) => ({
+    ...[...QUICK, ...MORE_QUICK].map((q) => ({
       name: q
         .toLowerCase()
         .replace(/^more /, '')

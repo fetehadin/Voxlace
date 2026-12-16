@@ -75,7 +75,7 @@ export function CalendarPage() {
   const posted = useDrafts({ status: 'published', ...range })
   const items = [...(approved.data?.items ?? []), ...(posted.data?.items ?? [])]
   const pending = approved.isPending || posted.isPending
-  // Today already shows its posts in full with Post now, so "Needs you" leaves them out there.
+  // Today already shows its posts in full with Send now, so "Needs you" leaves them out there.
   const shown = new Set(view === 'today' ? items.map((d) => d.id) : [])
   const needs = [...(notifications?.missed ?? []), ...(notifications?.due ?? [])].filter(
     (d) => !shown.has(d.id),
@@ -224,7 +224,7 @@ export function CalendarPage() {
   )
 }
 
-/** One due or missed post: Post now in view, Change time opens the picker. */
+/** One due or missed post: Send now in view, Change time opens the picker. */
 function NeedsYouRow({
   draft,
   now,
