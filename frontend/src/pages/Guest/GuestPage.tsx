@@ -58,10 +58,7 @@ export function GuestPage() {
   const writing = write.isPending
   const started = writing || drafts.length > 0
 
-  // The drafts as they are now, for an answer that lands while a card is being changed.
-  const current = useRef(drafts)
   function keep(next: GuestDraft[]) {
-    current.current = next
     setDrafts(next)
     saveGuest({ topic: typed.current, drafts: next })
   }
@@ -82,51 +79,32 @@ export function GuestPage() {
   }
 
   /**
-   * One request per platform, all at once (F4): each draft shows as soon as it lands, in the
-   * order the platforms were picked, while the others still write. `adding` keeps the drafts
-   * already there (a retry of the platforms that failed); otherwise the new drafts replace
-   * the old ones once the first lands, and the old ones stay if none does. A stopped request
-   * may still finish on the server: its answer is dropped.
+   * One request; `adding` keeps the drafts already there (a retry of the platforms that
+   * failed). A stopped request may still finish on the server: its answer is dropped.
    */
   function send(input: GuestWriteInput, adding = false) {
     const run = ++request.current
-    // Drafts from other platforms (a retry) keep their place first; this run's follow the
-    // order the platforms were picked, whatever order they land in.
-    const order = (d: GuestDraft) => input.platforms.indexOf(d.platform)
-    let first = true
+    const before = drafts
     setAsked(input.platforms)
-    write.mutate({
-      input,
-      onPart: (part) => {
+    write.mutate(input, {
+      onSuccess: (r) => {
         if (run !== request.current) return
-        const done = [
-          ...part.drafts.map((d) => d.platform),
-          ...part.failures.map((f) => f.platform),
-        ]
-        setAsked((left) => left.filter((p) => !done.includes(p)))
-        if (!part.drafts.length) return
-        // The first draft to land replaces the old ones, so nothing changed is left; a change
-        // made to it before the next one lands still counts (F6 asks before writing again).
-        const fresh = first && !adding
-        first = false
-        if (fresh) setChanged(false)
-        keep(
-          [...(fresh ? [] : current.current), ...part.drafts].sort((a, b) => order(a) - order(b)),
-        )
+        keep(adding ? [...before, ...r.drafts] : r.drafts)
+        if (!adding) setChanged(false)
       },
     })
   }
 
   /** Try again: the same request, or only the platforms that failed in the last answer. */
   function retry() {
-    const last = write.variables?.input
+    const last = write.variables
     if (!last || writing) return
     const failed = write.data?.failures.map((f) => f.platform) ?? []
     if (failed.length) send({ ...last, platforms: failed }, true)
     else send(last)
   }
 
-  /** Stop waiting: the text and any draft that already landed stay; late answers are ignored. */
+  /** Stop waiting: the text stays in the box; a late answer is ignored. */
   function stop() {
     request.current++
     write.reset()
@@ -290,7 +268,7 @@ export function GuestPage() {
               className="mt-3"
               // One button for all of them, on the last: it retries every platform that failed.
               onRetry={
-                i === all.length - 1 && all.some((x) => x.code !== 'guest_limit')
+                i === all.length - 1 && all.some((x) => x.code === 'ai_unavailable')
                   ? retry
                   : undefined
               }
@@ -301,10 +279,11 @@ export function GuestPage() {
         {started && (
           <div className="mt-8 flex flex-col gap-4">
             {/* One Stop (the composer's) and one status line for the whole request (F3, F5, F28). */}
-            {writing && asked.length > 0 && <Waiting platforms={asked} />}
+            {writing && <Waiting platforms={asked} />}
+            {writing && asked.map((p) => <WritingCard key={p} platform={p} quiet />)}
             {drafts.map((d, i) => (
               <GuestCard
-                key={d.platform}
+                key={`${d.platform}-${i}`}
                 draft={d}
                 lead={i === 0}
                 onChange={(next) => {
@@ -313,8 +292,6 @@ export function GuestPage() {
                 }}
               />
             ))}
-            {/* Still writing: one quiet card per platform, under the drafts that landed. */}
-            {writing && asked.map((p) => <WritingCard key={p} platform={p} quiet />)}
           </div>
         )}
       </main>
