@@ -27,3 +27,13 @@ def test_the_microphone_is_allowed_here_for_voice_notes_and_nothing_else_is():
     policy = header("Permissions-Policy", "Caddyfile")
     assert policy == header("Permissions-Policy", "Caddyfile.internal")
     assert "microphone=(self)" in policy and "camera=()" in policy
+
+
+def test_the_services_every_page_uses_are_allowed():
+    """Lighthouse on 16 Dec found the policy blocking Cloudflare Web Analytics, which
+    Cloudflare adds to every page: the visitor counts had stopped."""
+    csp = header("Content-Security-Policy", "Caddyfile")
+    directives = dict(d.strip().split(" ", 1) for d in csp.split(";") if " " in d.strip())
+    assert "https://static.cloudflareinsights.com" in directives["script-src"].split()
+    assert "https://cloudflareinsights.com" in directives["connect-src"].split()
+    assert "https://accounts.google.com/gsi/client" in directives["script-src"].split()
