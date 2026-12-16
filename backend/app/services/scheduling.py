@@ -36,6 +36,7 @@ from app.core.db import user_session
 from app.models import (
     Draft,
     DraftVersion,
+    PlatformProfile,
     PlatformRegion,
     PlatformSettings,
     PostingCurve,
@@ -48,7 +49,6 @@ from app.services.drafting import PLATFORM_NAMES, DraftError
 
 OWN_DATA_MIN = 50  # FR-34: the user's own results count once they have this many posts
 SHRINK = 4  # posts in an hour's bucket before the user's data and the studies count equally
-GAP = {"x": timedelta(hours=2), "telegram": timedelta(hours=3), "linkedin": timedelta(hours=4)}
 LEAD = timedelta(minutes=15)  # never suggest a time less than this from now
 TIMINGS = ("international", "local")
 # The five region chips, by clock rather than continent: Addis and Dubai post at the same
@@ -296,6 +296,12 @@ class Context:
     own: tuple[list[float], list[float]] | None
 
 
+def post_gap(s, platform: str) -> timedelta:
+    """FR-45: the least time between two posts on one platform, from platform_profiles
+    (2 h on X, 3 h on Telegram, 4 h on LinkedIn), shared and editable like its other rules."""
+    return timedelta(minutes=s.get(PlatformProfile, platform).post_gap_minutes)
+
+
 def _timing(s, user_id: uuid.UUID, platform: str, settings: PlatformSettings | None) -> str:
     if settings and settings.timing_mode in TIMINGS:
         return settings.timing_mode  # the user's own choice wins, for good
@@ -445,7 +451,7 @@ def _schedule(
             )
     else:
         picked = pick_hour(
-            day, _scores(ctx, day), ctx.user_tz, ctx.window, taken, GAP[platform], now
+            day, _scores(ctx, day), ctx.user_tz, ctx.window, taken, post_gap(s, platform), now
         )
         if picked is None:
             start_t, end_t = ctx.window

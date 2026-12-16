@@ -75,6 +75,8 @@ class PlatformProfile(Base):
     counting_rule: Mapped[str] = mapped_column(String(16))  # "plain" or "x_weighted"
     tone_notes: Mapped[str] = mapped_column(Text)
     structure_notes: Mapped[str] = mapped_column(Text)
+    # FR-45: the least time between two scheduled posts on this platform.
+    post_gap_minutes: Mapped[int] = mapped_column(Integer, server_default="120")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )

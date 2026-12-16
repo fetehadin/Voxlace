@@ -2,6 +2,7 @@
 zone (NFR-16), delete forever, learning from published posts, and the embedding retry
 (NFR-14)."""
 
+import uuid
 from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -416,3 +417,82 @@ def test_the_0026_migration_excludes_untouched_posts_and_adds_edited_ones(api, a
         f"voxlace:{untouched['id']}": ("AI words", True),
         f"voxlace:{edited['id']}": ("Edited by me.", False),
     }
+
+
+def _migration(name: str):
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[2] / f"migrations/versions/{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_the_0033_migration_gives_old_drafts_their_first_card_and_a_short_title(
+    api, ai, owner_engine
+):
+    """FR-46: a draft from before threads (0007 gave it a thread with its own id, a title cut
+    at 80 and no card for v1) gets its v1 card and the app's 60-character title. A chat the
+    user renamed keeps its name, and running it twice adds nothing."""
+    m = _migration("0033_db_followups")
+    upload(api)
+    long_topic = "Shipped the scheduler that keeps two posts apart on every platform " * 2
+    gen = lambda: api.post(  # noqa: E731
+        f"{API}/drafts/generate", json={"platform": "telegram", "topic": long_topic}
+    ).json()
+    old, renamed = gen(), gen()
+    with owner_engine.begin() as c:
+        for d, title in ((old, None), (renamed, "My own long name " * 4)):
+            # As 0007 left it: the thread borrows the draft's id, the title is cut at 80.
+            c.execute(
+                text(
+                    "INSERT INTO threads (id, user_id, title) SELECT id, user_id, "
+                    "coalesce(:t, left(split_part(topic, E'\\n', 1), 80)) "
+                    "FROM drafts WHERE id = :d"
+                ),
+                {"d": d["id"], "t": title},
+            )
+            c.execute(text("UPDATE drafts SET thread_id = id WHERE id = :d"), {"d": d["id"]})
+            c.execute(text("DELETE FROM draft_messages WHERE draft_id = :d"), {"d": d["id"]})
+        for _ in range(2):
+            c.execute(text(m.FIRST_CARDS))
+            c.execute(text(m.SHORT_TITLES))
+        cards = c.execute(
+            text(
+                "SELECT m.draft_id, m.role, m.text, m.draft_version_id = ("
+                "  SELECT id FROM draft_versions v WHERE v.draft_id = m.draft_id"
+                "  ORDER BY created_at, id LIMIT 1) AS first "
+                "FROM draft_messages m WHERE m.draft_id IN (:a, :b)"
+            ),
+            {"a": old["id"], "b": renamed["id"]},
+        ).all()
+        titles = dict(
+            c.execute(
+                text("SELECT id::text, title FROM threads WHERE id IN (:a, :b)"),
+                {"a": old["id"], "b": renamed["id"]},
+            ).all()
+        )
+    assert sorted(cards) == sorted(
+        [(uuid.UUID(d["id"]), "assistant", "", True) for d in (old, renamed)]
+    )
+    assert titles[old["id"]] == long_topic[:59].rstrip() + "…"
+    assert len(titles[old["id"]]) == 60
+    assert titles[renamed["id"]] == "My own long name " * 4
+    detail = api.get(f"{API}/threads/{old['id']}").json()
+    assert [m["card"]["number"] for m in detail["messages"] if m.get("card")] == [1]
+
+
+def test_the_0033_migration_pins_the_embedding_lookup_to_the_real_table(owner_engine):
+    """NFR-14: the SECURITY DEFINER function names its schema, so a temporary table called
+    source_posts can't stand in for the real one."""
+    with owner_engine.connect() as c:
+        config, body = c.execute(
+            text(
+                "SELECT proconfig, prosrc FROM pg_proc "
+                "WHERE proname = 'users_waiting_for_embeddings'"
+            )
+        ).one()
+    assert config == ["search_path=pg_catalog, public, pg_temp"]
+    assert "public.source_posts" in body
