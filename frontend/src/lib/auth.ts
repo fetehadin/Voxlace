@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { GoTrueClient } from '@supabase/auth-js'
 
 /**
  * Login with Supabase (FR-27). Supabase only does the login; the token goes to our API as
@@ -9,7 +9,27 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
+/**
+ * Only Supabase's login client (@supabase/auth-js, the same class `createClient` uses), not the whole SDK: Voxlace never uses its
+ * database, storage or realtime parts, which were about 31 KB (gzipped) on every page.
+ * Set up exactly as `createClient` did, so a saved login is found under the same name and
+ * nobody is logged out by the change (`sb-voxlace-auth-token` in production).
+ */
+function loginClient(url: string, key: string): GoTrueClient {
+  const base = new URL(url.endsWith('/') ? url : `${url}/`)
+  return new GoTrueClient({
+    url: new URL('auth/v1', base).href,
+    headers: { Authorization: `Bearer ${key}`, apikey: key, 'X-Client-Info': 'voxlace-web' },
+    storageKey: `sb-${base.hostname.split('.')[0]}-auth-token`,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+    flowType: 'implicit',
+  })
+}
+
+export const supabase: { auth: GoTrueClient } | null =
+  url && key ? { auth: loginClient(url, key) } : null
 
 /** The current access token, refreshed by Supabase when needed; null when logged out. */
 export async function accessToken(): Promise<string | null> {
