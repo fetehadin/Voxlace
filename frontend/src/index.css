@@ -453,8 +453,10 @@ html {
 
 /* The homepage's one moving moment (pages/Home/AppReplay.tsx, DESIGN.md §10): the check-in
    types in, the drafts write themselves paragraph by paragraph, the X draft is approved. Once,
-   only in the live page (.home-live; the prerendered HTML is the finished scene), never with
-   reduced motion. Each element's start is its --at. */
+   only in the live page (.home-live) or in the prerendered copy once public/boot.js has kept
+   it for a logged-out visitor (.home-moves on <html>, so it starts at the first paint and
+   React adopts the HTML untouched). Without JavaScript the HTML is the finished scene. Never
+   with reduced motion. Each element's start is its --at. */
 @keyframes home-type {
   from {
     clip-path: inset(0 100% 0 0 round 20px);
@@ -506,21 +508,26 @@ html {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .home-live .home-draw {
+  .home-live .home-draw,
+  .home-moves [data-prerendered='home'] .home-draw {
     stroke-dasharray: 1;
     animation: home-draw 2.4s var(--ease) var(--at, 0s) both;
   }
-  .home-live .home-grow {
+  .home-live .home-grow,
+  .home-moves [data-prerendered='home'] .home-grow {
     transform-origin: top;
     animation: home-grow 2.4s var(--ease) var(--at, 0s) both;
   }
-  .home-live .home-type {
+  .home-live .home-type,
+  .home-moves [data-prerendered='home'] .home-type {
     animation: home-type 1.1s steps(28, end) 0.4s both;
   }
-  .home-live .home-in {
+  .home-live .home-in,
+  .home-moves [data-prerendered='home'] .home-in {
     animation: home-in 0.45s var(--ease) var(--at, 0s) both;
   }
-  .home-live .home-approve {
+  .home-live .home-approve,
+  .home-moves [data-prerendered='home'] .home-approve {
     animation: home-approve 0.5s var(--ease) var(--at, 0s) both;
   }
 }
