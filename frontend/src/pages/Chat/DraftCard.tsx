@@ -171,7 +171,7 @@ export function DraftCard({
     return () => document.removeEventListener('selectionchange', changed)
   }, [card.text, onSelectText])
   const over = card.length.over
-  // "Post now" (3 Dec 2026): kept here, not in the draft's own view, so its "Did you post it?"
+  // "Approve and send" (3 Dec 2026; was "Post now" until 16 Dec): kept here, not in the draft's own view, so its "Did you post it?"
   // survives the card switching to Approved once the click has approved it.
   const quick = useHandOff(draft)
   const error = patch.error ?? schedule.error ?? convert.error ?? restore.error
@@ -523,7 +523,7 @@ function Status({
                 disabled={over || quick.posting}
                 onClick={() => void quick.post({ approve: true })}
               >
-                {quick.posting ? 'Posting…' : 'Post now'}
+                {quick.posting ? 'Posting…' : 'Approve and send'}
               </Button>
             </Tooltip>
           )}
@@ -648,7 +648,7 @@ function Approved({
       )}
       {picked?.warning && <p className="mt-1 text-signal">{picked.warning}</p>}
       {quick.asked || quick.note ? (
-        // Just sent with Post now: its question ("Did you post it?") or its note ("Posted to…").
+        // Just sent with Approve and send: its question ("Did you post it?") or its note ("Posted to…").
         quick.asked ? (
           <HandOffPrompt hand={quick} className="mt-3" />
         ) : (

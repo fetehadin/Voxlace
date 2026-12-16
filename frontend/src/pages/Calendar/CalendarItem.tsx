@@ -216,7 +216,7 @@ export function TodayCard({
 }
 
 /**
- * A post's text and actions: Post now once it's due or missed (Post to Telegram now when the
+ * A post's text and actions: Send now once it's due or missed (Post to Telegram now when the
  * bot posts it), Change time (no dragging needed, WCAG 2.5.7), Edit (its chat), Back to drafts
  * (off the calendar, not approved any more) and Posted. A posted post only opens its chat.
  */
