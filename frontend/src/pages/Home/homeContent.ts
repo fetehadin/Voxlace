@@ -100,7 +100,7 @@ export const FAQ = [
   ],
   [
     'Is it free?',
-    'Yes, with a number of free drafts each day. Need more? Add your own AI key, for example a free one from Google Gemini or Groq.',
+    'Yes. You get a number of free drafts each day. Need more? Get a key from an AI service, such as the free ones from Google Gemini or Groq, and paste it in Profile. Drafts written with your own key aren’t counted.',
   ],
   [
     'What do you keep, and can I delete it?',

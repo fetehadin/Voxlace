@@ -4,7 +4,7 @@
  * `lib/ui.ts` (primary, secondary, ghost, send), now one set of variants built with cva.
  *
  * - `variant`: primary (the one main action), secondary (outlined), ghost (text only),
- *   success (anything that goes out: Send now, Post to Telegram now, Retry), danger (deletes).
+ *   success (anything that goes out: Send now, Retry), danger (deletes).
  * - `size`: md (40px, the default) or sm (36px, for rows and cards). Touch screens grow every
  *   control to 44px (index.css).
  * - `asChild`: render the child instead (a router `<Link>`), with the button's look. Or put

@@ -103,7 +103,7 @@ export function NotificationCard({
             {!read && <span className="sr-only">Unread.</span>}
             <span
               className={cn(
-                'ml-auto inline-flex flex-none items-center gap-1 rounded-full px-1.5 py-px text-[0.6875rem]',
+                'ml-auto inline-flex flex-none items-center gap-1 rounded-full px-2 py-0.5 text-xs',
                 status.className,
               )}
             >
