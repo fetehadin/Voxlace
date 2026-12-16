@@ -229,11 +229,15 @@ class AIClient:
 
     @property
     def client(self):
-        """The Gemini client on the app's own key."""
+        """The Gemini client on the app's own key. Made once, under the lock: drafts for several
+        platforms run at once, and a second client made in a race is thrown away, which closes
+        the connection the first one's call is still using (16 Dec 2026)."""
         if self._client is None:
             if not self.settings.gemini_api_key:
                 raise AIUnavailable("GEMINI_API_KEY is not set")
-            self._client = self._new_genai(self.settings.gemini_api_key)
+            with self._lock:
+                if self._client is None:
+                    self._client = self._new_genai(self.settings.gemini_api_key)
         return self._client
 
     def _new_genai(self, key: str):
@@ -702,8 +706,11 @@ class AIClient:
 
     @property
     def http(self) -> httpx.Client:
+        """One shared HTTP client, made once under the lock (see `client`)."""
         if self._http is None:
-            self._http = httpx.Client(timeout=self.settings.ai_timeout_seconds)
+            with self._lock:
+                if self._http is None:
+                    self._http = httpx.Client(timeout=self.settings.ai_timeout_seconds)
         return self._http
 
     def _generate_compatible(

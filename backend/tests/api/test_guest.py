@@ -56,6 +56,26 @@ def test_a_guest_gets_one_draft_per_platform_and_nothing_is_stored(guest, owner_
     assert row.drafts == 3 and "203.0.113" not in row.visitor  # only a hash of the address
 
 
+def test_a_guests_platforms_are_written_at_the_same_time(guest):
+    """F4: each platform's first AI call waits until all three have started. Written one
+    after another, the first would wait alone and the barrier would time out."""
+    import threading
+
+    started = threading.Barrier(3, timeout=5)
+
+    class Together(FakeAI):
+        def generate(self, prompt, purpose="draft", temperature=0.9):
+            if purpose == "guest_draft":
+                started.wait()
+            return super().generate(prompt, purpose, temperature)
+
+    guest.state["ai"] = Together()
+    r = write(guest, ["x", "linkedin", "telegram"])
+    assert r.status_code == 200
+    assert [d["platform"] for d in r.json()["drafts"]] == ["x", "linkedin", "telegram"]
+    assert r.json()["failures"] == []
+
+
 def test_the_guest_prompt_uses_only_what_the_guest_wrote_and_the_shared_shapes(guest):
     seen = []
 

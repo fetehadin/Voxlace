@@ -183,7 +183,7 @@ No login needed. Nothing of the guest's is stored: the API writes only a counter
 
 Guests have no posts, so drafts take their shape from the shared inspiration pool (FR-5) and their facts only from `topic` (rule 10). The `receipt` is the draft, its exact prompt and model, signed by the server (HMAC-SHA256). Keep it in the browser; it's valid for 30 days. Errors: `422` (empty topic, no or unknown platform), `400 topic_too_long`, `429 guest_limit`.
 
-The server writes a request's platforms one after another. The `/try` page therefore sends **one request per platform, at the same time** (16 Dec 2026), so each draft shows as soon as it's ready; the daily guest limit counts drafts, not requests, so this costs the same. No contract change: the endpoint still takes any list of platforms.
+The server writes a request's platforms **at the same time** (16 Dec 2026), so three take about as long as the slowest. Send them in **one** request: each request holds one of the visitor's AI slots (`ai_per_user`, 3), so one request per platform would use them all and a change asked for meanwhile would get `429 busy_already`.
 
 #### `POST /guest/revise`
 

@@ -24,20 +24,11 @@ beforeEach(() => {
   localStorage.clear()
   calls = []
   routeApi({
-    // The page asks once per platform (F4): X and Telegram get a draft, LinkedIn is busy.
     'POST /guest/drafts': (body) => {
       calls.push({ path: 'drafts', body })
-      const [platform] = (body as { platforms: string[] }).platforms
-      if (platform === 'linkedin')
-        return {
-          drafts: [],
-          failures: [{ platform, code: 'ai_unavailable', message: 'The AI is busy.' }],
-        }
       return {
-        drafts: [
-          draft(platform, platform === 'x' ? 'Shipped the fix.' : 'Fixed it.', `r-${platform}`),
-        ],
-        failures: [],
+        drafts: [draft('x', 'Shipped the fix.', 'r-x')],
+        failures: [{ platform: 'linkedin', code: 'ai_unavailable', message: 'The AI is busy.' }],
       }
     },
     'POST /guest/revise': (body) => {
@@ -65,12 +56,10 @@ test('a guest writes drafts, sees a failed platform, and the drafts stay in this
   expect(within(card).getByText('Shipped the fix.')).toBeInTheDocument()
   expect(within(card).getByText('AI draft')).toBeInTheDocument()
   expect(screen.getByRole('alert')).toHaveTextContent('LinkedIn: The AI is busy.')
-  // One request per platform, sent together.
-  expect(calls.map((c) => c.body)).toEqual([
-    { topic: 'Fixed sign-up', platforms: ['x'] },
-    { topic: 'Fixed sign-up', platforms: ['linkedin'] },
-    { topic: 'Fixed sign-up', platforms: ['telegram'] },
-  ])
+  expect(calls[0].body).toEqual({
+    topic: 'Fixed sign-up',
+    platforms: ['x', 'linkedin', 'telegram'],
+  })
   // A new account starts with the apps they tried (7 Dec 2026).
   expect(JSON.parse(localStorage.getItem('voxlace-platforms')!)).toEqual([
     'x',
@@ -90,7 +79,7 @@ test('a guest can ask for a change; Approve says what it does, then asks for an 
   const card = await screen.findByRole('article', { name: 'X draft' })
   await userEvent.click(within(card).getByRole('button', { name: 'Shorter' }))
   expect(await within(card).findByText('Shipped.')).toBeInTheDocument()
-  expect(calls.at(-1)?.body).toEqual({ receipt: 'r-x', instruction: 'Shorter' })
+  expect(calls[1].body).toEqual({ receipt: 'r-x', instruction: 'Shorter' })
   expect(JSON.parse(localStorage.getItem('voxlace-guest')!).drafts[0].receipt).toBe('r-x2')
   expect(within(card).queryByRole('button', { name: /Send now/ })).not.toBeInTheDocument()
   await userEvent.click(within(card).getByRole('button', { name: 'Approve' }))
@@ -177,9 +166,7 @@ test('a guest gets a life quote in one tap (FR-61)', async () => {
   renderGuest()
   await userEvent.click(screen.getByRole('button', { name: 'Quote: write an idea post' }))
   expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
-  expect(calls.map((c) => c.body)).toEqual(
-    ['x', 'linkedin', 'telegram'].map((p) => ({ starter: 'quote', platforms: [p] })),
-  )
+  expect(calls[0].body).toEqual({ starter: 'quote', platforms: ['x', 'linkedin', 'telegram'] })
 })
 
 test('text deleted after writing stays deleted after a refresh (beta feedback)', async () => {
@@ -210,8 +197,7 @@ test('Try again writes only the platform that failed and keeps the draft already
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('article', { name: 'LinkedIn draft' })).toBeInTheDocument()
   expect(screen.getByRole('article', { name: 'X draft' })).toBeInTheDocument()
-  expect(calls.at(-1)?.body).toEqual({ topic: 'Fixed sign-up', platforms: ['linkedin'] })
-  expect(calls).toHaveLength(4)
+  expect(calls[1].body).toEqual({ topic: 'Fixed sign-up', platforms: ['linkedin'] })
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
@@ -221,20 +207,17 @@ test('when the AI is busy for every platform, Try again sends the same request',
     'POST /guest/drafts': (body) => {
       calls.push({ path: 'drafts', body })
       if (busy) throw new ApiError(503, 'ai_unavailable', 'The AI is busy right now.')
-      const [platform] = (body as { platforms: string[] }).platforms
-      return { drafts: [draft(platform, 'Shipped the fix.', `r-${platform}`)], failures: [] }
+      return { drafts: [draft('x', 'Shipped the fix.', 'r-x')], failures: [] }
     },
   })
   renderGuest()
   await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
   await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
-  // Every platform failed: one error for the whole write, not three.
   expect(await screen.findByRole('alert')).toHaveTextContent('The AI is busy right now.')
-  expect(screen.getAllByRole('alert')).toHaveLength(1)
   busy = false
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('article', { name: 'X draft' })).toBeInTheDocument()
-  expect(calls.slice(3).map((c) => c.body)).toEqual(calls.slice(0, 3).map((c) => c.body))
+  expect(calls[1].body).toEqual(calls[0].body)
 })
 
 test('writing again after a change asks first, and keeping the drafts sends nothing (F6)', async () => {
@@ -264,69 +247,4 @@ test('while writing, a guest gets one status line and no Stop on each card (F2, 
   for (const card of screen.getAllByTestId(/^writing-/))
     expect(within(card).queryByRole('button', { name: /stop/i })).toBeNull()
   expect(screen.queryByText(/You can leave this page/)).toBeNull()
-})
-
-test('each draft shows as soon as it lands, in the order the platforms were picked (F4)', async () => {
-  const answer: Record<string, (v: unknown) => void> = {}
-  routeApi({
-    'POST /guest/drafts': (body) =>
-      new Promise((resolve) => {
-        answer[(body as { platforms: string[] }).platforms[0]] = resolve
-      }),
-  })
-  renderGuest()
-  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
-  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
-  await vi.waitFor(() => expect(Object.keys(answer)).toHaveLength(3))
-  // Telegram lands first: its card shows while X and LinkedIn are still writing.
-  answer.telegram({ drafts: [draft('telegram', 'Fixed it.', 'r-t')], failures: [] })
-  expect(await screen.findByRole('article', { name: 'Telegram draft' })).toBeInTheDocument()
-  expect(screen.getByTestId('writing-x')).toBeInTheDocument()
-  expect(screen.queryByTestId('writing-telegram')).toBeNull()
-  expect(screen.getByText('Writing your X and LinkedIn drafts…')).toBeInTheDocument()
-  // X lands next and goes first, as picked.
-  answer.x({ drafts: [draft('x', 'Shipped the fix.', 'r-x')], failures: [] })
-  await screen.findByRole('article', { name: 'X draft' })
-  expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
-    'X draft',
-    'Telegram draft',
-  ])
-  answer.linkedin({ drafts: [draft('linkedin', 'Fixed sign-up.', 'r-l')], failures: [] })
-  await screen.findByRole('article', { name: 'LinkedIn draft' })
-  expect(screen.queryByTestId(/^writing-/)).toBeNull()
-  expect(
-    JSON.parse(localStorage.getItem('voxlace-guest')!).drafts.map(
-      (d: { receipt: string }) => d.receipt,
-    ),
-  ).toEqual(['r-x', 'r-l', 'r-t'])
-})
-
-test('a change made while another draft is still writing is kept when that draft lands', async () => {
-  const answer: Record<string, (v: unknown) => void> = {}
-  routeApi({
-    'POST /guest/drafts': (body) =>
-      new Promise((resolve) => {
-        answer[(body as { platforms: string[] }).platforms[0]] = resolve
-      }),
-    'POST /guest/revise': () => ({ draft: draft('x', 'Shipped.', 'r-x2'), question: null }),
-  })
-  renderGuest()
-  await userEvent.type(screen.getByLabelText('What did you do today?'), 'Fixed sign-up')
-  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
-  await vi.waitFor(() => expect(Object.keys(answer)).toHaveLength(3))
-  answer.x({ drafts: [draft('x', 'Shipped the fix.', 'r-x')], failures: [] })
-  const card = await screen.findByRole('article', { name: 'X draft' })
-  await userEvent.click(within(card).getByRole('button', { name: 'Shorter' }))
-  await within(card).findByText('Shipped.')
-  answer.telegram({ drafts: [draft('telegram', 'Fixed it.', 'r-t')], failures: [] })
-  await screen.findByRole('article', { name: 'Telegram draft' })
-  expect(
-    within(screen.getByRole('article', { name: 'X draft' })).getByText('Shipped.'),
-  ).toBeInTheDocument()
-  expect(JSON.parse(localStorage.getItem('voxlace-guest')!).drafts[0].receipt).toBe('r-x2')
-  // The change still counts: writing again asks first.
-  answer.linkedin({ drafts: [draft('linkedin', 'Fixed sign-up.', 'r-l')], failures: [] })
-  await screen.findByRole('article', { name: 'LinkedIn draft' })
-  await userEvent.click(screen.getByRole('button', { name: 'Write 3 drafts' }))
-  expect(await screen.findByRole('dialog', { name: 'Replace your drafts?' })).toBeInTheDocument()
 })

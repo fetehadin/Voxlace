@@ -18,6 +18,7 @@ import ipaddress
 import json
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -269,14 +270,27 @@ def write(
     who = visitor(address)
     _spend(who, len(platforms))
     ai = ai or default_client()
-    drafts, failures = [], []
-    for platform in platforms:
+
+    def one(platform: str) -> GuestDraft | GuestFailure:
         try:
-            drafts.append(
+            return (
                 _idea(platform, starter, topic, ai) if starter else _draft(platform, topic, ai, who)
             )
         except (AIUnavailable, EmbeddingUnavailable):
-            failures.append(GuestFailure(platform, "ai_unavailable", AI_BUSY))
+            return GuestFailure(platform, "ai_unavailable", AI_BUSY)
+
+    # Speed (16 Dec 2026, critique F4): the platforms are written at the same time, as in the
+    # signed-in app (services/threads.py), so three take about as long as the slowest one
+    # (10.5 s to 4.4 s locally). Inside one request on purpose: a request holds one of the
+    # guest's AI slots (core/concurrency.py, `ai_per_user`), so a guest can still ask for a
+    # change while drafts are written, and people sharing one address don't run out.
+    if len(platforms) == 1:
+        results = [one(platforms[0])]
+    else:
+        with ThreadPoolExecutor(max_workers=len(platforms)) as pool:
+            results = list(pool.map(one, platforms))  # in the order asked
+    drafts = [r for r in results if isinstance(r, GuestDraft)]
+    failures = [r for r in results if isinstance(r, GuestFailure)]
     return drafts, failures
 
 

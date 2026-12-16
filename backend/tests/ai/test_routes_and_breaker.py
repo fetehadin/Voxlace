@@ -496,3 +496,30 @@ def test_anthropic_overload_is_retried_and_odd_errors_fall_back(monkeypatch):
     assert calls == ["claude-x", "claude-x"]  # 529 retried once, then answered
     fallback = client.for_user(USER).generate("p")  # an unreadable reply: the free pool writes
     assert fallback.key_source == "default" and fallback.notice
+
+
+def test_the_app_gemini_client_is_made_once_when_platforms_ask_at_the_same_time():
+    """Three platforms drafted at once used to race to make the client; the losers were
+    thrown away, which closed the connection a winner's call was still using (16 Dec 2026)."""
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    made = []
+    ready = threading.Barrier(8, timeout=5)
+
+    def factory(key):
+        time.sleep(0.05)  # widen the race: every thread sees "not made yet" without the lock
+        made.append(key)
+        return object()
+
+    client = AIClient(Settings(_env_file=None, gemini_api_key="app-key"), genai_factory=factory)
+
+    def ask(_):
+        ready.wait()
+        return client.client
+
+    with ThreadPoolExecutor(8) as pool:
+        got = list(pool.map(ask, range(8)))
+    assert made == ["app-key"]
+    assert all(c is got[0] for c in got)
