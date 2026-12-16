@@ -8,7 +8,7 @@ React + Vite + TypeScript · React Router · TanStack Query · Tailwind CSS · s
 - Build screens with `/design-screen <screen>`; it plans, screenshots and runs the `design-reviewer` subagent.
 - Only design tokens (CSS variables in DESIGN.md §5) for color, type and spacing. No hard-coded hex values or font sizes.
 - Inter for all text, including the user's writing; JetBrains Mono (`font-mono`) for code, keys and repo names. Newsreader (`font-display`) only for h1 and h2 on the public pages (the paper world, DESIGN.md §5). Platform previews use the platform's own font stack.
-- Button text states the consequence ("Publish to Telegram now"); the toast repeats the verb ("Published").
+- Button text states the consequence ("Write 3 drafts", "Approve and send"); the note after it says what happened ("Copied.", "Posted to <channel>."). The hand-off button is always "Send now" (DESIGN.md §8).
 - Screenshots go in `frontend/screenshots/` (git-ignored).
 
 ## Layout

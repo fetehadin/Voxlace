@@ -453,8 +453,9 @@ export function PlatformChips({
         return (
           <Tooltip key={p} content={LABEL[p]}>
             {/* The logo is the name (DESIGN.md §5): full colour when on; off, a softer grey logo
-                in a dashed ring, so it reads "tap to add", not "disabled" (7 Dec 2026). A dot
-                under a picked one, so "on" never rests on colour alone (WCAG 1.4.1). */}
+                in a dashed ring, so it reads "tap to add", not "disabled" (7 Dec 2026). A picked
+                one carries a small check badge, so "on" never rests on colour alone (WCAG 1.4.1;
+                16 Dec 2026, critique F12: the 4px dot under it was easy to miss). */}
             <button
               type="button"
               aria-pressed={on}
@@ -478,10 +479,13 @@ export function PlatformChips({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'absolute bottom-0.5 size-1 rounded-full bg-ink transition-opacity',
-                  on ? 'opacity-100' : 'opacity-0',
+                  'absolute -top-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-ink text-paper ring-2 ring-surface',
+                  'transition-[opacity,scale] duration-(--duration) ease-(--ease) motion-reduce:transition-opacity',
+                  on ? 'scale-100 opacity-100' : 'scale-50 opacity-0',
                 )}
-              />
+              >
+                <Icon name="check" className="size-3" />
+              </span>
             </button>
           </Tooltip>
         )

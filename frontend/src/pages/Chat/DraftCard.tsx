@@ -564,7 +564,7 @@ function Status({
 
 /**
  * An approved draft: when it's planned, and how it leaves. With the Telegram bot connected
- * (FR-36), "Post to Telegram now" sends it to the channel on this click (rule 4); otherwise
+ * (FR-36), Send now has the bot post it to the channel on this click (rule 4); otherwise
  * the hand-off copies the text and opens the platform (FR-12).
  */
 /** After approving with a time: what happens at that time, per platform (rule 4: you post). */
