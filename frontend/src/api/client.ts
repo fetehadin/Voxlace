@@ -1,5 +1,4 @@
 import { accessToken } from '../lib/auth'
-import { mockFetch } from './mocks/handlers'
 
 /** Every backend error has the shape {"error": {"code", "message"}} (docs/API.md). */
 export class ApiError extends Error {
@@ -16,8 +15,11 @@ export class ApiError extends Error {
 const BASE = '/api/v1'
 
 // VITE_USE_MOCKS=true npm run dev: build screens against docs/API.md without the backend.
+// Loaded only then: the build drops the mocks (about 40 KB) from what every visitor downloads.
 const send: typeof fetch =
-  import.meta.env.VITE_USE_MOCKS === 'true' ? mockFetch : (...a) => fetch(...a)
+  import.meta.env.VITE_USE_MOCKS === 'true'
+    ? async (...a) => (await import('./mocks/handlers')).mockFetch(...a)
+    : (...a) => fetch(...a)
 
 const NETWORK = "Can't reach the server. Check your connection."
 
