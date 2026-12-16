@@ -534,6 +534,18 @@ html {
   }
 }
 
+/* A page heading in the top bar (TopBar, PageBar): the page's own side padding (--px, its
+   column's max width --w), except that the left grows to clear the fold button (3.5rem from
+   the bar's edge) when the page is too narrow to leave that room. Padding percentages are of
+   the bar's width, so (100% - --w) / 2 is the room either side of the centred column. */
+.bar-inner {
+  padding-right: var(--px, 1.5rem);
+  padding-left: max(
+    var(--px, 1.5rem),
+    calc(3.5rem - max(0px, (100% - var(--w, var(--container-column))) / 2))
+  );
+}
+
 /* A name too long for its row fades out before the row's end, with no "…" (FadeName). */
 .fade-name[data-cut] {
   -webkit-mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);

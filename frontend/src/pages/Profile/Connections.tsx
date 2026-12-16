@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useProfile } from '../../api/profile'
 import { AIKeys } from './AIKeys'
 import { GitHubPanel } from './GitHubPanel'
@@ -40,7 +41,7 @@ export function Connections() {
             aria-hidden="true"
             className="transition-transform duration-(--duration) group-open:rotate-90"
           >
-            ›
+            <Icon name="chevron-right" className="size-4" />
           </span>
           GitHub
           <span className="ml-auto text-sm font-normal text-muted">For developers</span>

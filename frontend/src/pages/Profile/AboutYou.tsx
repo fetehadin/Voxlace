@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { AudienceChips } from './AudienceChips'
 import { useState } from 'react'
 import { retryIf } from '../../api/client'
@@ -478,7 +479,7 @@ function Section({
           className="transition-transform duration-(--duration) group-open:rotate-90"
           aria-hidden="true"
         >
-          ›
+          <Icon name="chevron-right" className="size-4" />
         </span>
         {title}
         {filled !== undefined && (

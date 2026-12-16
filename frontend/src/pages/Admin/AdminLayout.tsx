@@ -44,7 +44,7 @@ export function AdminLayout() {
     <div className="mx-auto max-w-wide px-4 pt-2 pb-12 md:px-6 md:pb-16">
       <PageHeader
         title="Admin"
-        className="max-w-wide"
+        className="max-w-wide [--w:var(--container-wide)]"
         action={
           <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
             {ROLE_NAME[role]}

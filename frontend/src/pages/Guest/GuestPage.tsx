@@ -17,7 +17,6 @@ import { LABEL, RULES } from '../../lib/platforms'
 import { Composer } from '../../components/Composer'
 import { ApiError, retryIf } from '../../api/client'
 import { WritingCard } from '../Chat/AiStatus'
-import { Icon } from '../../components/Icon'
 import { starterLabel, startersFor } from '../../lib/starters'
 import { chip, field, ghost, primary } from '../../lib/ui'
 import { Wordmark } from '../../components/Logo'
@@ -229,6 +228,8 @@ export function GuestPage() {
                 {starterLabel(s)}
               </button>
             ))}
+            {/* A hairline, not an icon, parts "fill the box" from "write a post now". */}
+            <span aria-hidden="true" className="mx-1 h-5 w-px flex-none self-center bg-line" />
             {(['quote', 'fact'] as const).map((s) => (
               <button
                 key={s}
@@ -237,7 +238,6 @@ export function GuestPage() {
                 onClick={() => writeIdea(s)}
                 className={cn(chip, 'flex-none')}
               >
-                <Icon name="sparkle" className="size-4 text-thread" />
                 {s === 'quote' ? 'Quote' : 'Fact'}
                 <span className="sr-only">: write an idea post</span>
               </button>

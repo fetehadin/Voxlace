@@ -284,7 +284,7 @@ function ChatMenu({
             Rename
           </DropdownMenuItem>
           <DropdownMenuItem disabled={retitle.isPending} onSelect={() => retitle.mutate(chat.id)}>
-            <Icon name="sparkle" className="size-4" />
+            <Icon name="refresh" className="size-4" />
             Regenerate title
           </DropdownMenuItem>
           {!chat.archived && (

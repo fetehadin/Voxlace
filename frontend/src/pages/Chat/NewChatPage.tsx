@@ -214,7 +214,6 @@ export function NewChatPage() {
       disabled={idea.isPending || platforms.length === 0}
       className={cn(chip, 'flex-none')}
     >
-      <Icon name="sparkle" className="size-4 text-thread" />
       {s.label}
       <span className="sr-only">: write an idea post</span>
     </button>
@@ -284,6 +283,8 @@ export function NewChatPage() {
                   {starterLabel(s)}
                 </button>
               ))}
+            {/* A hairline, not an icon, parts "fill the box" from "write a post now". */}
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
             {ideaButtons}
           </div>
           {ideaStatus}

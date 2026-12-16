@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { primary, secondary } from '../../lib/ui'
@@ -81,10 +82,10 @@ function Editor({ draft }: { draft: DraftDetail }) {
       <div className="flex flex-wrap items-center gap-2">
         <Link
           to="/drafts"
-          className="mr-1 text-sm text-muted hover:text-ink"
+          className="mr-1 grid size-8 place-items-center rounded-control text-muted transition-colors duration-(--duration) hover:bg-sunken hover:text-ink"
           aria-label="Back to Drafts"
         >
-          ←
+          <Icon name="arrow-right" className="size-4 rotate-180" />
         </Link>
         <PlatformMark platform={draft.platform} />
         <h1 className="font-semibold">{label} draft</h1>

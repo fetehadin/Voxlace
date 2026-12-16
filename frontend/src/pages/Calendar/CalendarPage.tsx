@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon'
 import { useCallback, useEffect, useState } from 'react'
 import { ErrorNote } from '../../components/ErrorNote'
 import { Confirmed } from '../../components/StatusPill'
@@ -115,7 +116,7 @@ export function CalendarPage() {
     <div className="mx-auto max-w-wide px-4 pt-2 pb-10 md:px-10 md:pb-6">
       <PageHeader
         title="Calendar"
-        className="max-w-wide gap-x-4 gap-y-3 md:px-10"
+        className="max-w-wide gap-x-4 gap-y-3 [--px:2.5rem] [--w:var(--container-wide)]"
         action={
           <div
             role="group"
@@ -148,17 +149,17 @@ export function CalendarPage() {
               onClick={() => go('week', addDays(monday, -7))}
               disabled={isThisWeek}
               aria-label="Previous week"
-              className="grid size-9 place-items-center rounded-control text-lg hover:bg-sunken disabled:opacity-30 disabled:hover:bg-transparent"
+              className="grid size-9 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent"
             >
-              ‹
+              <Icon name="chevron-right" className="size-4 rotate-180" />
             </button>
             <button
               type="button"
               onClick={() => go('week', addDays(monday, 7))}
               aria-label="Next week"
-              className="grid size-9 place-items-center rounded-control text-lg hover:bg-sunken"
+              className="grid size-9 place-items-center rounded-control text-muted hover:bg-sunken hover:text-ink"
             >
-              ›
+              <Icon name="chevron-right" className="size-4" />
             </button>
           </div>
         )}
