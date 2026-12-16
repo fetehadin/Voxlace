@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Platform } from '../../api/types'
 import { PlatformMark } from '../../components/PlatformMark'
-import { LABEL } from '../../lib/platforms'
 import { cn } from '../../lib/utils'
 import { REPLAY } from './homeContent'
 
@@ -26,13 +25,22 @@ const PLACE: Record<Platform, string> = {
   telegram: 'lg:left-[6%] lg:top-[318px]',
 }
 
-const THREAD =
-  'M470 44 C 470 70, 300 70, 250 96 C 300 150, 430 160, 460 200 C 420 260, 200 270, 150 322 C 120 380, 140 420, 210 446'
+/**
+ * One branch per draft, all from the check-in's dot (470, 44): the three drafts come from the
+ * check-in at once, not one from another (F13). Each ends on its card's top edge. Telegram's
+ * shares LinkedIn's trunk, passes behind the LinkedIn card (in by then) and leaves it by its
+ * left edge once that card is fully in, so no line ever crosses text. [path, start].
+ */
+const BRANCHES: [string, number][] = [
+  ['M470 44 C 470 74, 260 62, 250 92', 0.55],
+  ['M470 44 C 470 110, 470 150, 470 196', 0.63],
+  ['M470 44 C 470 120, 470 150, 470 196 C 470 250, 260 250, 220 285 S 200 308, 200 318', 1.0],
+]
 
 /**
  * The homepage's signature (direction A "the thread", DESIGN.md §4.6, §10): one teal thread
- * runs from a check-in to three drafts, one per platform, and ends at the approved one. On
- * wide screens the cards scatter on a desk and the thread curves between them; on phones they
+ * branches from a check-in to three drafts, one per platform, and the Telegram one is approved.
+ * On wide screens the cards scatter on a desk and the branches curve to them; on phones they
  * stack and the thread runs straight down. It draws itself once in the live page; the
  * prerendered copy and reduced motion show it finished. Decorative: screen readers get the
  * caption.
@@ -48,36 +56,40 @@ export function ThreadHero() {
         <svg
           viewBox="0 0 560 470"
           preserveAspectRatio="none"
-          className="absolute inset-0 hidden size-full overflow-visible text-thread lg:block"
+          className="pointer-events-none absolute inset-0 hidden size-full overflow-visible text-thread lg:block"
         >
-          <path
-            d={THREAD}
-            pathLength={1}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-            className="home-draw"
-            style={at(0.9)}
-          />
+          {BRANCHES.map(([d, start]) => (
+            <path
+              key={d}
+              d={d}
+              pathLength={1}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+              className="home-draw"
+              style={at(start)}
+            />
+          ))}
         </svg>
         {/* Phones and tablets: the thread runs straight down the left edge. */}
         <span
           className="home-grow absolute top-5 bottom-8 left-2.5 w-px bg-thread lg:hidden"
-          style={at(0.9)}
+          style={at(0.55)}
         />
         <span className="absolute top-4 left-[7px] size-2 rounded-full bg-thread lg:top-[40px] lg:right-[calc(16%-4px)] lg:left-auto" />
 
         <p className="home-type ml-auto w-fit max-w-[19rem] rounded-bubble rounded-br-md bg-bubble px-4 py-3 text-sm lg:absolute lg:top-0 lg:right-0 lg:max-w-none lg:whitespace-nowrap">
           {REPLAY.checkin}
         </p>
-        <Card platform="x" start={1.4} />
-        <Card platform="linkedin" start={1.9} />
-        <Card platform="telegram" start={2.4}>
+        {/* About 1.9 s in all (F14): the promise lands before a visitor starts scrolling. */}
+        <Card platform="x" start={0.8} />
+        <Card platform="linkedin" start={0.88} />
+        <Card platform="telegram" start={1.1}>
           <span
             className="home-approve mt-3 inline-block rounded-full bg-thread px-3 py-1.5 text-xs font-semibold text-paper"
-            style={at(3.4)}
+            style={at(1.6)}
           >
             Approved for Tue 09:00
           </span>
@@ -105,8 +117,8 @@ function Card({
       style={at(start)}
     >
       <div className="mb-2 flex items-center gap-2 text-xs">
+        {/* The mark alone: "𝕏 X" said the name twice (F15). The figcaption names them. */}
         <PlatformMark platform={platform} className="size-4" />
-        <span className="font-semibold">{LABEL[platform]}</span>
         <span className="ml-auto text-muted">AI draft</span>
       </div>
       <div className="space-y-1.5">

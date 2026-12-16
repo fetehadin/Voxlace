@@ -171,7 +171,7 @@ export function GuestPage() {
           </span>
           <h1
             ref={heading}
-            className="mt-6 font-display text-[clamp(2.2rem,5vw,3.25rem)] leading-[1.05] font-medium tracking-[-0.02em] text-balance"
+            className="mt-6 font-display text-headline leading-[1.05] font-medium tracking-[-0.02em] text-balance"
           >
             What did you do today?
           </h1>
