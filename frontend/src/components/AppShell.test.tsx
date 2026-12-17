@@ -226,13 +226,13 @@ test("the phone's ☰ holds New chat first, drafts, calendar, chats and Profile;
   expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
 })
 
-test('one slot: Send feedback for users, Admin instead for admins; each tab counts one visit (FR-57)', async () => {
+test('no Send feedback in the sidebar (it lives in Profile); Admin for admins; one visit per tab (FR-57)', async () => {
   sessionStorage.clear()
   vi.mocked(api).mockClear()
   const { unmount } = renderShell()
   await within(sidebar()).findByRole('link', { name: 'Finished the importer' })
   expect(within(sidebar()).queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
-  expect(within(sidebar()).getByRole('button', { name: /^Send feedback/ })).toBeInTheDocument()
+  expect(within(sidebar()).queryByRole('button', { name: /Send feedback/ })).toBeNull()
   unmount()
 
   routeApi({
@@ -255,9 +255,27 @@ test('one slot: Send feedback for users, Admin instead for admins; each tab coun
     'href',
     '/admin',
   )
-  expect(
-    within(sidebar()).queryByRole('button', { name: /^Send feedback/ }),
-  ).not.toBeInTheDocument()
+  expect(within(sidebar()).queryByRole('button', { name: /Send feedback/ })).toBeNull()
   const visits = vi.mocked(api).mock.calls.filter((c) => String(c[0]) === '/me/visit')
   expect(visits).toHaveLength(1) // once per tab: the second render didn't count again
+})
+
+test('a reply from the team shows on the way into Profile and opens Feedback (FR-64)', async () => {
+  routeApi({
+    'GET /me': () => ({
+      id: 'u1',
+      email: 'nezira@example.com',
+      admitted: true,
+      privacy_accepted: true,
+    }),
+    'POST /me/visit': () => null,
+    'GET /me/notifications': () => ({ due: [], missed: [], checkin_reminder: false }),
+    'GET /threads': () => ({ items: [] }),
+    'GET /telegram': () => ({ channel: null }),
+    'GET /drafts': () => ({ items: [] }),
+    'GET /feedback': () => ({ items: [], unseen_replies: 1 }),
+  })
+  renderShell()
+  const link = await within(sidebar()).findByRole('link', { name: /New reply to your feedback/ })
+  expect(link).toHaveAttribute('href', '/profile?tab=feedback')
 })

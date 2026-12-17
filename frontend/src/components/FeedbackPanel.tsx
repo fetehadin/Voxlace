@@ -1,5 +1,4 @@
-import { useEffect, useId, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useContext, useEffect, useId, useState } from 'react'
 import {
   useMarkRepliesSeen,
   useMyFeedback,
@@ -8,18 +7,12 @@ import {
   type FeedbackKind,
 } from '../api/feedback'
 import { useZone } from '../api/me'
-import { chip, chipOn, field, navItem, primary, secondary } from '../lib/ui'
+import { chip, chipOn, field } from '../lib/ui'
+import { BehindProfile } from '../lib/profileWindow'
 import { cn } from '../lib/utils'
 import { ErrorNote } from './ErrorNote'
 import { Icon } from './Icon'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from './ui/dialog'
+import { Button } from './ui/button'
 
 const KINDS: { value: FeedbackKind; label: string }[] = [
   { value: 'bug', label: 'Bug' },
@@ -36,79 +29,66 @@ const STATUS: Record<Feedback['status'], string> = {
 }
 
 /**
- * FR-64: "Send feedback" in the sidebar and the phone menu. One box to the team, with the page
- * it came from; below it your earlier messages and the team's replies. A dot says a reply is
- * waiting; opening the dialog marks replies as seen.
+ * FR-64: Profile → Feedback (17 Dec 2026; a dialog from the sidebar until then). One box to
+ * the team, with the page you were on behind Profile; below it your earlier messages and the
+ * team's replies. Opening it marks replies as seen (the sidebar's avatar shows a dot until then).
  */
-export function FeedbackDialog({ collapsed = false }: { collapsed?: boolean }) {
-  const [open, setOpen] = useState(false)
+export function FeedbackPanel() {
   const mine = useMyFeedback()
   const unseen = mine.data?.unseen_replies ?? 0
-  const seen = useMarkRepliesSeen()
-  const { mutate: markSeen } = seen
+  const { mutate: markSeen } = useMarkRepliesSeen()
 
   useEffect(() => {
-    if (open && unseen) markSeen()
-  }, [open, unseen, markSeen])
+    if (unseen) markSeen()
+  }, [unseen, markSeen])
 
-  const label = unseen
-    ? `Send feedback, ${unseen} new ${unseen === 1 ? 'reply' : 'replies'}`
-    : 'Send feedback'
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        aria-label={collapsed ? label : undefined}
-        className={cn(navItem, collapsed && 'size-10 justify-center px-0')}
-      >
-        <span className="relative">
-          <Icon name="megaphone" className="size-[18px] flex-none" />
-          {unseen > 0 && (
-            <span
-              aria-hidden="true"
-              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary"
-            />
-          )}
-        </span>
-        {!collapsed && (
-          <span className="truncate">
-            Send feedback
-            {unseen > 0 && <span className="sr-only">, {unseen} new replies</span>}
-          </span>
-        )}
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <FeedbackForm items={mine.data?.items ?? []} />
-      </DialogContent>
-    </Dialog>
-  )
+  return <FeedbackForm items={mine.data?.items ?? []} />
+}
+
+/** Replies from the team you haven't opened Profile → Feedback to read yet. */
+export function useUnseenReplies(): number {
+  return useMyFeedback().data?.unseen_replies ?? 0
 }
 
 function FeedbackForm({ items }: { items: Feedback[] }) {
   const [kind, setKind] = useState<FeedbackKind>('bug')
   const [message, setMessage] = useState('')
   const send = useSendFeedback()
-  const { pathname } = useLocation()
+  // Profile is a window over the page you were on: that page is the useful one to report.
+  const page = useContext(BehindProfile)
   const zone = useZone()
   const boxId = useId()
   const ok = message.trim().length >= 3
 
   return (
     <>
-      <DialogTitle>Send feedback</DialogTitle>
-      <DialogDescription>
-        It goes to the Voxlace team with the page you're on. Our reply shows here.
-      </DialogDescription>
+      <p className="mt-4 text-sm text-muted">
+        A bug, an idea or anything else. It goes to the Voxlace team with the page you were on, and
+        our reply shows here.
+      </p>
       {send.isSuccess ? (
-        <div role="status" className="flex items-start gap-2 text-sm text-success">
-          <Icon name="check" className="mt-0.5 size-4 flex-none" />
-          <span>Sent. Thank you, it's with the team.</span>
+        <div role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          <span className="flex items-start gap-2 text-success">
+            <Icon name="check" className="mt-0.5 size-4 flex-none" />
+            Sent. Thank you, it's with the team.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setMessage('')
+              send.reset()
+            }}
+            className="text-muted underline underline-offset-4 hover:text-ink"
+          >
+            Send another
+          </button>
         </div>
       ) : (
         <form
-          className="flex flex-col gap-3"
+          className="mt-4 flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault()
-            if (ok) send.mutate({ kind, message, page: pathname.slice(0, 200) })
+            if (ok) send.mutate({ kind, message, page: page.slice(0, 200) })
           }}
         >
           <fieldset>
@@ -142,17 +122,16 @@ function FeedbackForm({ items }: { items: Feedback[] }) {
             className={cn(field, 'min-h-28 py-2 text-md')}
           />
           {send.isError && <ErrorNote>{send.error.message}</ErrorNote>}
-          <div className="flex justify-end gap-2">
-            <DialogClose className={secondary}>Cancel</DialogClose>
-            <button type="submit" disabled={!ok || send.isPending} className={primary}>
-              {send.isPending ? 'Sending…' : 'Send'}
-            </button>
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" disabled={!ok || send.isPending}>
+              {send.isPending ? 'Sending…' : 'Send feedback'}
+            </Button>
           </div>
         </form>
       )}
 
       {items.length > 0 && (
-        <section aria-label="Your feedback" className="mt-2 border-t border-line pt-4">
+        <section aria-label="Your feedback" className="mt-8 border-t border-line pt-6">
           <h3 className="text-sm font-semibold">Your feedback</h3>
           <ul className="mt-2 flex flex-col gap-3">
             {items.slice(0, 10).map((f) => (
