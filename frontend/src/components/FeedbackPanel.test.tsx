@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, vi } from 'vitest'
 import { calls, routeApi, sent } from '../test/fakeApi'
-import { FeedbackDialog } from './FeedbackDialog'
+import { BehindProfile } from '../lib/profileWindow'
+import { FeedbackPanel } from './FeedbackPanel'
 
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
@@ -43,28 +44,27 @@ beforeEach(() => {
 const renderIt = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={['/calendar']}>
-        <FeedbackDialog />
+      {/* Profile opens over the page you were on: Calendar here. */}
+      <MemoryRouter initialEntries={['/profile?tab=feedback']}>
+        <BehindProfile.Provider value="/calendar">
+          <FeedbackPanel />
+        </BehindProfile.Provider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
 
-test('a waiting reply is announced, shown when opened, then marked seen (FR-64)', async () => {
-  const user = userEvent.setup()
+test('a waiting reply shows in Profile → Feedback and is marked seen (FR-64)', async () => {
   renderIt()
-  const open = await screen.findByRole('button', { name: /Send feedback, 1 new replies/ })
-  await user.click(open)
-  expect(screen.getByText('Fixed it, thank you!')).toBeVisible()
+  expect(await screen.findByText('Fixed it, thank you!')).toBeVisible()
   expect(screen.getByText(/Done/)).toBeVisible()
   await vi.waitFor(() => expect(calls()).toContain('POST /feedback/seen'))
 })
 
-test('sends the kind, the message and the page it came from', async () => {
+test('sends the kind, the message and the page behind Profile; Send another clears it', async () => {
   const user = userEvent.setup()
   renderIt()
-  await user.click(await screen.findByRole('button', { name: /Send feedback/ }))
-  await user.click(screen.getByRole('button', { name: 'Idea' }))
-  const send = screen.getByRole('button', { name: 'Send' })
+  await user.click(await screen.findByRole('button', { name: 'Idea' }))
+  const send = screen.getByRole('button', { name: 'Send feedback' })
   expect(send).toBeDisabled()
   await user.type(screen.getByLabelText('Your message'), 'Keep my line breaks please')
   await user.click(send)
@@ -72,4 +72,6 @@ test('sends the kind, the message and the page it came from', async () => {
     { kind: 'idea', message: 'Keep my line breaks please', page: '/calendar' },
   ])
   expect(await screen.findByText("Sent. Thank you, it's with the team.")).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Send another' }))
+  expect(screen.getByLabelText('Your message')).toHaveValue('')
 })

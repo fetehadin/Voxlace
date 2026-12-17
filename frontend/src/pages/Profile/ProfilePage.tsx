@@ -13,6 +13,7 @@ import { Connections } from './Connections'
 import { FixAfterEdit } from './FixAfterEdit'
 import { IdeaStarters } from './IdeaStarters'
 import { AccountSettings } from './AccountSettings'
+import { FeedbackPanel, useUnseenReplies } from '../../components/FeedbackPanel'
 import { StrengthCard } from './StrengthCard'
 import { RemindersPanel } from './RemindersPanel'
 import { TimeZoneField } from './TimeZoneField'
@@ -29,6 +30,8 @@ const TABS = [
   { id: 'voice', label: 'Voice & posts', icon: 'nib' },
   { id: 'connections', label: 'Connections', icon: 'globe' },
   { id: 'account', label: 'Account', icon: 'sliders' },
+  // Feedback to the team lives here, not in the sidebar (17 Dec 2026).
+  { id: 'feedback', label: 'Feedback', icon: 'megaphone' },
 ] as const satisfies readonly { id: string; label: string; icon: IconName }[]
 /** Old tab links keep working (the "Fix key" link, bookmarks): tab → its new home + section. */
 const MOVED: Record<string, [TabId, string?]> = {
@@ -41,8 +44,8 @@ const MOVED: Record<string, [TabId, string?]> = {
 type TabId = (typeof TABS)[number]['id']
 
 /**
- * Profile (DESIGN.md §4.4; five sections since 21 Nov 2026): everything about you, editable;
- * optional things fold away. A settings layout (29 Nov 2026): the sections in a list down the
+ * Profile (DESIGN.md §4.4; five sections since 21 Nov 2026, Feedback the sixth since 17 Dec
+ * 2026): everything about you, editable; optional things fold away. A settings layout (29 Nov 2026): the sections in a list down the
  * left on a computer, a row of pills on a phone. The open section lives in the
  * address (`?tab=timing`), so Back works and other screens can link straight to one.
  * Only the open tab is mounted, so each loads its data when you open it.
@@ -59,6 +62,7 @@ export function ProfilePage() {
   const section = params.get('section') ?? movedTo
   const wide = useMedia('(min-width: 768px)')
   const current = TABS.find((t) => t.id === tab)!
+  const replies = useUnseenReplies()
 
   // Scroll to the section (unfolding it), and put the cursor in it if it's a field. The tab's
   // data may still be loading, so look for it a few times.
@@ -93,6 +97,12 @@ export function ProfilePage() {
     >
       {wide && <Icon name={t.icon} className="size-4 text-muted" />}
       {t.label}
+      {t.id === 'feedback' && replies > 0 && (
+        <>
+          <span aria-hidden="true" className="ml-auto size-2 flex-none rounded-full bg-primary" />
+          <span className="sr-only">, new reply</span>
+        </>
+      )}
     </TabsPrimitive.Trigger>
   )
 
@@ -207,6 +217,10 @@ export function ProfilePage() {
 
             <TabsContent value="account">
               <AccountSettings />
+            </TabsContent>
+
+            <TabsContent value="feedback">
+              <FeedbackPanel />
             </TabsContent>
           </div>
         </Tabs>

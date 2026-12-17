@@ -22,7 +22,7 @@ import { LogoMark, Wordmark } from './Logo'
 import { Kbd, Tooltip } from './ui/tooltip'
 import { CommandBar, MOD, useCommandShortcuts } from './CommandBar'
 import { DoneNotice } from './DoneNotice'
-import { FeedbackDialog } from './FeedbackDialog'
+import { useUnseenReplies } from './FeedbackPanel'
 import { TopBar, TopBarProvider, useChatId } from './TopBar'
 
 // The icon shows where a click takes you: a moon in light mode, a sun in dark mode.
@@ -47,6 +47,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(() => remembered(COLLAPSED_KEY, false))
   const [width, setWidth] = useState(() => clampWidth(rememberedNumber(WIDTH_KEY, SIDEBAR.initial)))
   const me = useMe()
+  const replies = useUnseenReplies()
   const notifications = useNotifications().data
   const count = needsAction(notifications)
   useSendTimezoneOnce(me.data?.id, me.data?.timezone)
@@ -196,24 +197,24 @@ export function AppShell() {
                 <li>
                   <NavItem to="/calendar" icon="calendar" label="Calendar" collapsed={collapsed} />
                 </li>
-                {/* One slot (owner, 14 Dec 2026): admins get Admin (feedback reaches them there),
-                    everyone else Send feedback. */}
-                <li>
-                  {me.data?.admin_role ? (
+                {/* Admin, for admins only. Send feedback moved to Profile → Feedback (17 Dec 2026). */}
+                {me.data?.admin_role && (
+                  <li>
                     <NavItem to="/admin" icon="shield" label="Admin" collapsed={collapsed} />
-                  ) : (
-                    <FeedbackDialog collapsed={collapsed} />
-                  )}
-                </li>
+                  </li>
+                )}
               </ul>
             </div>
             {!collapsed && <ChatsSection />}
           </nav>
 
           <div className={cn('flex-none p-2', collapsed && 'flex justify-center')}>
-            <Tip content="Profile" show={collapsed}>
+            <Tip
+              content={replies ? 'Profile: new reply to your feedback' : 'Profile'}
+              show={collapsed}
+            >
               <NavLink
-                to="/profile"
+                to={replies ? '/profile?tab=feedback' : '/profile'}
                 className={({ isActive }) =>
                   cn(
                     'flex min-w-0 items-center gap-3 rounded-control p-1.5 transition-colors duration-(--duration) ease-(--ease)',
@@ -222,17 +223,19 @@ export function AppShell() {
                   )
                 }
               >
-                <StrengthRing>
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 flex-none place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
-                  >
-                    {name.charAt(0).toUpperCase()}
-                  </span>
-                </StrengthRing>
+                <ReplyDot show={replies > 0}>
+                  <StrengthRing>
+                    <span
+                      aria-hidden="true"
+                      className="grid size-8 flex-none place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
+                    >
+                      {name.charAt(0).toUpperCase()}
+                    </span>
+                  </StrengthRing>
+                </ReplyDot>
                 <span className={collapsed ? 'sr-only' : 'min-w-0 leading-tight'}>
                   <span className="block truncate text-sm font-semibold">{name}</span>
-                  <span className="block text-xs text-muted">Profile &amp; settings</span>
+                  <ProfileLine replies={replies} />
                 </span>
               </NavLink>
             </Tip>
@@ -527,6 +530,7 @@ function PhoneMenu({
 }) {
   const [open, setOpen] = useState(false)
   const admin = Boolean(useMe().data?.admin_role)
+  const replies = useUnseenReplies()
   const where = useLocation()
   const page = where.pathname + where.search
   const last = useRef(page)
@@ -582,36 +586,36 @@ function PhoneMenu({
                 Calendar
               </NavLink>
             </li>
-            <li>
-              {admin ? (
+            {admin && (
+              <li>
                 <NavLink to="/admin" className={row}>
                   <Icon name="shield" className="size-5 flex-none" />
                   Admin
                 </NavLink>
-              ) : (
-                <FeedbackDialog />
-              )}
-            </li>
+              </li>
+            )}
           </ul>
           <h2 className="mt-5 mb-1 px-2.5 text-xs font-semibold text-muted">Chats</h2>
           <ChatList bare />
         </nav>
         <div className="flex-none border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <NavLink
-            to="/profile"
+            to={replies ? '/profile?tab=feedback' : '/profile'}
             className="flex min-h-12 min-w-0 items-center gap-3 rounded-control p-1.5 pr-3"
           >
-            <StrengthRing>
-              <span
-                aria-hidden="true"
-                className="grid size-9 flex-none place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
-              >
-                {name.charAt(0).toUpperCase()}
-              </span>
-            </StrengthRing>
+            <ReplyDot show={replies > 0}>
+              <StrengthRing>
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 flex-none place-items-center rounded-full bg-primary text-sm font-semibold text-on-primary"
+                >
+                  {name.charAt(0).toUpperCase()}
+                </span>
+              </StrengthRing>
+            </ReplyDot>
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-sm font-semibold">{name}</span>
-              <span className="block text-xs text-muted">Profile &amp; settings</span>
+              <ProfileLine replies={replies} />
             </span>
           </NavLink>
         </div>
@@ -717,4 +721,32 @@ function usePageBehindProfile(): Location | null {
 
 function PageBehind({ location }: { location: Location }) {
   return <Suspense fallback={null}>{useRoutes(backgroundPages, location)}</Suspense>
+}
+
+/**
+ * Under your name in the sidebar and the phone menu: "Profile & settings", or, when the team
+ * has answered your feedback, that (17 Dec 2026: feedback moved to Profile, so the reply
+ * signal moved to the way in).
+ */
+function ProfileLine({ replies }: { replies: number }) {
+  return replies > 0 ? (
+    <span className="block text-xs text-thread">New reply to your feedback</span>
+  ) : (
+    <span className="block text-xs text-muted">Profile &amp; settings</span>
+  )
+}
+
+/** A small dot on the avatar while a reply from the team is unread. */
+function ReplyDot({ show, children }: { show: boolean; children: React.ReactNode }) {
+  return (
+    <span className="relative flex-none">
+      {children}
+      {show && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-sidebar"
+        />
+      )}
+    </span>
+  )
 }
