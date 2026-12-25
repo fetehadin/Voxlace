@@ -6,6 +6,15 @@ A running log so either of us can catch up: what was done, where, the result, an
 
 ---
 
+## 2026-12-25: tester export guide
+
+**Result: written, PR open.** [`EXPORT_GUIDE.md`](EXPORT_GUIDE.md) covers the Telegram, X and LinkedIn exports, a smaller ZIP for X archives over 64 MB, and what each refusal message means (FR-1, FR-3, FR-39). Checked against the importers with `samples/`. Docs only.
+
+**Still open:**
+- Follow the steps once on real accounts: the platforms' menu names can change.
+
+---
+
 ## 2026-12-03: timing redesign, attachments in the browser, weekly plan (#119–#128)
 
 **Result: all merged and live.** Final counts (#128): backend 599 passed, frontend 348 passed.

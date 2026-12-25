@@ -247,6 +247,7 @@ Full detail in [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md).
 |---|---|
 | [Software Requirements Specification](docs/SRS.md) | Every requirement with a yes/no test, the data model, platform rules |
 | [Build Plan](docs/BUILD_PLAN.md) | Build order, who does what, the cycle, tools by phase |
+| [Export guide](docs/EXPORT_GUIDE.md) | For testers: getting your posts out of Telegram, X and LinkedIn |
 | [API Contract](docs/API.md) | Endpoints and JSON shapes |
 | [Design guide](docs/DESIGN.md) | UX principles, screen specs, visual tokens, accessibility, designing with Claude Code |
 | [CI/CD](docs/CI_CD.md) | Checks on every pull request, deploys to the server, GitHub setup |
