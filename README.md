@@ -6,7 +6,7 @@
 
 Voxlace learns how you write from your own past posts and daily notes, then drafts posts for X, LinkedIn and Telegram that sound like you. You review, schedule and publish. It never posts without you.
 
-![Status](https://img.shields.io/badge/status-pre--alpha-orange)
+![Status](https://img.shields.io/badge/status-live%20beta-brightgreen)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black)
@@ -118,7 +118,7 @@ Billing and teams · automatic posting to X and LinkedIn · trend feeds · AI im
 ## Project structure
 
 ```text
-post-generator/
+Voxlace/
 ├── backend/            FastAPI app + worker (Phase 0)
 │   ├── app/
 │   │   ├── api/        Route handlers
@@ -148,7 +148,7 @@ post-generator/
 
 ## Getting started
 
-> **Status:** pre-alpha. The repo holds the plan and the local database setup. Backend and frontend land in Phase 0 — see [`BUILD_PLAN.md`](docs/BUILD_PLAN.md).
+> **Status:** live at [voxlace.com](https://voxlace.com), preparing the private beta. See [`STATUS.md`](docs/STATUS.md) for current work.
 
 ### Prerequisites
 
@@ -161,8 +161,8 @@ post-generator/
 ### 1. Clone and configure
 
 ```bash
-git clone https://github.com/fetehadin/post-generator.git
-cd post-generator
+git clone https://github.com/fetehadin/Voxlace.git
+cd Voxlace
 cp .env.example .env        # then fill in your keys
 ```
 
@@ -230,13 +230,13 @@ All settings come from environment variables. See [`.env.example`](.env.example)
 
 Full detail in [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md).
 
-- [ ] **Phase 0 — Foundations:** repo, Docker Postgres + pgvector, FastAPI, React, CI
-- [ ] **Phase 1 — Core voice loop:** Telegram import → embed → retrieve → draft
-- [ ] **Phase 2 — Accounts and isolation:** login, invites, row-level security, first deploy to the server
-- [ ] **Phase 3 — All platforms and voice:** X + LinkedIn import, voice cards, profile, settings
-- [ ] **Phase 4 — Drafting workflow:** chat board, revisions, library, hand-off
-- [ ] **Phase 5 — Calendar and Telegram publishing:** calendar, bot connect, scheduled sends
-- [ ] **Phase 6 — SaaS hardening:** fallback models, limits, export/delete, backups, production deploy
+- [x] **Phase 0 — Foundations:** repo, Docker Postgres + pgvector, FastAPI, React, CI
+- [x] **Phase 1 — Core voice loop:** Telegram import → embed → retrieve → draft
+- [x] **Phase 2 — Accounts and isolation:** login, invites, row-level security, first deploy to the server
+- [x] **Phase 3 — All platforms and voice:** X + LinkedIn import, voice cards, profile, settings
+- [x] **Phase 4 — Drafting workflow:** chat board, revisions, library, hand-off
+- [x] **Phase 5 — Calendar and Telegram publishing:** calendar, bot connect, scheduled sends
+- [x] **Phase 6 — SaaS hardening:** fallback models, limits, export/delete, backups, production deploy
 - [ ] **Phase 7 — Private beta:** invited testers, publish-rate metrics
 
 ---
